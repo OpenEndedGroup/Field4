@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-30T10:01:00.621Z",
+  "documentName": "vehicle_dynamics",
+  "outputs": [
+    {
+      "uid": "slip_trace",
+      "channel": "trace",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "plan_sliders",
+      "channel": "order",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "plan_sliders",
+      "channel": "rho",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "plan_sliders",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "plan_sliders",
+      "channel": "plan",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 277,
+      "height": 40,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "load_sensitivity",
+      "channel": "load",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "load_sensitivity",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "magic_formula",
+      "channel": "curve",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "magic_formula",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 204,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "plan_drive",
+      "channel": "yard",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "plan_drive",
+      "channel": "readout",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 323,
+      "height": 40,
+      "path": "outputs/10.html"
+    },
+    {
+      "uid": "steer",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/11.html"
+    },
+    {
+      "uid": "drive",
+      "channel": "car",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/12.html"
+    },
+    {
+      "uid": "drive",
+      "channel": "tyres",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/13.html"
+    },
+    {
+      "uid": "drive",
+      "channel": "readout",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 255,
+      "height": 40,
+      "path": "outputs/14.html"
+    },
+    {
+      "uid": "drive",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 270,
+      "path": "outputs/15.html"
+    },
+    {
+      "uid": "torque_curve",
+      "channel": "engine",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/16.html"
+    },
+    {
+      "uid": "torque_curve",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 354,
+      "path": "outputs/17.html"
+    },
+    {
+      "uid": "plan",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/18.html"
+    },
+    {
+      "uid": "slip_ratio",
+      "channel": "slip ratio",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/19.html"
+    },
+    {
+      "uid": "slip_ratio",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/20.html"
+    },
+    {
+      "uid": "friction_ellipse",
+      "channel": "ellipse",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/21.html"
+    }
+  ]
+}

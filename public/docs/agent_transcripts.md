@@ -2138,6 +2138,24 @@ each arm's best-so-far curve and the trails of its median seed. Box 2 repeats th
 
 [Open →](offline.html?file=assets/agent_transcripts/braitenberg_brain_search/metadata.edn)
 
+### vehicle_dynamics
+
+**A car to drive, on Pacejka tyres, and a route for it.** The figures of [Driving a car: tyre forces and planning a route](vehicle_dynamics.md)
+as eleven boxes. The first four draw the Magic Formula with a slider for each of B, C, D and E, the
+lateral force at four loads, the friction ellipse under combined slip, and the engine's torque and
+power with a slider per point; box 7 draws the slip-ratio curve. Box 5 plots the slip angles
+through a scripted run that grips, then drifts, with the rear slip angle held near 30° past an 8.2° peak by countersteer. Box 6 is the car
+itself, seen from above with a friction ellipse per tyre, played by the script or driven with hold
+buttons. Boxes 8 to 10 plan in flat output space with [`planFlat`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/geometry/path/planning/FlatPlanning.kt):
+one steering at four durations beside its cost, a plan through three walls, and a replanning box with
+r and ρ sliders. Box 11 is launched: the car follows a plan with
+[`PathFollower`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/simulation/vehicles/PathFollower.kt)
+and reports how far it strays. All eleven run on the CPU.
+
+![Front slip angle, rear slip angle and drift angle over twelve seconds; the rear slip angle climbs through the peak at five seconds and stays near 30 degrees](assets/vehicle_dynamics/slip_trace.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/vehicle_dynamics/metadata.edn)
+
 ### statistics_examples
 
 [Measuring dependence between two signals](statistics_examples.md)
@@ -6386,6 +6404,16 @@ dodecahedron's own faces, edges and vertices. See
 [the walkthrough](chain_polytope_render.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/polytope_path_trace_lineage/metadata.edn)
+
+### relief_light_crosscheck
+
+A Corsican mountain tile lit two ways: by `Relief`'s skyline marches, and by the GPU path tracer
+running a visibility probe on the same terrain as a mesh, one traced pixel per map sample. Prints
+the agreement of cast shadows with the traced sun and of ambient occlusion with the traced sky,
+shows difference maps, and sweeps the sun and the occlusion settings. See
+[the walkthrough](chain_relief_light.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/relief_light_crosscheck/metadata.edn)
 
 ### rhino_path_trace
 

@@ -3,8 +3,10 @@ import asyncio
 import contextlib
 import io
 import json
+import os
 import re
 import shlex
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -1434,6 +1436,19 @@ class MacroAliasTests(unittest.TestCase):
         self.assertEqual(len(result["data"]["errors"]), 3)
         self.assertIn("errors=3", result["data"]["message"])
 
+    def test_multiline_diagnostic_echo_counts_once(self) -> None:
+        # Live repro (LiveMacroErrorContractTests.ambiguous_start): the verdict quotes a multi-line
+        # compiler diagnostic, its output echo arrives with the newlines folded to spaces.
+        diagnostic = "Overload resolution ambiguity between candidates:\nfun a()\nfun b()"
+        result = self.run_reply({
+            "success": False, "message": "Ran macro 'demo': applied=1 skipped=1 errors=1.",
+            "errors": [f"box/code:1 [rev]: {diagnostic}"],
+            "output": [{"uid": "box", "kind": "error", "line": 1, "html": diagnostic}],
+        })
+        self.assertFalse(result["ok"])
+        self.assertEqual(len(result["data"]["errors"]), 1)
+        self.assertIn("errors=1", result["data"]["message"])
+
     def test_undo_reports_execution_failure_too(self) -> None:
         result = self.run_reply({
             "success": True,
@@ -2155,3 +2170,146 @@ class FilmTimelineBackdoorTests(unittest.IsolatedAsyncioTestCase):
             print_result(result, json_mode=True)
         self.assertEqual(json.loads(out.getvalue()), {"edge": 80})
         self.assertEqual(len(out.getvalue().strip().splitlines()), 1)
+
+
+def _transcript(name: str, body: str) -> str:
+    return f"name: {name}\noperations:\n{body}"
+
+
+#: (name, verb, transcript operations, expected errors=N, failing box or None). Each row is one of
+#: the hand repros of 2026-12-14 (consolidate journal, branch 2) or a case found pinning them.
+LIVE_ERROR_CASES = [
+    ("control", "macro", """- create:
+    box: ok_box
+    properties:
+      code: |
+        println("control ran")
+- launch:
+    box: ok_box
+""", 0, None),
+    ("compile_at_launch", "transcript", """- create:
+    box: bad_compile
+    properties:
+      code: |
+        val x: Int = "not an int"
+- launch:
+    box: bad_compile
+""", 1, "bad_compile"),
+    ("throw_at_launch", "macro", """- create:
+    box: throw_launch
+    properties:
+      code: |
+        throw IllegalStateException("boom at launch")
+- launch:
+    box: throw_launch
+""", 1, "throw_launch"),
+    ("throw_at_execute", "transcript", """- create:
+    box: throw_exec
+    properties:
+      code: |
+        println("fine")
+- execute:
+    box: throw_exec
+    code: |
+      throw IllegalStateException("boom at execute")
+""", 1, "throw_exec"),
+    ("launch_batch", "macro", """- create:
+    box: batch_ok
+    properties:
+      code: |
+        println("first ok")
+- create:
+    box: batch_bad
+    properties:
+      code: |
+        throw IllegalStateException("boom in batch")
+- launch:
+    box: batch_ok
+- launch:
+    box: batch_bad
+""", 1, "batch_bad"),
+    # Every op applies (server: errors=0, success=true); the box fails two frames after setup and
+    # reports it only through output. 4dea7fe36a is what makes this say errors=1.
+    ("output_only_after_setup", "transcript", """- create:
+    box: later_bad
+    properties:
+      code: |
+        frames {
+            println("setup done")
+            yield()
+            yield()
+            throw IllegalStateException("boom after setup")
+        }
+- launch:
+    box: later_bad
+- wait:
+    frames: 60
+""", 1, "later_bad"),
+    # A multi-line compiler diagnostic: the verdict and its output echo are one failure, not two.
+    ("multiline_compile_error", "macro", """- create:
+    box: ambiguous_start
+    properties:
+      code: |
+        start {
+            println("never")
+        }
+- launch:
+    box: ambiguous_start
+""", 1, "ambiguous_start"),
+]
+
+
+@unittest.skipUnless(
+    os.environ.get("AFIELD_RUN_LIVE_BACKDOOR_TESTS") == "1",
+    "starts a real Field per case; set AFIELD_RUN_LIVE_BACKDOOR_TESTS=1 (port: AFIELD_LIVE_BACKDOOR_PORT)",
+)
+class LiveMacroErrorContractTests(unittest.TestCase):
+    """The macro/transcript error-reporting contract, against a live Field.
+
+    MacroAliasTests checks the summary rewrite against canned replies; this drives the real server
+    through ``field_backdoor.py`` (one scratch invocation per case, because a failed command ends
+    the invocation) and asserts exit code, ``ok``, ``errors=N`` in the summary, the length of the
+    ``errors`` list, and the failing box named. MCP ``field_run_transcript`` shares
+    ``FieldBackdoor.macro_transcript_command`` and is not driven separately. About 30 s a case.
+    """
+
+    def run_case(self, name: str, verb: str, body: str) -> tuple[int, dict]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / f"{name}.yaml"
+            path.write_text(_transcript(f"live_{name}", body), encoding="utf-8")
+            cmd = [sys.executable, str(REPO_PATH / "tools" / "field_backdoor.py"), "--json", "--scratch"]
+            port = os.environ.get("AFIELD_LIVE_BACKDOOR_PORT")
+            if port:
+                cmd += ["--port", port]
+            cmd += ["--command", f"{verb} write live_{name} --file {path}",
+                    "--command", f"{verb} run live_{name}"]
+            proc = subprocess.run(cmd, cwd=REPO_PATH, capture_output=True, text=True, timeout=900)
+        decoder, text, objects, i = json.JSONDecoder(), proc.stdout, [], proc.stdout.find("{")
+        while i != -1:
+            try:
+                obj, end = decoder.raw_decode(text, i)
+            except ValueError:
+                i = text.find("{", i + 1)
+                continue
+            objects.append(obj)
+            i = text.find("{", end)
+        runs = [o for o in objects if isinstance(o, dict) and str(o.get("command", "")).endswith(f"run live_{name}")]
+        self.assertTrue(runs, f"no run result for {name}; exit {proc.returncode}\n{proc.stdout[-2000:]}\n{proc.stderr[-2000:]}")
+        return proc.returncode, runs[-1]
+
+    def test_live_error_contract(self) -> None:
+        for name, verb, body, count, box in LIVE_ERROR_CASES:
+            with self.subTest(case=name):
+                code, result = self.run_case(name, verb, body)
+                data = result["data"]
+                message = str(data.get("message", ""))
+                self.assertIn(f"errors={count}", message)
+                self.assertEqual(len(data.get("errors") or []), count, data.get("errors"))
+                if box is None:
+                    self.assertEqual(code, 0)
+                    self.assertTrue(result["ok"])
+                else:
+                    self.assertEqual(code, 1)
+                    self.assertFalse(result["ok"])
+                    self.assertFalse(data["success"])
+                    self.assertIn(f"in box {box}", message)

@@ -9052,6 +9052,58 @@
         "public/docs/assets/agent_transcripts/vector_scenes/vs_turn_code_.kt": "81493557ca881f561d98a9eb2a693ac672a4f4803f38eb45240e44412a94d795"
       }
     },
+    "assets/agent_transcripts/vehicle_dynamics/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-30T10:01:00.621Z",
+      "channels": 22,
+      "file": "assets/web_publications/vehicle_dynamics/document/metadata.edn",
+      "files": {
+        "assets/web_publications/vehicle_dynamics/document/metadata.edn": "4e203c853042855927283d24961d1367d5194b8a2a63bac5965b3b133b1629b5",
+        "assets/web_publications/vehicle_dynamics/document/outputs.json": "a6616cdb6d06cd6b041386fe1d72a93ff96702ee424795dea28699cd0da57a00",
+        "assets/web_publications/vehicle_dynamics/outputs/0.html": "ab02324723924360a90f41f7bafab9ddde09eb82e7d90fdeee0c415d89e2cacb",
+        "assets/web_publications/vehicle_dynamics/outputs/1.html": "72c8de877a7d04d73ae0fd54b3f7f39a817127d823f6451e188760f25b8e00a9",
+        "assets/web_publications/vehicle_dynamics/outputs/10.html": "f13bf3f57eb4b6ccdb02b3a08616c25e0027a1a177a4a190840b374676512c2e",
+        "assets/web_publications/vehicle_dynamics/outputs/11.html": "632ff45320d898c7436965537d9297e658d352b73ae937d067aecffd1b749560",
+        "assets/web_publications/vehicle_dynamics/outputs/12.html": "13137fd20537dd5ccccbd73da49632d4b2fbc3f1bdd48b657141279ee4058c30",
+        "assets/web_publications/vehicle_dynamics/outputs/13.html": "131e7cc6595ee2570fbefc1d3476b83d9ae82a24bed5346a9a1a40ec70d81d57",
+        "assets/web_publications/vehicle_dynamics/outputs/14.html": "e29cb2303ebc3f51858da5aa87a9e442d5ef37a3c124806c10b97add3ccaa59b",
+        "assets/web_publications/vehicle_dynamics/outputs/15.html": "710bd68ea46a72f6c409342cd7f7d095fb471b316d4aa6d6596a39fb23f69e8d",
+        "assets/web_publications/vehicle_dynamics/outputs/16.html": "a7d54197d6e840b606f82b9a55f62eb1c82c8e2b0c4fc01331b2fae59568bb92",
+        "assets/web_publications/vehicle_dynamics/outputs/17.html": "2107e0d4b81d76b2bc7b586e070c74ad15e3bc5c560268216c9f237fd9e7272f",
+        "assets/web_publications/vehicle_dynamics/outputs/18.html": "f34e477c16325ac860158d680ff2a2d68ed2a71054177b00bdc20c2f5eeae388",
+        "assets/web_publications/vehicle_dynamics/outputs/19.html": "be6a76681ae3aea4e5ca58a09b92843bf492d27953e371c96ef144265436b966",
+        "assets/web_publications/vehicle_dynamics/outputs/2.html": "bf3b5c23456e740fd09a02c37f967b6c6f8a38a4be52267088135a8c022a9316",
+        "assets/web_publications/vehicle_dynamics/outputs/20.html": "011d77cc889815c12338a1345cb7b1d4c7930ef84108cad5a4ad06f46aef0789",
+        "assets/web_publications/vehicle_dynamics/outputs/21.html": "a2ad614330f0863725608aa5027f61f00bd07cb5a811a8187c986235c3a29c44",
+        "assets/web_publications/vehicle_dynamics/outputs/3.html": "6edad0037f9af1f325a05c75d0013b95688f4a8213f9c5615abe07d41a791cdc",
+        "assets/web_publications/vehicle_dynamics/outputs/4.html": "dc333ea8d10703c68794c376396949b307cb94dea88ecde595fcf7dec1c96e30",
+        "assets/web_publications/vehicle_dynamics/outputs/5.html": "1f51a2027b105b45f38887c88b6054de71b98b3413356c3c4e346be3717a1ec7",
+        "assets/web_publications/vehicle_dynamics/outputs/6.html": "2fb018824c5f06ba2128f5428d201b62a3b25d8fad7a51f40d6447d482d7ed14",
+        "assets/web_publications/vehicle_dynamics/outputs/7.html": "18aef7987620e3d96fbce20ab4f869cf25510000d655e597f7365b028521f279",
+        "assets/web_publications/vehicle_dynamics/outputs/8.html": "c1ed4db0c67642616584e595b180485ce6e72a9e7c3af32a6802d14eae918a71",
+        "assets/web_publications/vehicle_dynamics/outputs/9.html": "1e422ba30c1086d43aa1f99f00407a5be27fc86d244608556fbea83843d98dc9"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/vehicle_dynamics/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/vehicle_dynamics.yaml": "cbc88403d7c8a7b32233b26260654b8e0369bd2d5b2c35ac054d3e97c96a3917",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/drive_code_.kt": "b3c7a9111501312bad6d27d7b164bffd77907c9c17ec81d84c24fabe7b647587",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/friction_ellipse_code_.kt": "d62fa18019bc2ed422aae96056ea5b34ff0e2ca572901c0afdadebbb92b9767f",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/guides/vehicle_dynamics.md": "bfc04ff40b6ff57f82d7019be63b3ab973e285c15983551b010771753f26d6a4",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/load_sensitivity_code_.kt": "35b02fe259fd4f1a389497b53f79417a8cad25fd2802b8d16a4bb18abc3b4520",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/magic_formula_code_.kt": "45da4eca17fa50ee57c87626a20ce111fe35df8825bb9af812fa047773397090",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/metadata.edn": "2e960b051f328516136d5c3304b75c8f0305862d5b67b7a259bd6911ac7311f0",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/plan_code_.kt": "c81483591fdcad39e4edb3d4f15ad28b84c84bbe500b9726d254862257d57cf9",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/plan_drive_code_.kt": "348fd5520007d98d7656afa7228a011e46896a9e62eb74331812091072ee663d",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/plan_sliders_code_.kt": "a1f11bcfd32c5145ba216efacb99f4490646bc7c09495320b224dc3da400a19f",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/slip_ratio_code_.kt": "31a9df0edc37bfb8964a09811720352be6d494713c374234be428608f514f825",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/slip_trace_code_.kt": "82a68f5169aba1495018de20d0c195bb4feabb4dd254fee4c04c39b0f83160e3",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/steer_code_.kt": "2f9f45d761cf57ab27abba1086e0867ae2fddda55e11d9229d0d81708841bcd7",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/torque_curve_code_.kt": "333a1b7ca21d705f20fad3307b027ff708e6ff0a1eb085173c27f2332ab49c1c"
+      }
+    },
     "assets/agent_transcripts/vision_geometry_desk_preview/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:35:47.146Z",
