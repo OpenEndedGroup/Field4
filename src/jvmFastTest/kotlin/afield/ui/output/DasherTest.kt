@@ -20,7 +20,10 @@ class DasherTest {
     private fun dasher(model: SymbolModel = letters) = Dasher(model, floor = 0.002, speed = 1.0)
 
     private fun Dasher.hear(from: String, text: String, now: Long, byHand: Boolean = false) =
-        heard(from, byHand, now, letters.idsOf(text), bits = 1.0, rate = 60.0, slowest = 17.0)
+        heard(from, byHand, start + now, letters.idsOf(text), bits = 1.0, rate = 60.0, slowest = 17.0)
+
+    /** The clock Dasher is given counts milliseconds since 1970, so nobody has spoken just before the first call. */
+    private val start = 1_800_000_000_000L
 
     @Test
     fun opensEveryBoxThatIsHighEnoughAndNoOther() {
