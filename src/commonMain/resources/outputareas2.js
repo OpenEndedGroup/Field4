@@ -962,11 +962,12 @@ function disclosureInterface(container) {
 
         // `clampSizeForId` for a size content auto-size chose, which also may not make a panel taller
         // than AUTO_MAX_VIEWPORT_H_RATIO of the window. Ids with their own height cap keep it; sizes a
-        // person drags go through `clampSizeForId` alone.
+        // person drags go through `clampSizeForId` alone. A talk's figure view (`figureMode.kt`) has no
+        // corner to reach and scales the whole output to fit its window, so nothing is capped there.
         function clampAutoSizeForId(id, width, height) {
                 const clamped = clampSizeForId(id, width, height);
                 const bounds = boundsForId(id);
-                if (!Number.isFinite(bounds.maxH)) {
+                if (!Number.isFinite(bounds.maxH) && !document.getElementById("field-figure-host")) {
                         const viewportH = Math.max(window.innerHeight || 0, DEFAULT_H);
                         clamped.height = clamp(clamped.height, bounds.minH, Math.floor(viewportH * AUTO_MAX_VIEWPORT_H_RATIO));
                 }

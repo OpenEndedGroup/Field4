@@ -9,13 +9,17 @@ number for a sentence, finds the sentence for a number, and then hands you the c
 [Open →](offline.html?file=assets/agent_transcripts/explainer_dasher/metadata.edn)
 
 Follow the talk figure by figure on this page. Each figure is a box in the document: you'll see its code and what it
-draws. **Open →** shows the whole document beside the page; **Open in Field·4** imports a copy you can steer. To give the
+draws, with the slide that uses it in the margin. **Open →** shows the whole document beside the page; **Open in Field·4** imports a copy you can steer. To give the
 talk, run its `deck` box in Field's desktop app.
 [Live figures beside prose](presentation_studio.md#live-figures-beside-prose) shows how to build a deck like this one.
 
 Go straight to [the flying](#steer) if you like. It needs nothing from the parts before it.
 
 ## Closing in
+
+<figure class="field-margin-figure" markdown>
+![The slide “Closing in”: its prose on the left, and on the right a column of letters for each letter of call me ishmael, with the number that says it below.](assets/explainer_dasher/slides/interval.png)
+</figure>
 
 Cut the line from 0 to 1 into a piece for every letter, with long pieces for likely letters. Take the piece for the
 first letter you want, and cut that up in the same way for the second. Each letter leaves you a shorter stretch of the line,
@@ -202,6 +206,10 @@ Type a sentence of your own. Then type as many letters of nonsense. *call me ish
 
 ## Digits are surprise
 
+<figure class="field-margin-figure" markdown>
+![The slide “Digits are surprise”: its prose on the left, and on the right two lines climbing together, almost on top of each other.](assets/explainer_dasher/slides/price.png)
+</figure>
+
 A letter that had half of the line to itself halves the stretch, and then the number needs one more binary digit. A letter that
 had a quarter costs two, and one that had a thousandth costs ten. That is what a **bit** of surprise is:
 [The price of a letter](explainer_transformer.md#the-price-of-a-letter) puts one over every letter of a sentence.
@@ -240,6 +248,10 @@ The digits stay within two bits of the surprise, for one word or for a whole boo
 that ends somewhere inside the stretch.
 
 ## Twenty thousand letters
+
+<figure class="field-margin-figure" markdown>
+![The slide “Twenty thousand letters”: its prose on the left, and on the right seven bars that get shorter.](assets/explainer_dasher/slides/whole-book.png)
+</figure>
 
 This is **arithmetic coding**, and it is a way to make files small. The last pages of *Moby-Dick* go into one number
 here, and come out again. It takes the box about twenty seconds:
@@ -301,6 +313,10 @@ best.decode(number, 20_000) // the same letters
 ```
 
 ## Any number says something
+
+<figure class="field-margin-figure" markdown>
+![The slide “Any number says something”: its prose on the left, and on the right the digits of pi with three lines of whaling nonsense below them.](assets/explainer_dasher/slides/any-number.png)
+</figure>
 
 Now go the other way. Put your finger anywhere on the line, and read off what is there. These are the digits of π, then of *e*, then of √2:
 
@@ -403,6 +419,10 @@ another pin; or type a birthday.
 
 ### What it has read
 
+<figure class="field-margin-figure" markdown>
+![The slide “It writes what it has read”: three buttons for what to read, and below them the digits of pi and what they say.](assets/explainer_dasher/slides/reading.png)
+</figure>
+
 The guesses come from this box. It counts which letters followed which in the text it is given, up to five letters
 back, and it goes on learning from what you write:
 
@@ -450,6 +470,10 @@ The boxes beneath ask it through a property, `letters`, and start again when it 
 
 ## Steer
 
+<figure class="field-margin-figure" markdown>
+![The slide “So steer”: its prose on the left, and on the right Dasher, flying past the words call me anything.](assets/explainer_dasher/slides/dasher.png)
+</figure>
+
 If every text has a place on the line, then writing is only going there. **Hold the mouse button and point at the letter you
 want.** The view flies towards it, and the letters likely to follow open out inside it. When a letter passes the upright line it is
 written. Point to the left of the line and you fly back out, and the letters come off again:
@@ -495,6 +519,10 @@ page.write("a thing like the ")
 ```
 
 ### What you wrote is a value
+
+<figure class="field-margin-figure" markdown>
+![The slide “What you steer to is a value”: call me anything you like in letters of many sizes, above the Dasher that is writing it.](assets/explainer_dasher/slides/poster.png)
+</figure>
 
 `page.text` is the text, and [`propDown`](reference/workspace.md#reactiveprops-kt--propdown) hands it to any box beneath. This one sets it in type, with the letters that
 were hard to guess made bigger:
@@ -665,6 +693,10 @@ function, and anything that can guess can be one.
 
 ## A tune is a place too
 
+<figure class="field-margin-figure" markdown>
+![The slide “A tune is a place too”: its prose on the left, and on the right Dasher with the names of notes, and a score below it.](assets/explainer_dasher/slides/tunes.png)
+</figure>
+
 Nothing in [`dasher`](reference/visualization.md#dasher-kt--dasher) knows about letters. It needs a list of things that can come next, and something that guesses. Here the
 things are notes, high ones at the top, and the guesses come from nine old songs:
 
@@ -827,6 +859,10 @@ over: the film leaves it for *Twinkle, Twinkle*.
 Your own tunes go in as text, `e1` for one beat of E and `g½` for half a beat of G.
 
 ## A drawing is a place
+
+<figure class="field-margin-figure" markdown>
+![The slide “A drawing is a place”: loops, a wave and a star drawn on cream paper above a Dasher full of arrows, and its prose on the right.](assets/explainer_dasher/slides/pen.png)
+</figure>
 
 Now the things are **turns**. The pen always moves on by one step, and you choose how sharply it turns: up for left and down for
 right.
