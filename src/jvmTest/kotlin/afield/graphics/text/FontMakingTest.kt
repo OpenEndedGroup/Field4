@@ -268,7 +268,7 @@ class FontMakingTest {
         assertEquals(8, lines.size)
         assertEquals(listOf(0.9f, 0.1f, 0.9f, 0.1f, 0.9f, 0.1f, 0.9f, 0.1f), lines.map { it.color.x })
         assertTrue(lines.all { it.filled })
-        fun corner(k: Int) = lines[k].fast2DBounds().let { listOf(it.x.toDouble(), it.y.toDouble() + it.h.toDouble()) }
+        fun corner(k: Int) = lines[k].fast2DBounds().let { listOf(it.x, it.y + it.h) }
         val expected = listOf(0.0 to 0.0, 10.0 to 0.0, 60.0 to 0.0, 70.1 to 0.0, 120.0 to 0.0, 130.1 to 0.0, 0.0 to 100.0, 10.2 to 100.0)
         expected.forEachIndexed { k, (x, y) ->
             assertEquals("x of line $k", x, corner(k)[0], 0.02)
