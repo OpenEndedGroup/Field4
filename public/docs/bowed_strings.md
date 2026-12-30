@@ -365,16 +365,16 @@ bridge and shaking back. [`BowedBody.violin(seed)`](reference/synthesis.md#bowed
 draw it: [Eigendrum](eigendrum.md) finds the ways any outline can vibrate, and [`BowedBody.drawn`](reference/synthesis.md#bowedmodel-kt--bowedbody-companion--drawn) hangs
 the strings on them.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/bowed_strings/body.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="240" embed=true name="bowed-body" alt="The fourth mode of a violin-shaped outline with two bouts and a waist, drawn in triangles: the upper bout is orange on its left side and blue on its right, and the lower bout is grey, hardly moving"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/bowed_strings/body.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="240" embed=true name="bowed-body" alt="The fourth mode of a hand-drawn shape with a hooked head, a stubby arm and a notched back, drawn in triangles: orange, blue and orange patches down the body, with the head and the arm grey, hardly moving"}
 import afield.audio.modal.drumMesh
 
 /*
-The body is whatever you draw. Change the outline and run: its modes are found as Eigendrum
-finds a drum's, tuned so the lowest is at 270 Hz, and the strings push it at the bridge.
+The body is a shape drawn by hand, as a list of points. Its modes are found as Eigendrum finds a
+drum's, tuned so the lowest is at 270 Hz, and the strings push it at the bridge.
 */
-val outline = BowedDocs.violinOutline
-val modes = drumMesh(outline, 0.05).modes(60)
-val body = BowedBody.drawn(modes, bridgeX = 0.28, bridgeY = 0.45, lowestHz = 270.0)
+val mesh = drumMesh(BowedDocs.drawnOutline, 1.0 / 32)
+val modes = mesh.modes(60)
+val body = BowedBody.drawn(modes, bridgeX = mesh.x.average() + 0.035, bridgeY = mesh.y.average(), lowestHz = 270.0)
 
 lines(modes.modeMesh(3), channel = "body", w = 300.0, h = 300.0, fitToSize = true)
 val r = bowedRender(9.0, BowedStrings(body = body)) {
@@ -385,11 +385,15 @@ println("${body.hz.size} of ${modes.count} modes move at the bridge")
 ```
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/bowed_strings/phrase-drawn.wav" audio-spec="phrase-drawn" audio-renderer="afield.audio.synth.BowedDocs" embed=true hidden=true name="bowed-phrase-drawn-audio"}
-// BowedStrings(body = BowedBody.drawn(modes, bridgeX = 0.28, bridgeY = 0.45))
+// BowedStrings(body = BowedBody.drawn(mesh.modes(60), mesh.x.average() + 0.035, mesh.y.average()))
 ```
 
 To draw your own, open **bowed strings** from the starting points. Press ++alt+d++, draw a closed shape
 with the pencil, press ++alt+d++ again, and run `your own body`. It takes your last stroke:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1000x500" screenshot="assets/bowed_strings/draw-body.png" transcript="../../dev_docs/agents/transcripts/docs_capture/bowed_draw_body.yaml" document="docs-bowed-draw-body" fresh-document=true hide-toasts=true padding="0" wait="1" timeout="240" embed=true hidden=true name="bowed-draw-body" alt="Field's canvas. On the right, a wild closed outline drawn by hand, with a hooked head, an arm and a notched back. On the left, the box your own body, and under it the same shape filled with orange and blue patches, one of its modes, over an audio player"}
+// The drawing is a stroke on the drawing layer. The box reads it with notation.strokes.last().
+```
 
 ```diffstatic {data-lang=kotlin}
 val stroke = notation.strokes.last().toFLine()
