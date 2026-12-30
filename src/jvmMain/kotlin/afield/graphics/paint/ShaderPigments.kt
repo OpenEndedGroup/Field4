@@ -240,10 +240,10 @@ vec4 N_pigment(int i) { return vec4(N_k(4 * i), N_k(4 * i + 1), N_k(4 * i + 2), 
                 if (old !== same) old?.records?.retire()
                 same
             }
-            // The box's next run keeps the palette by asking for it again, and otherwise it goes.
+            // The name decides, as for a render module: running the box again or stopping it leaves the palette, and deleting it does not.
             LifecycleLedger.claim(
                 "pigments", name, slot = LedgerSlot(box, PREFIX + name), owner = box, scope = RunScope.currentFor(box),
-                policy = ReleasePolicy.ACCUMULATING, release = {
+                policy = ReleasePolicy.KEYED, release = {
                     palettes.remove(box, name, palette)
                     palette.records.retire()
                 },
@@ -269,7 +269,7 @@ vec4 N_pigment(int i) { return vec4(N_k(4 * i), N_k(4 * i + 1), N_k(4 * i + 2), 
  *
  * With [Watercolors], 0.1 µg/mm² is a tint, 1 is a strong wash and 5 is nearly as deep as the pigment goes.
  *
- * The palette lasts until this box runs again without asking for it.
+ * The palette lasts until this box is deleted, or makes another by the same name.
  *
  * @param binding the buffer's binding in descriptor set 0. Give a second palette used by the same shader another.
  * @param pigments from 1 to 64 of them.

@@ -1,0 +1,269 @@
+name: pigment_shaders
+description: >
+  Two simulations drawn as watercolour on paper. The palette box declares three pigments, and shaders beneath it
+  include them and ask for the colour of an amount of paint. One sheet is two inks carried by moving water, a glaze each, the
+  other three kinds of slime mould whose trails mix. Requires Vulkan and the native paint library.
+docs:
+  - page: watercolor.md
+    why: "Paint in a shader, on this page, takes the palette and the shaders apart."
+operations:
+  - create:
+      box: pigment_press
+      name: press
+      frame: { x: 40, y: 40, w: 210, h: 68 }
+      properties:
+        code: |
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          once.renderer {
+              window = Window("Pigments", false, Rect(60.0, 80.0, 900.0, 600.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: pigment_palette
+      name: palette
+      frame: { x: 40, y: 150, w: 210, h: 68 }
+      properties:
+        code: |
+          // The shaders beneath this box paint with these three. Change them while a sheet is running.
+          prop(palette) = [Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose]
+          val paint = pigmentsHere("paint") { palette }
+
+          // How much paint there is, in µg/mm², where a simulation says 1, and how much of it gathers in the paper's hollows.
+          prop(strength) = 1.0
+          prop(grain) = 0.25
+
+          // The same calculation in Kotlin. Each pigment gets stronger from left to right, then glazes over the next one.
+          fun swatches() {
+              val paper = Vec4(0.97f, 0.95f, 0.91f, 1f)
+              val drawn = mutableListOf<FLine>()
+              for (row in 0..2) for (column in 0..5) {
+                  val amounts = DoubleArray(3) { if (it == row) 0.06 * 2.2.pow(column) else 0.0 }
+                  val under = if (column < 3) paper else paint.over(paper, *DoubleArray(3) { if (it == (row + 1) % 3) 0.6 else 0.0 })
+                  drawn +=
+                      fline {
+                          rect(column * 44, row * 30, 42, 28)
+                          filled = true
+                          stroked = false
+                          color = paint.over(under, *amounts)
+                      }
+              }
+              lines(drawn, channel = "swatches")
+          }
+
+          fun paintWith(vararg pigments: WaterPigment) {
+              palette = pigments.toList()
+              swatches()
+          }
+
+          controlGroup("pigments") {
+              slider("strength", 0.0, 4.0, step = 0.01, initialValue = strength) { strength = it }
+              slider("grain", 0.0, 0.6, step = 0.01, initialValue = grain) { grain = it }
+              button("ultramarine, cadmium, rose") { down -> if (down) paintWith(Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose) }
+              button("viridian, sienna, ultramarine") { down -> if (down) paintWith(Watercolors.viridian, Watercolors.burntSienna, Watercolors.ultramarine) }
+              button("sumi, sienna, rose") { down -> if (down) paintWith(Watercolors.sumi, Watercolors.burntSienna, Watercolors.quinacridoneRose) }
+              colorPicker("my own first pigment", Vector4f(0.1f, 0.45f, 0.5f, 1f)) { paintWith(WaterPigment.of("mine", Vec4(it)), palette[1], palette[2]) }
+          }
+          swatches()
+  - create:
+      box: pigment_paper
+      name: paper
+      frame: { x: 40, y: 900, w: 210, h: 68 }
+      properties:
+        code: |
+          // The tooth of a sheet of cold-pressed paper 500 mm wide, from the paint engine. Try Paper.Rough.
+          val pixels = 1800 * 1200
+          val relief =
+              PaintCanvas.paper(1800, aspect = 1.5, paper = Paper.ColdPress, sizeMm = 500.0, seed = 4).use { sheet ->
+                  sheet.drop(500.0, 330.0, WaterPaint.Clear, volumeMm3 = 1.0)
+                  sheet.waterMap(WaterMap.Relief)!!
+              }
+          val mean = relief.average()
+          val deviation = sqrt(relief.sumOf { (it - mean).pow(2) } / pixels)
+
+          // How many standard deviations each pixel stands above the middle of the sheet.
+          prop<FrameBufferGroup>(tooth) = defaultBuffer { size = pixels.floats }.buffer
+          tooth.mapAndWrite { put(FloatArray(pixels) { ((relief[it] - mean) / deviation).toFloat() }) }
+  - create:
+      box: pigment_ink
+      name: ink
+      frame: { x: 760, y: 150, w: 210, h: 68 }
+      properties:
+        code: |
+          // Launch this and then ink on paper, or slime and then slime on paper. Two baths of moving water, one ink in each.
+          fun bath(named: String, configure: ShaderSmokeSettings.() -> Unit) =
+              ShaderSmokeSystem {
+                  name = named
+                  width = 450
+                  height = 300
+                  emitterRadius = 13f
+                  emitterDensity = 0.12f
+                  densityDecay = 0.0015f
+                  emitterVelocity = 2f
+                  buoyancy = 0.03f
+                  vorticity = 0.35f
+                  configure()
+              }.also { renderer.renderList.preTargets[named] = it }
+
+          // How much ink there is, in the red channel. The first rises and the second falls.
+          prop<HasImageView>(rising) = bath("pigment-rising") {
+              emitterX = 0.42f
+          }
+          prop<HasImageView>(falling) = bath("pigment-falling") {
+              emitterX = 0.58f
+              emitterY = 0.92f
+              emitterVelocity = -2f
+              buoyancy = -0.03f
+              weight = -0.002f
+              emitterSwaySpeed = 0.0085f
+          }
+  - create:
+      box: pigment_ink_sheet
+      name: ink on paper
+      frame: { x: 760, y: 280, w: 210, h: 68 }
+      properties:
+        code: |
+          val sheet = moduleHere {
+              depthTest = false
+              blend = false
+          }
+          val quad = Mesh()
+          sheet += "quad" to quad
+          renderer += "sheet" to sheet
+          quad.tooth = { tooth }
+          quad.strength = { strength.f }
+          quad.grain = { grain.f }
+          quad.set(3, 0) {}
+        vertex: |
+          #version 450
+          layout(location = 0) out vec2 uv;
+          void main() {
+              uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+              gl_Position = vec4(uv * 2.0 - 1.0, 0, 1);
+          }
+        fragment: |
+          #version 450
+          #extension GL_EXT_buffer_reference : require
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 color;
+          layout(set = 0, binding = 0) uniform sampler2D rising;
+          layout(set = 0, binding = 1) uniform sampler2D falling;
+          layout(std430, buffer_reference) readonly buffer Tooth {
+              float v[];
+          };
+          layout(push_constant) uniform Push {
+              Tooth tooth;
+              float strength;
+              float grain;
+          } pc;
+
+          #include "pigments/paint"
+
+          void main() {
+              // Water stands deeper over the paper's hollows, and leaves more paint there.
+              ivec2 at = min(ivec2(uv * vec2(1800, 1200)), ivec2(1799, 1199));
+              float settled = pc.strength * exp(-pc.grain * pc.tooth.v[at.y * 1800 + at.x]);
+
+              // How much of each ink the water has carried here. One sheet dries before the next is laid over it.
+              vec3 light = vec3(0.93, 0.89, 0.8);
+              light = paint_over(vec3(0, 0, textureLod(rising, uv, 0).r) * settled, light);
+              light = paint_over(vec3(textureLod(falling, uv, 0).r, 0, 0) * settled, light);
+              color = vec4(light, 1);
+          }
+  - create:
+      box: pigment_slime
+      name: slime
+      frame: { x: 760, y: 620, w: 210, h: 68 }
+      properties:
+        code: |
+          // Launch this and then slime on paper. Three kinds of slime mould, each leaving a trail of its own pigment.
+          val slime =
+              ShaderPhysarumSystem {
+                  name = "pigment-slime"
+                  width = 1800
+                  height = 1200
+                  agentCount = 900_000
+                  speciesCount = 3
+                  repulsion = 0.15f
+                  sensorDistance = 16f
+                  jitter = 0.1f
+              }
+          slime.trail.settings.halfLifeFrames = vec(14, 14, 14, 14)
+          slime.installInto(withPreview = false)
+          prop<HasImageView>(trails) = slime
+
+          controlGroup("slime") {
+              slider("keep apart", -0.5, 1.0, step = 0.01, initialValue = 0.15) { slime.settings.repulsion = it.f }
+              slider("look ahead", 2.0, 40.0, step = 0.5, initialValue = 16.0) { slime.settings.sensorDistance = it.f }
+              button("scatter") { down -> if (down) slime.resetAgents(System.nanoTime()) }
+          }
+  - create:
+      box: pigment_slime_sheet
+      name: slime on paper
+      frame: { x: 760, y: 900, w: 210, h: 68 }
+      properties:
+        code: |
+          val sheet = moduleHere {
+              depthTest = false
+              blend = false
+          }
+          val quad = Mesh()
+          sheet += "quad" to quad
+          renderer += "sheet" to sheet
+          quad.tooth = { tooth }
+          quad.strength = { strength.f }
+          quad.grain = { grain.f }
+          quad.set(3, 0) {}
+        vertex: |
+          #version 450
+          layout(location = 0) out vec2 uv;
+          void main() {
+              uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+              gl_Position = vec4(uv * 2.0 - 1.0, 0, 1);
+          }
+        fragment: |
+          #version 450
+          #extension GL_EXT_buffer_reference : require
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 color;
+          layout(set = 0, binding = 0) uniform sampler2D trails;
+          layout(std430, buffer_reference) readonly buffer Tooth {
+              float v[];
+          };
+          layout(push_constant) uniform Push {
+              Tooth tooth;
+              float strength;
+              float grain;
+          } pc;
+
+          #include "pigments/paint"
+
+          void main() {
+              // Water stands deeper over the paper's hollows, and leaves more paint there.
+              ivec2 at = min(ivec2(uv * vec2(1800, 1200)), ivec2(1799, 1199));
+              float settled = pc.strength * exp(-pc.grain * pc.tooth.v[at.y * 1800 + at.x]);
+
+              // One pigment in each channel. Where trails cross, the paint mixes.
+              vec3 amounts = 0.05 * textureLod(trails, uv, 0).rgb;
+              color = vec4(paint_over(amounts * settled, vec3(0.93, 0.89, 0.8)), 1);
+          }
+  - connect: { parent: pigment_press, child: pigment_palette }
+  - connect: { parent: pigment_palette, child: pigment_paper }
+  - connect: { parent: pigment_paper, child: pigment_ink }
+  - connect: { parent: pigment_ink, child: pigment_ink_sheet }
+  - connect: { parent: pigment_paper, child: pigment_slime }
+  - connect: { parent: pigment_slime, child: pigment_slime_sheet }
+  - launch: { box: pigment_press, property: code, strand: renderer }
+  - await: { wait: pending }
+  - wait: { frames: 4 }
+  - execute: { box: pigment_palette, property: code }
+  - await: { wait: pending }
+  - execute: { box: pigment_paper, property: code }
+  - await: { wait: pending }
+  - launch: { box: pigment_ink, property: code }
+  - await: { wait: pending }
+  - launch: { box: pigment_ink_sheet, property: code }
+  - await: { wait: pending }
+  - wait: { frames: 8 }

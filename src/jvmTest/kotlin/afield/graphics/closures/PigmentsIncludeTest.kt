@@ -72,7 +72,7 @@ class PigmentsIncludeTest {
     }
 
     @Test
-    fun `a palette the box does not ask for again goes, and one it does stays`() {
+    fun `a palette outlives its box's next run, and goes with the box`() {
         val (owner, below) = family("pigments-gone")
         fun run(block: () -> Unit) {
             val scope = owner.runScopes.begin(BoxRunScopes.RUN_STRAND, "run")
@@ -80,13 +80,14 @@ class PigmentsIncludeTest {
             owner.runScopes.supersede(scope)
         }
         fun isThere(name: String) = runCatching { pigmentsIncludeSource(below, name) }.isSuccess
-        run { owner.pigmentsHere("paint") { [blue] }; owner.pigmentsHere("ink") { [rose] } }
-        assertTrue(isThere("paint") && isThere("ink"))
+        run { owner.pigmentsHere("paint") { [blue] } }
         run { owner.pigmentsHere("paint") { [gold] } }
-        assertTrue(isThere("paint") && !isThere("ink"))
-        assertNull(pigmentsBufferFor(below, "pigments_ink") { error("no renderer is asked for") })
+        // a line run on its own is a run too, for an agent, and must not take the paint from the shaders
         run { }
+        assertTrue(isThere("paint"))
+        owner.runScopes.closeAll()
         assertTrue(!isThere("paint"))
+        assertNull(pigmentsBufferFor(below, "pigments_paint") { error("no renderer is asked for") })
     }
 
     @Test
