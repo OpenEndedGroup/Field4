@@ -37,7 +37,7 @@ import kotlin.math.min
  *
  * It remembers the width, look and picked bytes when its box runs again with the same settings.
  */
-class ByteView internal constructor(private val box: Box, val channel: String, bytes: ByteArray, internal val asked: Asked, internal val onPick: (ByteView.(BytePick) -> Unit)?, internal val id: String) : AutoCloseable {
+class ByteView internal constructor(private val box: Box, val channel: String, bytes: ByteArray, internal val asked: Asked, internal val onPick: (ByteView.(BytePick) -> Unit)?, internal val onClear: (ByteView.() -> Unit)?, internal val id: String) : AutoCloseable {
     /** The settings [showBytes] was called with; when a rerun changes them, they win over what was dragged. */
     internal data class Asked(val width: Int?, val offset: Int, val look: ByteLook, val order: ByteOrder, val pick: BytePick?)
 
@@ -153,7 +153,11 @@ class ByteView internal constructor(private val box: Box, val channel: String, b
         } finally {
             quiet = false
         }
-        val now = pick ?: return
+        val now = pick
+        if (now == null) {
+            if (before != null) onClear?.invoke(this)
+            return
+        }
         // A new width changes which records a pick touches, so the box hears about that too.
         if (now != before || m["again"]?.asBoolean() == true) onPick?.invoke(this, now)
     }
@@ -223,7 +227,8 @@ fun BufferReadable.readBytes(): ByteArray {
  *
  * Drag the right edge of the picture to change the width, or drag along the graph above it, whose peaks are the widths
  * where neighbouring rows look alike. Drag across the picture to pick bytes. Hold the drag below the picture and it
- * scrolls on; a click with Shift stretches what is picked, and Ctrl or Cmd with A picks everything. With Alt held, or
+ * scrolls on; a click with Shift stretches what is picked, and Ctrl or Cmd with A picks everything. A plain click, or Escape,
+ * picks nothing again. With Alt held, or
  * **column** chosen, a drag picks the same bytes in every row. The wheel scrolls, and with Ctrl or Cmd it zooms, until
  * each byte shows its value. After a click on the picture, the left and right arrow keys change the width by one.
  *
@@ -236,6 +241,7 @@ fun BufferReadable.readBytes(): ByteArray {
  * @param title words above the picture
  * @param panelWidth width of the panel in pixels
  * @param height height of the picture in pixels
+ * @param onClear called when the picked bytes are let go
  * @param onPick called with the picked bytes while they are dragged out, and when the width changes under them. The view is its
  *   receiver, so `records`, `width` and `bytes` are at hand
  */
@@ -250,6 +256,7 @@ fun Box.showBytes(
     title: String = "",
     panelWidth: Int = 900,
     height: Int = 460,
+    onClear: (ByteView.() -> Unit)? = null,
     onPick: (ByteView.(BytePick) -> Unit)? = null,
 ): ByteView {
     require(bytes.isNotEmpty()) { "there are no bytes to show" }
@@ -260,7 +267,7 @@ fun Box.showBytes(
     require(pick == null || pick.span.last < bytes.size) { "the pick runs past the end of the ${bytes.size} bytes" }
     val key = "_byteView:$channel"
     val previous = getPropertyRaw(key, null) as? ByteView
-    val view = ByteView(this, channel, bytes, ByteView.Asked(width, offset, look, order, pick), onPick, previous?.id ?: UUID.randomUUID().toString())
+    val view = ByteView(this, channel, bytes, ByteView.Asked(width, offset, look, order, pick), onPick, onClear, previous?.id ?: UUID.randomUUID().toString())
     view.start(previous)
     setPropertyRaw(key, view)
     previous?.close()
@@ -275,28 +282,28 @@ fun Box.showBytes(
 /** [showBytes] for a file, found as [afield.media.image.imgFromFile] finds one. The file is read and never written. */
 fun Box.showBytes(
     @CompletesPath("*") path: String, width: Int? = null, offset: Int = 0, look: ByteLook = ByteLook.Grey, order: ByteOrder = ByteOrder.LITTLE_ENDIAN,
-    channel: String = "bytes", pick: BytePick? = null, panelWidth: Int = 900, height: Int = 460, onPick: (ByteView.(BytePick) -> Unit)? = null,
+    channel: String = "bytes", pick: BytePick? = null, panelWidth: Int = 900, height: Int = 460, onClear: (ByteView.() -> Unit)? = null, onPick: (ByteView.(BytePick) -> Unit)? = null,
 ): ByteView {
     val file = loaderFile(path)
     require(file.isFile) { "no such file: ${file.absolutePath}" }
     require(file.length() in 1..ByteView.MOST.toLong()) { "${file.name} has ${file.length()} bytes; showBytes takes 1 byte to ${ByteView.MOST / 1048576} MB" }
-    return showBytes(file.readBytes(), width, offset, look, order, channel, pick, file.name, panelWidth = panelWidth, height = height, onPick = onPick)
+    return showBytes(file.readBytes(), width, offset, look, order, channel, pick, file.name, panelWidth = panelWidth, height = height, onClear = onClear, onPick = onPick)
 }
 
 /** [showBytes] for memory: a copy of the whole buffer. Call [ByteView.update] when it has changed. */
 fun Box.showBytes(
     memory: ByteBuffer, width: Int? = null, offset: Int = 0, look: ByteLook = ByteLook.F32, order: ByteOrder = ByteOrder.nativeOrder(),
-    channel: String = "bytes", title: String = "", panelWidth: Int = 900, height: Int = 460, onPick: (ByteView.(BytePick) -> Unit)? = null,
-): ByteView = showBytes(memory.copied(), width, offset, look, order, channel, title = title, panelWidth = panelWidth, height = height, onPick = onPick)
+    channel: String = "bytes", title: String = "", panelWidth: Int = 900, height: Int = 460, onClear: (ByteView.() -> Unit)? = null, onPick: (ByteView.(BytePick) -> Unit)? = null,
+): ByteView = showBytes(memory.copied(), width, offset, look, order, channel, title = title, panelWidth = panelWidth, height = height, onClear = onClear, onPick = onPick)
 
 /** [showBytes] for an array of floats, such as vertices or the state of a simulation. [width] is still in bytes: 4 for each float. */
 fun Box.showBytes(
     memory: FloatArray, width: Int? = null, offset: Int = 0, look: ByteLook = ByteLook.F32,
-    channel: String = "bytes", title: String = "", panelWidth: Int = 900, height: Int = 460, onPick: (ByteView.(BytePick) -> Unit)? = null,
-): ByteView = showBytes(memory.asBytes(), width, offset, look, ByteOrder.nativeOrder(), channel, title = title, panelWidth = panelWidth, height = height, onPick = onPick)
+    channel: String = "bytes", title: String = "", panelWidth: Int = 900, height: Int = 460, onClear: (ByteView.() -> Unit)? = null, onPick: (ByteView.(BytePick) -> Unit)? = null,
+): ByteView = showBytes(memory.asBytes(), width, offset, look, ByteOrder.nativeOrder(), channel, title = title, panelWidth = panelWidth, height = height, onClear = onClear, onPick = onPick)
 
 /** [showBytes] for a buffer on the GPU that can be read back, such as what a compute shader wrote. */
 fun Box.showBytes(
     memory: BufferReadable, width: Int? = null, offset: Int = 0, look: ByteLook = ByteLook.F32,
-    channel: String = "bytes", title: String = "", panelWidth: Int = 900, height: Int = 460, onPick: (ByteView.(BytePick) -> Unit)? = null,
-): ByteView = showBytes(memory.readBytes(), width, offset, look, ByteOrder.nativeOrder(), channel, title = title, panelWidth = panelWidth, height = height, onPick = onPick)
+    channel: String = "bytes", title: String = "", panelWidth: Int = 900, height: Int = 460, onClear: (ByteView.() -> Unit)? = null, onPick: (ByteView.(BytePick) -> Unit)? = null,
+): ByteView = showBytes(memory.readBytes(), width, offset, look, ByteOrder.nativeOrder(), channel, title = title, panelWidth = panelWidth, height = height, onClear = onClear, onPick = onPick)

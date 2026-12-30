@@ -396,19 +396,25 @@
     } else foot.append(`${n.toLocaleString('en')} bytes in ${picture.rows.toLocaleString('en')} rows of ${state.width}` + (LOOKS[state.look][1] && picture.cell > 1 ? `   brightest at ±${short(picture.scale())}` : ''));
     foot.append('\n');
     if (p) el('b', '', foot, p.count === 1 ? `picked ${p.length} byte${p.length === 1 ? '' : 's'}, ${p.start} to ${p.start + p.length - 1}` : `picked ${p.length} byte${p.length === 1 ? '' : 's'} from ${p.start}, again every ${p.stride}, ${p.count} times`);
+    if (p) {
+      const none = el('button', '', foot, 'pick nothing');
+      none.type = 'button'; none.title = 'Or click the picture, or press Escape'; none.style.cssText = 'height:18px;margin-left:10px;padding:0 6px;font-size:inherit;vertical-align:middle';
+      none.onpointerdown = event => { event.preventDefault(); event.stopPropagation(); change({pick: null}); };
+      none.onclick = () => state.pick && change({pick: null});
+    }
   };
 
   // ---- hands ----------------------------------------------------------------------------------
   const point = (event, target) => { const r = target.getBoundingClientRect(), s = target.offsetWidth ? r.width / target.offsetWidth : 1; return [(event.clientX - r.left) / s, (event.clientY - r.top) / s, s]; };
   const pixel = event => { const [x, y] = point(event, canvas); return [clamp(view.column + Math.floor(x / view.zoom), 0, picture.columns - 1), clamp(view.row + Math.floor(clamp(y, 0, H - 1) / view.zoom), 0, picture.rows - 1)]; };
-  const drag = (target, start, move) => target.addEventListener('pointerdown', event => {
+  const drag = (target, start, move, end) => target.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !picture) return;
     event.preventDefault(); event.stopPropagation(); main.focus({preventScroll: true});
     try { target.setPointerCapture(event.pointerId); } catch (_) { /* a scripted pointer may not be a live one */ }
     const from = start(event); if (from === null) return;
     held = true;
     const moving = e => { e.stopPropagation(); move(e, from); };
-    const done = e => { e.stopPropagation(); target.removeEventListener('pointermove', moving); target.removeEventListener('pointerup', done); target.removeEventListener('pointercancel', done); held = false; draw(); };
+    const done = e => { e.stopPropagation(); target.removeEventListener('pointermove', moving); target.removeEventListener('pointerup', done); target.removeEventListener('pointercancel', done); held = false; end?.(from, e); draw(); };
     target.addEventListener('pointermove', moving); target.addEventListener('pointerup', done); target.addEventListener('pointercancel', done);
   });
   for (const type of ['mousedown', 'click', 'dblclick', 'touchstart', 'keydown', 'keyup', 'pointerdown']) root.addEventListener(type, event => event.stopPropagation());
@@ -431,8 +437,15 @@
     const was = state.pick, from = {at, first: s, column: column || event.altKey, last: event};
     // With Shift, stretch what is picked already.
     if (event.shiftKey && was && was.count === 1) { from.first = [was.start, was.start + was.length]; from.at = picture.pixelOf(was.start) || at; }
-    pickTo(from, at); requestAnimationFrame(() => follow(from)); return from;
-  }, (event, from) => { from.last = event; hover = pixel(event); pickTo(from, hover); });
+    // With something picked, a press is a new pick only once it moves to another byte: a plain click lets go of the old one.
+    else if (was && !from.column) from.still = true;
+    if (!from.still) pickTo(from, at);
+    requestAnimationFrame(() => follow(from)); return from;
+  }, (event, from) => {
+    from.last = event; hover = pixel(event);
+    if (from.still && hover[0] === from.at[0] && hover[1] === from.at[1]) return;
+    from.still = false; pickTo(from, hover);
+  }, (from, event) => { if (from.still && event.type === 'pointerup') change({pick: null}); });
   // Held above or below the picture, a drag scrolls it: faster the further away.
   const follow = from => {
     if (!held || !root.isConnected) return;

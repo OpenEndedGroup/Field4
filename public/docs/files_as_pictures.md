@@ -122,7 +122,8 @@ It was a painting, stroke by stroke: when, where, how wide, what colour, and the
 
 A pick is a range of bytes, not a rectangle on the screen, so it stays put when you change the width, and the box is told to read it
 again. Press **column**, or hold ++alt++, to pick the same few bytes from every row, such as one colour channel. Hold ++shift++ and click
-to stretch a pick, and press ++ctrl+a++ or ++cmd+a++ to take everything.
+to stretch a pick, and press ++ctrl+a++ or ++cmd+a++ to take everything. Click once, or press
+++esc++, to pick nothing again; `onClear` tells the box.
 
 For working out a layout, put the pointer on a byte: the line under the picture reads it as every kind of number at once. A float that is
 nonsense at one byte and sensible at the next has told you where it starts.
