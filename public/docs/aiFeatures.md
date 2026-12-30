@@ -38,7 +38,8 @@ support, AI4 starts a new thread with recent saved text as context.
 
 The full transcript stays in the document's `<box-id>_ai4_chat_history_.md` sidecar. When Field
 reconstructs a thread from text, it uses at most the most recent 64,000 characters, preferring whole
-turns. The chat's pictures are files in the document's [`ai4_blobs` folder](document_on_disk.md#the-pictures-in-an-ai4-chat). Saved images remain visible in that case, but must be attached again for fresh image analysis.
+turns. Saved images remain visible, but must be attached again for fresh image analysis. The
+chat's pictures are files in the document's [`ai4_blobs` folder](document_on_disk.md#the-pictures-in-an-ai4-chat).
 
 Use `/context` to see whether a checkpoint was saved or resumed, or why Field fell back to the
 transcript. The same events appear in the server log under `ai4.continuation`, with the provider,

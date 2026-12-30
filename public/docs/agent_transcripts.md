@@ -6408,9 +6408,9 @@ dodecahedron's own faces, edges and vertices. See
 ### relief_light_crosscheck
 
 A Corsican mountain tile lit two ways: by `Relief`'s skyline marches, and by the GPU path tracer
-running a visibility probe on the same terrain as a mesh, one traced pixel per map sample. Prints
-the agreement of cast shadows with the traced sun and of ambient occlusion with the traced sky,
-shows difference maps, and sweeps the sun and the occlusion settings. See
+running a visibility probe on the same terrain as a mesh, one traced pixel per map sample. The boxes
+compare cast shadows with the traced sun and ambient occlusion with the traced sky. They show
+difference maps and sweep the sun and occlusion settings. See
 [the walkthrough](chain_relief_light.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/relief_light_crosscheck/metadata.edn)

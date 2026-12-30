@@ -166,7 +166,7 @@ The chat's backups, `document.md` and `<box>_ai4_session_.jsonl` hold the same s
 one real document with 67 pictures, a save after a chat message wrote 272 MB before this and
 1.8 MB after, and took 0.3 to 0.9 seconds instead of 2 to 5.5.
 
-In Field nothing looks different: opening the document puts the pictures back into the chat.
+In Field, opening the document puts the pictures back into the chat.
 Copying a box, saving a template file and exporting a document carry the pictures themselves, so
 those work without the folder.
 
@@ -232,8 +232,8 @@ Field recognises its own writes by content: a watch event is discarded only whil
 hashes to what Field wrote
 (`src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt:282#internal fun isInternalSaveEvent(file: File): Boolean`),
 so an edit made moments after a save is seen. A sidecar is announced to the watcher before it is
-written, so a large file that takes seconds to write is not mistaken for someone else's edit. The watcher registers the document directory itself and no
-subdirectory
+written, so a large file that takes seconds to write is not mistaken for someone else's edit.
+The watcher registers the document directory itself and no subdirectory
 (`src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt:175#val key = path.register(`), so nothing under
 `files/` is watched at all.
 

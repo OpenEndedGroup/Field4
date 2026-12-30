@@ -17,7 +17,12 @@
       "edited": false
     },
     "public/docs/agent_transcripts.md": {
-      "blob": "77ffb7b9399cba97a7dd535b7d5b723f4a3dbae5",
+      "blob": "8bf20ce46e89d281cc7cb14c0cdf5817aaa14efd",
+      "reviewed": "2026-12-30",
+      "edited": true
+    },
+    "public/docs/ai4_chat_archive.md": {
+      "blob": "479e60b28513408c7bb1f8914d749f75d2614c1e",
       "reviewed": "2026-12-30",
       "edited": false
     },
@@ -32,9 +37,9 @@
       "edited": false
     },
     "public/docs/aiFeatures.md": {
-      "blob": "0053ae92f004e33756f3e3ee7f7fbe142bc22ad6",
-      "reviewed": "2026-12-29",
-      "edited": false
+      "blob": "5a9b7db9c1f47177c3bc57d354201a084209672f",
+      "reviewed": "2026-12-30",
+      "edited": true
     },
     "public/docs/ai_doc_polish.md": {
       "blob": "236016402bfb6e17aed8185511d7a80eb5993d03",
@@ -126,13 +131,18 @@
       "reviewed": "2026-12-28",
       "edited": false
     },
+    "public/docs/chain_relief_light.md": {
+      "blob": "f44b54678478dc97914c014159837199326b8692",
+      "reviewed": "2026-12-30",
+      "edited": true
+    },
     "public/docs/chain_tracked_body.md": {
       "blob": "ad128fb5f617e75bcb7d64ebacdde5e6bb78fd62",
       "reviewed": "2026-12-28",
       "edited": false
     },
     "public/docs/chains.md": {
-      "blob": "34aacd91100797d925898c88fe741e43e93c5a1c",
+      "blob": "465d7eb60e9fd0c2c5cc6a322adfa06eada621b2",
       "reviewed": "2026-12-30",
       "edited": false
     },
@@ -140,6 +150,16 @@
       "blob": "dda98e7662e6cef8fdbd22873eb617895e9f15d3",
       "reviewed": "2026-12-29",
       "edited": false
+    },
+    "public/docs/document_history.md": {
+      "blob": "f0db5ba15567b44b49b9b80fe3f89833778e07ab",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
+    "public/docs/document_on_disk.md": {
+      "blob": "d401b318d6f430846f6ffa4badf7aa52c4519ace",
+      "reviewed": "2026-12-30",
+      "edited": true
     },
     "public/docs/drawing_and_notation.md": {
       "blob": "68c401cd37f040c63e58de79be126818c15bebbf",
@@ -167,13 +187,18 @@
       "edited": false
     },
     "public/docs/physics.md": {
-      "blob": "3aa8403ae7421e5ceaa052649da4eeea79454f70",
-      "reviewed": "2026-12-28",
+      "blob": "07d8e6b519811726d386745f561041fbb1bacc05",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/pusht_planning.md": {
       "blob": "279a138e4f044330366fcf8ca31707f4be98d2fb",
       "reviewed": "2026-12-24",
+      "edited": false
+    },
+    "public/docs/routines.md": {
+      "blob": "687d037e40d6c173e6d2c7e7c997b1361c555d4f",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/solid_notation.md": {
@@ -182,8 +207,8 @@
       "edited": false
     },
     "public/docs/spectral_geometry.md": {
-      "blob": "005895be99d8decf9cb5981f0cc277365bc4c090",
-      "reviewed": "2026-12-27",
+      "blob": "06587e33ab04d76f39ba92b5314b266e15ff8ac9",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/stipple_transport.md": {
