@@ -30,13 +30,24 @@ Violin G string (45.1 N, 2.79 g/m), bow at 0.2 m/s, 96 kHz steps, unless it says
 | Heavy border of the note region | about 0.5 to 0.7 of Schelleng's maximum | 24 × 24 map, 0.02 to 4 N, β 0.02 to 0.24 |
 | Step rate 48 to 384 kHz | slip fraction within 0.005, pitch within 1.5 cents | one bow |
 | Flattening near the top | 89 cents at 0.9 N, β = 0.13 | one bow, torsion on |
-| `play`'s pitch error | mostly within 5 cents, worst 9 | MIDI 55 to 88 × velocity 0.2, 0.6, 1 × both laws |
+| Pitch error of the notes `play` makes | median 2.9 cents, 86 of 100 within 5, worst 9.2 (Curve); median 2.0, 96 of 97 within 5, worst 9.4 (Thermal) | MIDI 55 to 88 × velocity 0.2, 0.6, 1, the clean ones |
 | Light finger at the middle (`touch` 0.5) | fundamental 40 dB to −16 dB, octave 44 to 47 dB | four strings, 2 s apart |
 | Cost | 6 to 7% of one M-series core offline | blocks of 128 and 512 |
 | `load` live, audio engine, zero gain | 0.14 to 0.16 | machine busy with other builds |
 
-A few default notes at low velocity are `ManySlips` rather than Helmholtz (64, 76, 79 and 82 at velocity 0.2
-with the Curve; 85 at 1; 88 with Thermal).
+### Choosing the force of a note
+
+`noteForce` is K·Z·v/β. Each K was tried from rest at velocities 0.2, 0.6 and 1 on MIDI 55 to 88 (102 notes, one
+string and body, 0.6 s), counting the notes that do not end in Helmholtz motion:
+
+| K, at β = 0.13 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Curve | 43 | 33 | 13 | 7 | 3 | 4 |
+| Thermal | 4 | 6 | 9 | 11 | 8 | 6 |
+
+So K is 0.7 for the Curve and 0.3 to 0.4 for Thermal, where the slower-starting high K also runs up to 26
+cents out. β from 0.10 to 0.15 was tried as well, and nothing did better for both laws than 0.13. The notes that still
+slip twice a period, over 0.8 s: 74 and 85 at velocity 1 (Curve); 87 and 88 at most velocities (Thermal).
 
 ## Traps
 

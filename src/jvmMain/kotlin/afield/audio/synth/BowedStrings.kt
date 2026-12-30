@@ -415,9 +415,12 @@ class BowedStrings(
         private const val ATTACK_SECONDS = 0.06
         private const val OUTPUT = 25.0
 
-        /** Newtons for a note at [speed]: well inside the playable wedge, further up it when louder. */
+        /**
+         * Newtons for a note at [speed], from the scan in `dev_docs/audio/BOWED_STRINGS.md`: the forces that
+         * start the most notes cleanly from rest at the default position.
+         */
         internal fun noteForce(speed: Double, position: Double, impedance: Double, velocity: Double, rosin: Rosin): Double =
-            (if (rosin == Rosin.Curve) 0.5 + 0.2 * velocity else 0.3 + 0.1 * velocity) * impedance * speed / position
+            (if (rosin == Rosin.Curve) 0.7 else 0.3 + 0.1 * velocity) * impedance * speed / position
     }
 }
 
