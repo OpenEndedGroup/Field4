@@ -57,7 +57,7 @@ is the bow's speed, and how high you are is how hard it presses. Shift-drag (or 
 records a stroke; with a pen it keeps the pressure, and "play the take" presses as you did.
 
 ```edn [field-box id="bow_pen" role="properties"]
-{"id" "bow_pen" "index" 1 "name" "draw a stroke" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "draw a stroke" "_tombstone" false "frame" #afield/rect [760.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_pen_code_.kt" "lines" 37 "characters" 1560 "sha256" "7f273c67dc23934543a63ffeb028f8dcbe1621454b6e193cab1b5b7924d9611e"}]}
+{"id" "bow_pen" "index" 1 "name" "draw a stroke" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "draw a stroke" "_tombstone" false "frame" #afield/rect [760.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_pen_code_.kt" "lines" 40 "characters" 1620 "sha256" "a5a278d994603e91dd88449e1d4d81e89fafaf54fb8a04cac52a63e9b1f057dc"}]}
 ```
 
 ```kotlin [field-property box="bow_pen" name="code" path="bow_pen_code_.kt"]
@@ -87,6 +87,9 @@ controlGroup("bow") {
     slider("note", 55.0, 88.0, step = 1.0, initialValue = 62.0) { note.base = it.toFloat() }
     slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
 }
+displayOpen("bow")
+displayOpen("string")
+
 // Launching plays it once.
 fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25))
 
@@ -95,7 +98,7 @@ loop {
     val picture = fiddle.picture
     if (picture != null) {
         val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
-        lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0)
+        lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
     }
 } + audio(fiddle, gain = level)
 ```
@@ -112,7 +115,7 @@ Launch this box, then move the sliders. Press harder and the note turns to a scr
 bow close to the bridge and press very lightly, and it thins out: the string slips twice a trip.
 
 ```edn [field-box id="bow_live" role="properties"]
-{"id" "bow_live" "index" 2 "name" "hold the bow" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "hold the bow" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_live_code_.kt" "lines" 28 "characters" 1347 "sha256" "0e53e827e593532eea0ee392dcabd9576589c045525dc740027dd8cdae427c23"}]}
+{"id" "bow_live" "index" 2 "name" "hold the bow" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "hold the bow" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_live_code_.kt" "lines" 31 "characters" 1407 "sha256" "fde4ddbf4ca88f227a3d331b5d94a60b3292bd09917b5394677ea0c07534e34a"}]}
 ```
 
 ```kotlin [field-property box="bow_live" name="code" path="bow_live_code_.kt"]
@@ -135,13 +138,16 @@ controlGroup("bow") {
     slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
 }
 
+displayOpen("bow")
+displayOpen("string")
+
 // The picture is one real period of the string, played back slowly: three seconds or less a trip.
 val start = AnimationClock.nowSeconds()
 loop {
     val picture = fiddle.picture
     if (picture != null) {
         val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
-        lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0)
+        lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
     }
 } + audio(fiddle, gain = level)
 ```
@@ -332,7 +338,7 @@ displayOpen("phrase")
 <!-- field-box id="bow_wedge" index="8" -->
 
 ```edn [field-box id="bow_wedge" role="properties"]
-{"id" "bow_wedge" "index" 8 "name" "where it plays" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "where it plays" "_tombstone" false "frame" #afield/rect [20.0 1720.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_wedge_code_.kt" "lines" 63 "characters" 2392 "sha256" "a2b73aa6d97b67347835e44af8be6cdf9b60a4c419494f426c7f734234d43000"}]}
+{"id" "bow_wedge" "index" 8 "name" "where it plays" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "where it plays" "_tombstone" false "frame" #afield/rect [20.0 1720.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_wedge_code_.kt" "lines" 63 "characters" 2392 "sha256" "318e00b9daf0b9c552f07defbe7fb206eb470541a28b0a56be299b4ccd652ace"}]}
 ```
 
 ```kotlin [field-property box="bow_wedge" name="code" path="bow_wedge_code_.kt"]
@@ -385,8 +391,8 @@ val plot =
         limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
         layout {
             title = "Open G, bowed at 0.2 m/s"
-            width = 720
-            height = 460
+            width = 700
+            height = 440
             xaxis {
                 type = AxisType.log
                 title = "bow to bridge, fraction of the string"

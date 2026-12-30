@@ -201,8 +201,8 @@ val plot =
         limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
         layout {
             title = "Open G, bowed at 0.2 m/s"
-            width = 720
-            height = 460
+            width = 700
+            height = 440
             xaxis {
                 type = AxisType.log
                 title = "bow to bridge, fraction of the string"
@@ -216,8 +216,9 @@ val plot =
 display("wedge", plot.darkMode())
 ```
 
-Blue is the player's territory. It is wide out by the fingerboard for a light bow, and near the bridge it wants
-more force: at 0.03 of the string, a bow that presses with 0.05 N slips two or more times a period.
+Blue is the player's territory. Out by the fingerboard a light bow is enough. Near the bridge the string
+wants more force, and can take more: at 0.03 of the string, 0.05 N isn't enough to stop it slipping two or
+more times a period.
 The border on the heavy side falls somewhat below Schelleng's line over most of the map. His sum
 assumes a perfectly sharp corner, and a real string rounds it.
 
@@ -384,8 +385,8 @@ println("${body.hz.size} of ${modes.count} modes move at the bridge")
 // BowedStrings(body = BowedBody.drawn(modes, bridgeX = 0.28, bridgeY = 0.45))
 ```
 
-Change the outline and run it again. This is a drum skin in a violin's shape, not a wooden box, and it sounds
-like one. Some notes jump out where a string meets a resonance. Move `bridgeX` and `bridgeY`, and different
+Change the outline and run it again. This is a drum skin in a violin's shape, not a wooden box. Some
+notes jump out, where a string meets a resonance. Move `bridgeX` and `bridgeY`, and different
 modes are left out.
 
 ## How it works
@@ -413,10 +414,10 @@ tells you what it is on yours.
 
 ## Where to go next
 
-- Bow the [piano](sound.md#playing-other-sounds-through-the-piano): render a stroke and play it through
-  the piano's strings with the pedal down.
-- Give `BowedStrings` your own `strings`. A `BowedString` is a length, a tension and a mass per metre, so
-  a cello, or a string ten metres long, is one line.
+- Bow the [piano](sound.md#playing-other-sounds-through-the-piano): push `BowedStrings().toMono()` into
+  `bridgeInput` with the pedal down, and all the piano's strings answer.
+- Give `BowedStrings` your own `strings`. A `BowedString` is a note, a tension, a mass per metre, a
+  stiffness and a length, so a cello is four lines. So is something ten metres long.
 - Put `position` on a slow sine, or let a [pattern](pattern_language.md) move the force.
 - Draw a [ring, a star or a letter](eigendrum.md) for the body.
 

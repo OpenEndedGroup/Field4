@@ -46,13 +46,16 @@ operations:
               slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
           }
 
+          displayOpen("bow")
+          displayOpen("string")
+
           // The picture is one real period of the string, played back slowly: three seconds or less a trip.
           val start = AnimationClock.nowSeconds()
           loop {
               val picture = fiddle.picture
               if (picture != null) {
                   val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
-                  lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0)
+                  lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
               }
           } + audio(fiddle, gain = level)
   - create:
@@ -87,6 +90,9 @@ operations:
               slider("note", 55.0, 88.0, step = 1.0, initialValue = 62.0) { note.base = it.toFloat() }
               slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
           }
+          displayOpen("bow")
+          displayOpen("string")
+
           // Launching plays it once.
           fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25))
 
@@ -95,7 +101,7 @@ operations:
               val picture = fiddle.picture
               if (picture != null) {
                   val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
-                  lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0)
+                  lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
               }
           } + audio(fiddle, gain = level)
   - create:
@@ -191,8 +197,8 @@ operations:
                   limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
                   layout {
                       title = "Open G, bowed at 0.2 m/s"
-                      width = 720
-                      height = 460
+                      width = 700
+                      height = 440
                       xaxis {
                           type = AxisType.log
                           title = "bow to bridge, fraction of the string"

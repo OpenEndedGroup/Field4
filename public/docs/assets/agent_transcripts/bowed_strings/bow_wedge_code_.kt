@@ -47,8 +47,8 @@ val plot =
         limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
         layout {
             title = "Open G, bowed at 0.2 m/s"
-            width = 720
-            height = 460
+            width = 700
+            height = 440
             xaxis {
                 type = AxisType.log
                 title = "bow to bridge, fraction of the string"

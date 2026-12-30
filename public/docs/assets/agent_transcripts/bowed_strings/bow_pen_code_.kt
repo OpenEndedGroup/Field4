@@ -24,6 +24,9 @@ controlGroup("bow") {
     slider("note", 55.0, 88.0, step = 1.0, initialValue = 62.0) { note.base = it.toFloat() }
     slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
 }
+displayOpen("bow")
+displayOpen("string")
+
 // Launching plays it once.
 fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25))
 
@@ -32,6 +35,6 @@ loop {
     val picture = fiddle.picture
     if (picture != null) {
         val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
-        lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0)
+        lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
     }
 } + audio(fiddle, gain = level)

@@ -13,7 +13,7 @@ bow, and returns a `BowedRun`. It judges the last part of the run, after the sta
   from the bridge, β. `slipWidth` is the one to compare with β. The contact slides for longer, because the
   corner is rounded and arrives over a stretch of time.
 - `motion`: `Helmholtz`, `ManySlips`, `Raucous` or `Sliding`, from the slip count and the periodicity.
-- `cents` from the note asked for, by autocorrelation with a parabolic peak.
+- `cents` from the note asked for: how fast the first harmonic of the bridge force turns against that note.
 
 `started = true` begins in Helmholtz motion and asks whether the bow can keep it. That is the question
 Schelleng's limits answer. `started = false` begins from rest and is harsher near the bridge.

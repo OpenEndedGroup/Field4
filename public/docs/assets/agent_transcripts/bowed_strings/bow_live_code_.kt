@@ -17,12 +17,15 @@ controlGroup("bow") {
     slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
 }
 
+displayOpen("bow")
+displayOpen("string")
+
 // The picture is one real period of the string, played back slowly: three seconds or less a trip.
 val start = AnimationClock.nowSeconds()
 loop {
     val picture = fiddle.picture
     if (picture != null) {
         val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
-        lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0)
+        lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
     }
 } + audio(fiddle, gain = level)
