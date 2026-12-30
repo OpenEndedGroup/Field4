@@ -1234,6 +1234,10 @@ object DemoTranscriptExecSmokeTest {
         // skipped. PostScriptInterpreterTest runs the programs; every box was run through the backdoor
         // on 2026-11-16.
         "postscript_demo",
+        // Logo: the two roots and the two Kotlin boxes are compiled; the nine Logo boxes are a guest
+        // language and skipped. LogoInterpreterTest runs the programs; every box was run through the
+        // backdoor on 2026-12-29.
+        "logo_demo",
         "four_summary_pyramid",
         "four_morton_quadtree",
         // Opens its own Window + Renderer and then renders a still and a clip per blend for a dozen

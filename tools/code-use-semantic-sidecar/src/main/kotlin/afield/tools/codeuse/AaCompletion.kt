@@ -86,8 +86,8 @@ object CompletionImports {
     )
 
     /**
-     * The star imports of Field's REPL preamble (`Boxes.kt` `intro`), used ONLY when a request carries
-     * no `replImports`. Keep it in step with `intro`'s `import x.*` lines: the live client sends the
+     * The imports of Field's REPL preamble (`Boxes.kt` `intro`), used ONLY when a request carries
+     * no `replImports`. Keep it in step with `intro`'s `import` lines: the live client sends the
      * real list, so this only decides what an import-less request (and the corpus fixtures) resolve.
      */
     val fieldFallback = listOf(
@@ -146,6 +146,8 @@ object CompletionImports {
         "afield.io.process.*",
         "afield.io.resolve.*",
         "afield.lang.lambda.*",
+        "afield.lang.logo.logo",
+        "afield.lang.logo.logoLines",
         "afield.lang.mojo.*",
         "afield.lang.nano.*",
         "afield.lang.python.*",

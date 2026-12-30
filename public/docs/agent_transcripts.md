@@ -4599,6 +4599,21 @@ on its own. [PostScript in a Box](postscript.md) has the walkthrough.
 
 [Open →](offline.html?file=assets/agent_transcripts/postscript_demo/metadata.edn)
 
+### logo_demo
+
+**Logo in a box.** Two Kotlin roots whose `mainLanguage` makes the boxes under them Logo: launch one to
+watch its turtle draw, or run it for the whole drawing at once. **words, lists and scope** prints `wugs`,
+`6` and `10`. **flower**, **a tree, and what it is thinking** and **dragon** draw with recursion, the last two
+with their calls and variables in a `program` panel, and **a spiral that never ends** goes on until it is stopped. **four turtles, each
+after the next** meet in the middle; **a fox and three rabbits** chase and flee round a sheet that wraps.
+**a tree on a slider** redraws as its two sliders move. Two Kotlin boxes join in: one takes the dragon's line as an `FLine`
+and cuts it into strands, and one lends a turtle its color and speed. [Logo in a Box](logo.md) has the
+walkthrough.
+
+![The dragon curve drawn by the Kotlin box in overlapping strands, thin and dim red at one end, thick and yellow at the other](assets/logo/dragon-kotlin.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/logo_demo/metadata.edn)
+
 ### orca_hello
 
 [ORCA](orca.md) in a box output, playing a melody and a bass line through a `PatSynthBank`. Run the

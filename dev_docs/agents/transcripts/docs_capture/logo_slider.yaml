@@ -1,0 +1,45 @@
+name: logo_slider
+description: |
+  Setup for the slider film in `logo.md`, "A slider on a variable": a Logo root and the tree whose
+  two sliders the page's drive script drags.
+operations:
+  - create:
+      box: logo_root
+      name: "logo · children of this box are Logo"
+      frame: { x: 40.0, y: 40.0, w: 380.0, h: 80.0 }
+      properties:
+        mainLanguage: logo
+        isLogoRoot: true
+        code: |
+          // This root stays Kotlin; its `mainLanguage` makes the boxes under it Logo.
+          println("Logo root: launch the boxes below")
+  - create:
+      box: logo_slider
+      name: "a tree on a slider"
+      frame: { x: 40.0, y: 170.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          slider "angle 0 120 25
+          slider "shrink 0.5 0.75 0.7
+
+          to tree :size
+            if :size < 6 [stop]
+            setpensize :size / 14 + 0.5
+            fd :size
+            lt :angle tree :size * :shrink
+            rt 2 * :angle tree :size * :shrink
+            lt :angle
+            pu bk :size pd
+          end
+
+          ht
+          setpc "salmon
+          pu setpos [0 -120] pd
+          setspeed 2000
+          tree 80
+  - connect: { parent: logo_root, child: logo_slider }
+  - wait: { frames: 30 }
+  # Once the tree is drawn, moving a slider runs the box again and shows the whole of it at once.
+  - launch: { box: logo_slider }
+  - wait: { seconds: 10 }

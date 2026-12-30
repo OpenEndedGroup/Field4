@@ -473,6 +473,18 @@ Primarily for teaching purposes, a bizarrely useful live-coding dialect of Forth
 	<source src="assets/somenano.mp4" type="video/mp4">
 </video>
 
+## Logo
+
+`repeat 4 [fd 100 rt 90]` works here. A box can hold [Logo](logo.md): launch it and the turtle walks at its own
+speed, with the calls it is in and what each variable holds listed below. Change the procedure
+while it draws and the turtle carries on with the new one.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/logo/live.mp4" type="video/mp4">
+</video>
+
+The line it leaves is an `FLine`, so a Kotlin box can pick it up and draw with it.
+
 ## Spreadsheets!
 
 The most successful and important programming paradigm of all time — the spreadsheet — has deep integration into Field.

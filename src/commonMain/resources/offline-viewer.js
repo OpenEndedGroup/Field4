@@ -1401,7 +1401,7 @@ function switchProperty(property, box) {
 function getLanguageForProperty(property, props = {}) {
     if (property === 'code' && typeof props.code_language === 'string') {
         const byBoxLanguage = { kotlin: 'kotlin', python: 'python', clojure: 'clojure', javascript: 'javascript',
-            remotejs: 'javascript', glsl: 'cpp', forth: 'plaintext', datalog: 'plaintext', csound: 'plaintext', mojo: 'python' };
+            remotejs: 'javascript', glsl: 'cpp', forth: 'plaintext', datalog: 'plaintext', csound: 'plaintext', mojo: 'python', logo: 'plaintext' };
         const lang = byBoxLanguage[props.code_language.toLowerCase()];
         if (lang) return lang;
     }
