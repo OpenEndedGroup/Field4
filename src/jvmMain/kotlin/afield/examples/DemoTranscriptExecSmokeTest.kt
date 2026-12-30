@@ -369,6 +369,7 @@ object DemoTranscriptExecSmokeTest {
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
         "explainer_gif", // Nine CPU boxes: GIF encoding, its dictionary, its bits per pixel, and a price slider.
         "explainer_machines", // Fourteen CPU boxes, thirteen of them a launched `loop { }`: linkages, legs, a machine search and machines built from plates. The deck is not launched.
+        "explainer_mars", // A shared declaration box and eleven CPU figures, ten of them a launched `loop { }`: planets, wheels and ellipses. The deck is not launched.
         "explainer_moire", // Ten CPU boxes, each a launched `loop { }`: stripes, rings, lenses, strips and dots. The deck is not launched.
         "explainer_transformer", // Two shared declaration boxes, seven launched `loop { }` figures and a box of checks; CPU only. The deck is not launched.
         "jxl_art", // Three CPU boxes decoding JPEG XL art trees to Img (gallery, sliders, mutations).

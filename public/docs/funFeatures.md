@@ -576,6 +576,19 @@ Here's a talk made that way. [A language model built by hand](explainer_transfor
 	<source src="assets/explainer_transformer/copy.mp4" type="video/mp4">
 </video>
 
+[Where is Mars?](explainer_mars.md) is a talk for a class, about how people worked out what Mars does. Here are fifteen years of it with the Earth held still, and then with the Sun held still. Every figure asks the real sky, and you can too: this line says where Mars was on the night Tycho Brahe measured it in March 1590.
+
+```diffstatic {data-lang=kotlin}
+import afield.simulation.orbits.*
+
+val night = Frames.oldStyle(1590, 3, 4)
+println("Mars was at ${Planet.MARS.fromEarth(night).longitudeDeg.f1}° along the zodiac")
+```
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/explainer_mars/fifteen.mp4" type="video/mp4">
+</video>
+
 Start with the **Presentations** kit on Welcome. [Presenting with Field](presentation_studio.md#start-a-presentation) walks through making a talk, styling it and teaching from the live material.
 
 ## Navigating

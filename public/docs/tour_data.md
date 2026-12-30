@@ -148,6 +148,8 @@ statistics are single words: `input length .>p75` is 1 for the fastest quarter o
   marking the range the data should stay in.
 - [DataFrames in a Box](dataframe.md) is for data that arrives as a table: Kotlin DataFrame with
   typed columns, shown with the same `.h` and `.h2`.
+- [Where is Mars?](explainer_mars.md) sets six models against fifteen years of the real sky, and
+  draws how far each one misses.
 - The *Drawing From Data* section starts at [Linear Algebra](linear_algebra.md) and goes on to
   functions, signals over time, simulation and spatial data.
 
