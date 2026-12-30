@@ -2,7 +2,7 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 30218 of 49121 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 30221 of 49124 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
 **2172 undocumented entry points** (types, top-level functions and values) and 15871 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
@@ -21,7 +21,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [Visualizers.kt](../src/jvmMain/kotlin/afield/audio/synth/Visualizers.kt) | Synthesis | visualizers, sound_paths | 37 | 11 | 5% |
 | [netprograms.kt](../src/jvmMain/kotlin/afield/data/graph/netprograms.kt) | Data | interaction_nets_examples | 33 | 11 | 38% |
 | [outputs.kt](../src/jvmMain/kotlin/afield/ui/output/outputs.kt) | Visualization | visualizers, stereo_video, box_output | 32 | 55 | 42% |
-| [ClosureValues.kt](../src/jvmMain/kotlin/afield/graphics/closures/ClosureValues.kt) | Graphics | closures_on_the_gpu, afield_four_graphics, chain_paper_dancer | 29 | 35 | 24% |
+| [ClosureValues.kt](../src/jvmMain/kotlin/afield/graphics/closures/ClosureValues.kt) | Graphics | closures_on_the_gpu, afield_four_graphics, chain_dancing_letters | 29 | 35 | 24% |
 | [Boxes.kt](../src/jvmMain/kotlin/afield/document/graph/Boxes.kt) | Workspace | ai4_tools, changelog, keybindings | 24 | 40 | 33% |
 | [wfc.kt](../src/jvmMain/kotlin/afield/simulation/automata/wfc.kt) | Data | wfc_examples | 20 | 67 | 29% |
 | [FabricateScene.kt](../src/jvmMain/kotlin/afield/graphics/scene/fabricated/FabricateScene.kt) | Renderers | fabricate_renderer, geometry_from_disk | 19 | 114 | 5% |
@@ -309,7 +309,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [wfc_field.kt](../src/jvmMain/kotlin/afield/simulation/automata/wfc_field.kt) | Data | wfc_examples | 0 | 7 | 78% |
 | [SimdVerletTearing.kt](../src/jvmMain/kotlin/afield/simulation/physics/SimdVerletTearing.kt) | Simulation | physics | 0 | 7 | 61% |
 | [Slinky.kt](../src/jvmMain/kotlin/afield/simulation/physics/Slinky.kt) | Simulation | physics | 0 | 7 | 87% |
-| [someSkiko.kt](../src/jvmMain/kotlin/afield/ui/visualization/someSkiko.kt) | Visualization | chain_paper_dancer, explainer_moire, chain_machine_knots | 0 | 7 | 65% |
+| [someSkiko.kt](../src/jvmMain/kotlin/afield/ui/visualization/someSkiko.kt) | Visualization | chain_paper_dancer, explainer_moire, chain_dancing_letters | 0 | 7 | 65% |
 | [manifold.kt](../src/jvmMain/kotlin/afield/ai/learning/manifold.kt) | Machine learning | manifold_diffusion | 0 | 6 | 90% |
 | [LorisVisualizer.kt](../src/jvmMain/kotlin/afield/audio/analysis/loris/LorisVisualizer.kt) | Visualization | loris | 0 | 6 | 45% |
 | [MidiPat.kt](../src/jvmMain/kotlin/afield/audio/synth/MidiPat.kt) | Audio | fm1 | 0 | 6 | 66% |
@@ -359,7 +359,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [FrameProfile.kt](../src/jvmMain/kotlin/afield/app/diagnostics/FrameProfile.kt) | Workspace | profiling_timeline | 0 | 3 | 66% |
 | [PatPianoRollGallery.kt](../src/jvmMain/kotlin/afield/audio/synth/PatPianoRollGallery.kt) | Patterns | pattern_language | 0 | 3 | 82% |
 | [stdlib_properties.kt](../src/jvmMain/kotlin/afield/document/properties/stdlib_properties.kt) | Workspace | running_code | 0 | 3 | 78% |
-| [MeshMap.kt](../src/jvmMain/kotlin/afield/geometry/conformal/MeshMap.kt) | Math | imaging_examples | 0 | 3 | 70% |
+| [MeshMap.kt](../src/jvmMain/kotlin/afield/geometry/conformal/MeshMap.kt) | Math | chain_dancing_letters, imaging_examples | 0 | 3 | 70% |
 | [FLineGaussianSkin.kt](../src/jvmMain/kotlin/afield/geometry/path/FLineGaussianSkin.kt) | Graphics | spatial_rules | 0 | 3 | 80% |
 | [ShaderMap.kt](../src/jvmMain/kotlin/afield/graphics/closures/ShaderMap.kt) | Graphics | imaging_examples | 0 | 3 | 75% |
 | [DiagramTextMorph.kt](../src/jvmMain/kotlin/afield/graphics/scene/reading/DiagramTextMorph.kt) | Graphics | sentence_diagrams | 0 | 3 | 76% |
@@ -406,7 +406,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [ColorTrajectory.kt](../src/jvmMain/kotlin/afield/graphics/color/ColorTrajectory.kt) | Graphics | colors_examples | 0 | 1 | 96% |
 | [Nile.kt](../src/jvmMain/kotlin/afield/graphics/nile/Nile.kt) | Graphics | rectsl_conversation | 0 | 1 | 87% |
 | [RtxdiSettings.kt](../src/jvmMain/kotlin/afield/graphics/render/lighting/RtxdiSettings.kt) | Graphics | direct_lighting | 0 | 1 | 93% |
-| [fontmaking.kt](../src/jvmMain/kotlin/afield/graphics/text/fontmaking.kt) | Graphics | typography_examples, chain_marbled_alphabet | 0 | 1 | 91% |
+| [fontmaking.kt](../src/jvmMain/kotlin/afield/graphics/text/fontmaking.kt) | Graphics | typography_examples, chain_dancing_letters, chain_marbled_alphabet | 0 | 1 | 91% |
 | [KeyCamera.kt](../src/jvmMain/kotlin/afield/graphics/vulkan/util/KeyCamera.kt) | Graphics | afield_four_graphics | 0 | 1 | 91% |
 | [Mtc.kt](../src/jvmMain/kotlin/afield/io/timecode/Mtc.kt) | Networking | smpte_timecode | 0 | 1 | 93% |
 | [ForthStepsDocs.kt](../src/jvmMain/kotlin/afield/lang/forth/ForthStepsDocs.kt) | Languages | forth_examples | 0 | 1 | 85% |

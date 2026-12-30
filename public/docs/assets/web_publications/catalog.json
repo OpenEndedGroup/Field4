@@ -1618,30 +1618,30 @@
     },
     "assets/agent_transcripts/dancing_letters/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-30T13:32:42.655Z",
+      "capturedAt": "2026-12-30T14:20:52.686Z",
       "channels": 5,
       "file": "assets/web_publications/dancing_letters/document/metadata.edn",
       "files": {
-        "assets/web_publications/dancing_letters/document/metadata.edn": "f9c2e0d78daf97cae2761269934abc1faf2b58bfb4d9062eb8466cdde471f4a5",
-        "assets/web_publications/dancing_letters/document/outputs.json": "58a7e67719ba9e61934730e9c48d8d10f8b1615824a6d41b435e6c778c514aa2",
+        "assets/web_publications/dancing_letters/document/metadata.edn": "a3b6a6e2bd9ca2bbe3321d62ecc0c998137b6cb16526faead78c46bee693f849",
+        "assets/web_publications/dancing_letters/document/outputs.json": "d43a2b8633cc248d5bbb604b6bdbe33765d40aba79fcb527bd0cd4ccff417513",
         "assets/web_publications/dancing_letters/outputs/0.html": "89ed50e56b1e7812957ddb793d3898f1970e413f31234cea5ebd3644d665ff6b",
         "assets/web_publications/dancing_letters/outputs/1.html": "a9670e084a593dfcd68e2122fb568e12f26bea3a4611cba474ff1b69c12870d5",
         "assets/web_publications/dancing_letters/outputs/2.html": "2174f8696584f839672530e99dbe8e42a2f88b2b3ec83db90ff0e6558ec8ec0e",
-        "assets/web_publications/dancing_letters/outputs/3.html": "098ffc567496e5f71bb0b9e372725769bd80712578b04fd3fc8ef186523b9c4f",
-        "assets/web_publications/dancing_letters/outputs/4.html": "e2b1401be26dbbc17cebb877f50267e19559cd7cf9bc0fb05a7fb88a6cd3a3b5"
+        "assets/web_publications/dancing_letters/outputs/3.html": "00724a70dae822f3da500dcb3c4ef6dd20c956c9bbe0496d5fd65d2b69614219",
+        "assets/web_publications/dancing_letters/outputs/4.html": "38b088e0a77c12d411550968ab8ba509eb514d0b19cfb26273190e06966c2b53"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/dancing_letters/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/dancing_letters.yaml": "a51fad08e1b26f94dbded9b9cdbf96b0bf8007a5f622a3783122314aeeb7a0bd",
+        "dev_docs/agents/transcripts/dancing_letters.yaml": "d2bf992e84862a70071deca0e6c3b4d2c8fafabb924622b5747c264aeba88ef2",
         "public/docs/assets/agent_transcripts/dancing_letters/dancing_card_code_.kt": "1b9ec17aeec545ce98b5d5264b6e4a60c410f177522081cff9d9c588cf6515cd",
-        "public/docs/assets/agent_transcripts/dancing_letters/dancing_font_code_.kt": "72e657609267340d219bfcab55d4736e64ed034b53c10a1622ca4ba09aec93a8",
-        "public/docs/assets/agent_transcripts/dancing_letters/dancing_pins_code_.kt": "4446c1024d7dc1168c8859bcaed7989129e73e23adda35b6af5a319e54a38129",
-        "public/docs/assets/agent_transcripts/dancing_letters/dancing_word_code_.kt": "8b03228de29c0e79daafe78f471895c4a0b92aa61a01494e01b490a8c4420118",
+        "public/docs/assets/agent_transcripts/dancing_letters/dancing_font_code_.kt": "37797abc465117e1bcb7659cd998b32b7a2e007b414438d3ace21d8ed02a7d76",
+        "public/docs/assets/agent_transcripts/dancing_letters/dancing_pins_code_.kt": "7fa03e38c1788951eb1a112d39a036f5549c1fafb03f42927ee011009f0a2b5d",
+        "public/docs/assets/agent_transcripts/dancing_letters/dancing_word_code_.kt": "55405a503a580423fd81cf2789f1af8e760f5bb3cc8287b80afedf6183e97596",
         "public/docs/assets/agent_transcripts/dancing_letters/guides/chain_dancing_letters.md": "b160f913ac2c67cf9c730640aa848ddd6ff395b867bcaa3b970c6b8df6bbd9c5",
-        "public/docs/assets/agent_transcripts/dancing_letters/metadata.edn": "dc6f5e594b0b4969d6ca874b4ffd612b21c51419d4814a4316040b7e013fb258"
+        "public/docs/assets/agent_transcripts/dancing_letters/metadata.edn": "41ecce0537268cfd3d9d4c613de7cdbbe645cb2136e512a48b472e23a9f16079"
       }
     },
     "assets/agent_transcripts/datalog_rhythm_rules/metadata.edn": {

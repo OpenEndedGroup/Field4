@@ -12595,7 +12595,7 @@ called with. That is how [`evaluate`](graphics.md#closurerecord-kt--evaluate) ru
 
 `src/jvmMain/kotlin/afield/graphics/closures/ClosureValues.kt` — [read the source](source/jvmMain/afield/graphics/closures/ClosureValues/)
 
-**Used in:** [Closures on the GPU](../closures_on_the_gpu.md), [Field 4 Graphics](../afield_four_graphics.md), [A Dancer in Two Sheets](../chain_paper_dancer.md)
+**Used in:** [Closures on the GPU](../closures_on_the_gpu.md), [Field 4 Graphics](../afield_four_graphics.md), [Letters That Dance](../chain_dancing_letters.md)
 
 ### Top-level functions { #closurevalues-kt-functions }
 
@@ -21138,7 +21138,7 @@ the run after every step.
 
 `src/jvmMain/kotlin/afield/graphics/text/fontmaking.kt` — [read the source](source/jvmMain/afield/graphics/text/fontmaking/)
 
-**Used in:** [Typography as geometry — a string becomes contours](../typography_examples.md), [An Alphabet in Marbled Ink](../chain_marbled_alphabet.md)
+**Used in:** [Typography as geometry — a string becomes contours](../typography_examples.md), [Letters That Dance](../chain_dancing_letters.md), [An Alphabet in Marbled Ink](../chain_marbled_alphabet.md)
 
 ### Top-level functions { #fontmaking-kt-functions }
 

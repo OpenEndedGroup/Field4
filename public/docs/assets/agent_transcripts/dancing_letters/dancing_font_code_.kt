@@ -131,7 +131,6 @@ class Letter(char: Char) {
     }
 }
 
-
 val wall = hexColor("#f7ead0")
 val ground = hexColor("#ecd3a4")
 val shade = vec(0.35, 0.2, 0.1, 0.28)

@@ -131,7 +131,6 @@ class Letter(char: Char) {
     }
 }
 
-
 // The stage: a letter every 92, on a floor that starts a little behind the feet.
 val inks = ["#e8452c", "#1f5fbf", "#f2b134", "#2a8c62", "#d9578f", "#2b2a4c"].map { hexColor(it) }
 val wall = hexColor("#f7ead0")

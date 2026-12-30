@@ -17,7 +17,7 @@ From `code`
 Six joints of a dancer, and the letter they are pinned to, at seven moments of a dance.
 
 ```edn [field-box id="dancing_pins" role="properties"]
-{"id" "dancing_pins" "index" 0 "name" "joints and pins" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "joints and pins" "_tombstone" false "frame" #afield/rect [60.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_pins_code_.kt" "lines" 187 "characters" 7708 "sha256" "4446c1024d7dc1168c8859bcaed7989129e73e23adda35b6af5a319e54a38129"}]}
+{"id" "dancing_pins" "index" 0 "name" "joints and pins" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "joints and pins" "_tombstone" false "frame" #afield/rect [60.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_pins_code_.kt" "lines" 186 "characters" 7707 "sha256" "7fa03e38c1788951eb1a112d39a036f5549c1fafb03f42927ee011009f0a2b5d"}]}
 ```
 
 ```kotlin [field-property box="dancing_pins" name="code" path="dancing_pins_code_.kt"]
@@ -154,7 +154,6 @@ class Letter(char: Char) {
     }
 }
 
-
 val limbs = [
     ["LeftToeBase", "LeftFoot", "LeftLeg", "LeftUpLeg", "Hips", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"],
     ["Hips", "Spine1", "Neck1", "Head"],
@@ -221,7 +220,7 @@ From `code`
 A font in which every letter you type is one pose further into a dance.
 
 ```edn [field-box id="dancing_font" role="properties"]
-{"id" "dancing_font" "index" 1 "name" "a font that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a font that dances" "_tombstone" false "frame" #afield/rect [1260.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_font_code_.kt" "lines" 205 "characters" 8876 "sha256" "72e657609267340d219bfcab55d4736e64ed034b53c10a1622ca4ba09aec93a8"}]}
+{"id" "dancing_font" "index" 1 "name" "a font that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a font that dances" "_tombstone" false "frame" #afield/rect [1260.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_font_code_.kt" "lines" 204 "characters" 8875 "sha256" "37797abc465117e1bcb7659cd998b32b7a2e007b414438d3ace21d8ed02a7d76"}]}
 ```
 
 ```kotlin [field-property box="dancing_font" name="code" path="dancing_font_code_.kt"]
@@ -357,7 +356,6 @@ class Letter(char: Char) {
         return card.through(sheet.rigid(to, rounds), tolerance = fine) + vec(x, 0)
     }
 }
-
 
 val wall = hexColor("#f7ead0")
 val ground = hexColor("#ecd3a4")
@@ -511,7 +509,7 @@ From `code`
 A word whose letters are cut out of card and pinned to dancers.
 
 ```edn [field-box id="dancing_word" role="properties"]
-{"id" "dancing_word" "index" 3 "name" "a word that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a word that dances" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_word_code_.kt" "lines" 249 "characters" 9665 "sha256" "8b03228de29c0e79daafe78f471895c4a0b92aa61a01494e01b490a8c4420118"}]}
+{"id" "dancing_word" "index" 3 "name" "a word that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a word that dances" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_word_code_.kt" "lines" 248 "characters" 9664 "sha256" "55405a503a580423fd81cf2789f1af8e760f5bb3cc8287b80afedf6183e97596"}]}
 ```
 
 ```kotlin [field-property box="dancing_word" name="code" path="dancing_word_code_.kt"]
@@ -647,7 +645,6 @@ class Letter(char: Char) {
         return card.through(sheet.rigid(to, rounds), tolerance = fine) + vec(x, 0)
     }
 }
-
 
 // The stage: a letter every 92, on a floor that starts a little behind the feet.
 val inks = ["#e8452c", "#1f5fbf", "#f2b134", "#2a8c62", "#d9578f", "#2b2a4c"].map { hexColor(it) }
