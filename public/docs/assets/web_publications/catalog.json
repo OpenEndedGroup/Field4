@@ -787,19 +787,19 @@
     },
     "assets/agent_transcripts/bowed_strings/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-30T11:21:22.592Z",
+      "capturedAt": "2026-12-30T13:16:46.437Z",
       "channels": 10,
       "file": "assets/web_publications/bowed_strings/document/metadata.edn",
       "files": {
-        "assets/web_publications/bowed_strings/document/metadata.edn": "ddf4056ee06c0134f6753f171df29419fe516872837e04fae9fed02f1e614d03",
-        "assets/web_publications/bowed_strings/document/outputs.json": "ad39b3f25a3547ec1f09e8070493ca552b6bf4f74aec77af20b3455154022639",
+        "assets/web_publications/bowed_strings/document/metadata.edn": "3cbfc2e8d5c83f627e4ab461f24e49a712c33d66d0668d32118c5792816a2b78",
+        "assets/web_publications/bowed_strings/document/outputs.json": "51c70131f4ff84f7fe5053dd7677e8b877f824f2843ca90318b23abe59dae0ed",
         "assets/web_publications/bowed_strings/outputs/0.html": "70849515b487547ddb1205f76f675e440c718412d4b1235b4da051b82b72b8d0",
         "assets/web_publications/bowed_strings/outputs/1.html": "1c154da040b75bb4e2ed68f3158be6e9dca14da88c0ae20b0d5b5dfc5673077f",
         "assets/web_publications/bowed_strings/outputs/2.html": "71b67f5325f12473833d5143ee18ea4723a99a7b6095277d5e6e32516dff6fbb",
         "assets/web_publications/bowed_strings/outputs/3.html": "45623ffc19953441281910d6e68ad4c0d7307ec3f9e22d307a74ea17640460cb",
         "assets/web_publications/bowed_strings/outputs/4.html": "71b67f5325f12473833d5143ee18ea4723a99a7b6095277d5e6e32516dff6fbb",
         "assets/web_publications/bowed_strings/outputs/5.html": "9b49e900f11fc9c7f6f82d8d36a1a106039c59fefccc77a189d703b2c54dbecb",
-        "assets/web_publications/bowed_strings/outputs/6.html": "e6943cc486d4b64328bcf901de0986061cce4743375ef208742ea243419972a4",
+        "assets/web_publications/bowed_strings/outputs/6.html": "6761f0569b4fdf276cf9a2648e2fc90cdb63306e242ccea987fb8db75e8d2378",
         "assets/web_publications/bowed_strings/outputs/7.html": "71b67f5325f12473833d5143ee18ea4723a99a7b6095277d5e6e32516dff6fbb",
         "assets/web_publications/bowed_strings/outputs/8.html": "71b67f5325f12473833d5143ee18ea4723a99a7b6095277d5e6e32516dff6fbb",
         "assets/web_publications/bowed_strings/outputs/9.html": "daca470f1e36f17a689478b1cbed9113dd2769d55f42d6e37645dcb3f1bba4c8"
@@ -810,7 +810,7 @@
       ],
       "outputs": "assets/web_publications/bowed_strings/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/bowed_strings.yaml": "e45c01653401ee1430ec0af3ce3e56c05792218f1aa038ee8e2d0d5fa6376fcd",
+        "dev_docs/agents/transcripts/bowed_strings.yaml": "d435a039eb32c85726d9fdc33cc2f9a844626a098d50df6331c58b5ddda332d4",
         "public/docs/assets/agent_transcripts/bowed_strings/bow_body_code_.kt": "60544339dfa8f6e631b0838f3491c002fbb2909e7ca8db1ab19d6c1c5edc7697",
         "public/docs/assets/agent_transcripts/bowed_strings/bow_contact_code_.kt": "665df2e2138981ed0f74e1e39fb1dc2f72085cab08148bf8014f060671f95bfc",
         "public/docs/assets/agent_transcripts/bowed_strings/bow_harmonics_code_.kt": "b69579b53809fc86933ede80a89ddcf1afbe25871ebf0ecb21ce5d799318eeb6",

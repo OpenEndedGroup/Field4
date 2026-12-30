@@ -14,8 +14,15 @@ operations:
       frame: { x: -900.0, y: 40.0, w: 160.0, h: 60.0 }
       properties:
         code: |
-          val points = BowedDocs.drawnOutline.toList().chunked(2) { (x, y) -> vec(690 + 260 * x, 110 + 260 * y) }
-          notation { stroke(points + points.first()) }
+          val corners = BowedDocs.drawnOutline.toList().chunked(2) { (x, y) -> vec(690 + 260 * x, 110 + 260 * y) }
+
+          // The drawing layer rounds a stroke between its points, so give it one every couple of units.
+          val points =
+              (corners + corners.take(2)).zipWithNext().flatMap { (a, b) ->
+                  val n = max(1, (hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble()) / 2).toInt())
+                  List(n) { vec(a.x + (b.x - a.x) * it / n, a.y + (b.y - a.y) * it / n) }
+              }
+          notation { stroke(points) }
   - create:
       box: bow_body
       name: your own body
