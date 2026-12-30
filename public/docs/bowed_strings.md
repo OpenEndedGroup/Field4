@@ -1,6 +1,6 @@
 # A Bowed String You Can Play
 
-`BowedStrings` is a violin's four strings, a body for them to shake, and a bow. The bow has a speed, a
+[`BowedStrings`](reference/synthesis.md#bowedstrings-kt-bowedstrings) is a violin's four strings, a body for them to shake, and a bow. The bow has a speed, a
 force and a place on the string. Whether you get a note or a scratch is decided by the friction
 between hair and string, moment by moment.
 
@@ -57,12 +57,12 @@ violinist uses anything from a tenth of one to a couple. Position is a fraction 
 measured from the bridge. `pitch` is a MIDI note, and the instrument picks the highest string that can
 play it; set `string` to choose one yourself (0 is the G).
 
-`fiddle.picture` is the string's latest period, taken from the audio thread. Draw it in a `loop` as
+[`fiddle.picture`](reference/synthesis.md#bowedstrings-kt--bowedstrings--picture) is the string's latest period, taken from the audio thread. Draw it in a `loop` as
 above and you can see what each slider does. `hold the bow` in the starting point does that.
 
 ## Draw a stroke
 
-A pointer can be the bow. `drag` takes how much hair has gone by, in metres, and works out the speed;
+A pointer can be the bow. [`drag`](reference/synthesis.md#bowedstrings-kt--bowedstrings--drag) takes how much hair has gone by, in metres, and works out the speed;
 when the calls stop, the bow lifts. On this pad, sideways is bowing and higher is harder:
 
 ```diffstatic {data-lang=kotlin}
@@ -79,16 +79,16 @@ audio(fiddle, gain = 0.8f)
 ```
 
 Shift-drag to record a stroke. If you use a pen, the take keeps its pressure, and
-`BowStroke.fromPen` turns that into the bow's force: go sideways to bow, press to dig in, and move up
+[`BowStroke.fromPen`](reference/synthesis.md#bowedstrings-kt--bowstroke-companion--frompen) turns that into the bow's force: go sideways to bow, press to dig in, and move up
 or down to slide the bow along the string. Give it `pitches = -12.0..12.0` and height bends the note
 instead.
 
-A `BowStroke` is only a list of moments, each with a time, speed, force, position and pitch. You can
+A [`BowStroke`](reference/synthesis.md#bowedstrings-kt-bowstroke) is only a list of moments, each with a time, speed, force, position and pitch. You can
 write one from numbers, or from a line you drew.
 
 ## Notes and patterns
 
-For a tune, use `play`, as on the [piano](sound.md#starting-notes-patterns-and-midi). Every note gets a
+For a tune, use [`play`](reference/synthesis.md#bowedstrings-kt--bowedstrings--play), as on the [piano](sound.md#starting-notes-patterns-and-midi). Every note gets a
 stroke, down-bow and up-bow by turns. `velocity` moves speed and force together, and `slur = 2` puts
 two notes under one stroke. Vibrato is a slow sine on the pitch. This is the phrase at the top of the
 page:
@@ -101,13 +101,15 @@ val r = bowedRender(9.0, BowedStrings(pitch = vibrato)) { play(tune, cycles = 4,
 showAudio(r, "phrase")
 ```
 
-`noteOn`, `noteOff` and `bow` are there for single notes and for your own hand on the bow. Everything
-adds: notes, a stroke and the `Param`s can all push the same bow. `bowedRender` runs the instrument
+[`noteOn`](reference/synthesis.md#bowedstrings-kt--bowedstrings--noteon), [`noteOff`](reference/synthesis.md#bowedstrings-kt--bowedstrings--noteoff) and [`bow`](reference/synthesis.md#bowedstrings-kt--bowedstrings--bow) are there for single notes and for your own hand on the bow. Everything
+adds: notes, a stroke and the `Param`s can all push the same bow. [`bowedRender`](reference/synthesis.md#bowedstrings-kt--bowedrender) runs the instrument
 offline, as fast as it can, and gives you samples to play, plot or save.
 
 ## Stick, slip
 
-Here is how fast the string moves under the bow, over a little more than two periods:
+[`bowOneString`](reference/synthesis.md#bowedmeasure-kt--bowonestring) bows a single string and hands back a
+[`BowedRun`](reference/synthesis.md#bowedmeasure-kt-bowedrun) with everything it did. Here is how fast the string moves
+under the bow, over a little more than two periods:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/bowed_strings/velocity.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="240" embed=true name="bowed-velocity" alt="Two signals against time in milliseconds. The string's velocity lies on the bow's, a flat line at 0.2 metres a second, except for two narrow dips to about minus 1.4, five milliseconds apart"}
 // One steady stroke on the open G. The string moves with the hair, then lets go and flies back,
@@ -148,7 +150,8 @@ It is a note until a little past five seconds, at about 0.6 N. After that the co
 the string loose on time, and the slips come when they like.
 
 There is a limit on the light side as well, and both move with the bow. In 1973 John Schelleng worked
-out where they should be. The box below doesn't use his formulas to play: it tries 784 bows, colours each by what the
+out where they should be: [`schellengMost`](reference/synthesis.md#bowedmeasure-kt--schellengmost) and
+[`schellengLeast`](reference/synthesis.md#bowedmeasure-kt--schellengleast). The box below doesn't use his formulas to play: it tries 784 bows, colours each by what the
 string does, and draws his two limits on top.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/bowed_strings/wedge.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="240" embed=true name="bowed-wedge" alt="A grid of coloured dots: bow force from 0.02 to 4 newtons upward, bow position from 0.02 to 0.24 of the string across, both logarithmic. A broad blue region, one slip a period, runs through the middle. Orange dots, no rhythm, fill the top and most of the top right corner, and dark violet dots, two or more slips, fill the bottom left. Two white lines slope down to the right near the two borders"}
@@ -227,7 +230,7 @@ as anyone who has begun the violin knows. Change `started = true` to `false` to 
 
 ## Hot rosin
 
-Rosin melts a little every time the string slips. `Rosin.Curve`, the default, ignores that: friction
+Rosin melts a little every time the string slips. [`Rosin.Curve`](reference/synthesis.md#bowedmodel-kt-rosin), the default, ignores that: friction
 depends on sliding speed alone. `Rosin.Thermal` keeps track of the contact's temperature, and hotter
 rosin grips less. Here is one slip under each:
 
@@ -358,8 +361,8 @@ of the way along:
 ## Your own body
 
 Without a body, a string hardly moves the air. The body here is a list of resonances, shaken at the
-bridge and shaking back. `BowedBody.violin(seed)` makes one up, with its lowest few where a violin's are. Or
-draw it: [Eigendrum](eigendrum.md) finds the ways any outline can vibrate, and `BowedBody.drawn` hangs
+bridge and shaking back. [`BowedBody.violin(seed)`](reference/synthesis.md#bowedmodel-kt--bowedbody-companion--violin) makes one up, with its lowest few where a violin's are. Or
+draw it: [Eigendrum](eigendrum.md) finds the ways any outline can vibrate, and [`BowedBody.drawn`](reference/synthesis.md#bowedmodel-kt--bowedbody-companion--drawn) hangs
 the strings on them.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/bowed_strings/body.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="240" embed=true name="bowed-body" alt="The fourth mode of a violin-shaped outline with two bouts and a waist, drawn in triangles: the upper bout is orange on its left side and blue on its right, and the lower bout is grey, hardly moving"}
@@ -416,7 +419,7 @@ tells you what it is on yours.
 
 - Bow the [piano](sound.md#playing-other-sounds-through-the-piano): push `BowedStrings().toMono()` into
   `bridgeInput` with the pedal down, and all the piano's strings answer.
-- Give `BowedStrings` your own `strings`. A `BowedString` is a note, a tension, a mass per metre, a
+- Give `BowedStrings` your own `strings`. A [`BowedString`](reference/synthesis.md#bowedmodel-kt-bowedstring) is a note, a tension, a mass per metre, a
   stiffness and a length, so a cello is four lines. So is something ten metres long.
 - Put `position` on a slow sine, or let a [pattern](pattern_language.md) move the force.
 - Draw a [ring, a star or a letter](eigendrum.md) for the body.
