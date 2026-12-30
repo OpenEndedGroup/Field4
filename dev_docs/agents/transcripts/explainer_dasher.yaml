@@ -83,7 +83,8 @@ operations:
           }
           // Setting up a control calls it once. Only what you do from here on counts.
           touched = false
-          shown = 0
+          shown = 1
+          arrived = AnimationClock.nowSeconds()
 
           // One strip of the picture: the letter that came, the shares of the whole alphabet just before it, and the stretch
           // of the line that is left once it is known.

@@ -906,7 +906,7 @@ loop {
 <!-- field-box id="dasher_interval" index="9" -->
 
 ```edn [field-box id="dasher_interval" role="properties"]
-{"id" "dasher_interval" "index" 9 "name" "interval" "parents" ["root" "dasher_library"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "dasher_library"} "name" "interval" "_tombstone" false "frame" #afield/rect [1040.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_interval_code_.kt" "lines" 160 "characters" 6246 "sha256" "186878f7f2b206d4f7ec08485d85543ab5aed1758c8ffd642e213dfbe7f4f832"}]}
+{"id" "dasher_interval" "index" 9 "name" "interval" "parents" ["root" "dasher_library"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "dasher_library"} "name" "interval" "_tombstone" false "frame" #afield/rect [1040.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_interval_code_.kt" "lines" 161 "characters" 6284 "sha256" "289083631f7b2031d24ffadb9bc79d0fdcef58a267e1398b12c2426aa71e3617"}]}
 ```
 
 ```kotlin [field-property box="dasher_interval" name="code" path="dasher_interval_code_.kt"]
@@ -930,7 +930,8 @@ controlGroup {
 }
 // Setting up a control calls it once. Only what you do from here on counts.
 touched = false
-shown = 0
+shown = 1
+arrived = AnimationClock.nowSeconds()
 
 // One strip of the picture: the letter that came, the shares of the whole alphabet just before it, and the stretch
 // of the line that is left once it is known.

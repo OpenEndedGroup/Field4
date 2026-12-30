@@ -21,7 +21,7 @@ Cut the line from 0 to 1 into a piece for every letter, with long pieces for lik
 first letter you want, and cut that up in the same way for the second. Each letter leaves you a shorter stretch of the line,
 and any number inside the last stretch says the whole sentence:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_interval" capture-box="dasher_interval" name="explainer-dasher-interval" video="assets/explainer_dasher/interval.mp4" duration="14" fps="20" restart-target=true w="860" alt="A sentence types itself, call me ishmael. For each letter a coloured strip of the whole alphabet opens out of the letter before it, with the chosen letter lit. Below, two long numbers agree in more and more digits, and the shortest number between them grows to 0.07878622392."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_interval" capture-box="dasher_interval" name="explainer-dasher-interval" video="assets/explainer_dasher/interval.mp4" duration="14" fps="20" restart-target=true wall-clock="The box that makes sound is in the same document, and is not running." w="860" alt="A sentence types itself, call me ishmael. For each letter a coloured strip of the whole alphabet opens out of the letter before it, with the chosen letter lit. Below, two long numbers agree in more and more digits, and the shortest number between them grows to 0.07878622392."}
 import afield.math.coding.*
 
 // Type a sentence and watch the line from 0 to 1 close in on it.
@@ -42,7 +42,8 @@ controlGroup {
 }
 // Setting up a control calls it once. Only what you do from here on counts.
 touched = false
-shown = 0
+shown = 1
+arrived = AnimationClock.nowSeconds()
 
 // One strip of the picture: the letter that came, the shares of the whole alphabet just before it, and the stretch
 // of the line that is left once it is known.
@@ -207,7 +208,7 @@ had a quarter costs two, and one that had a thousandth costs ten. That is what a
 
 Add up the prices and you know how long the number has to be. Here the sum and the real number of digits are drawn together:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_price" capture-box="dasher_price" name="explainer-dasher-price" screenshot="assets/explainer_dasher/price.png" wait="3" w="860" padding="12" alt="Two lines climb together from 0 to about 135 bits over 52 letters, so close that they are hard to tell apart. They climb slowly through a dead whale or a stove boat, and steeply at the end, through quizzical zebra. Underneath it says that the number is never more than 1.81 bits longer than the surprise."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_price" capture-box="dasher_price" name="explainer-dasher-price" screenshot="assets/explainer_dasher/price.png" wait="3" w="860" padding="12" alt="Two lines climb together from 0 to about 132 bits over 51 letters, so close that they are hard to tell apart. They climb slowly through a dead whale or a stove boat, and steeply at the end, through quizzical zebra. Underneath it says that the number is never more than 1.81 bits longer than the surprise."}
 import afield.math.coding.*
 
 // How long is the number, and how surprising is the sentence? Letter by letter, they are the same.
@@ -303,7 +304,7 @@ best.decode(number, 20_000) // the same letters
 
 Now go the other way. Put your finger anywhere on the line, and read off what is there. These are the digits of π, then of *e*, then of √2:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_any_number" capture-box="dasher_any_number" name="explainer-dasher-any_number" video="assets/explainer_dasher/any_number.mp4" duration="20.5" fps="20" restart-target=true w="860" alt="The digits of pi run in along the top. Beneath them words appear as the digits settle them: ed stubb, fir mysters tian, i'll, curling of a maticted itself, crazy. Then the digits of e, which say: t one have the windlass, and not a whale must be the audacing. Then those of the square root of two: ment in some peculiar to drawers."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_any_number" capture-box="dasher_any_number" name="explainer-dasher-any_number" video="assets/explainer_dasher/any_number.mp4" duration="20.5" fps="20" restart-target=true wall-clock="The box that makes sound is in the same document, and is not running." w="860" alt="The digits of pi run in along the top. Beneath them words appear as the digits settle them: ed stubb, fir mysters tian, i'll, curling of a maticted itself, crazy. Then the digits of e, which say: t one have the windlass, and not a whale must be the audacing. Then those of the square root of two: ment in some peculiar to drawers."}
 import afield.math.coding.*
 
 // Any number says something. Here is what this model hears in it.
@@ -405,7 +406,7 @@ another pin; or type a birthday.
 The guesses come from this box. It counts which letters followed which in the text it is given, up to five letters
 back, and it goes on learning from what you write:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_library" capture-box="dasher_library" name="explainer-dasher-library" screenshot="assets/explainer_dasher/library.png" wait="3" w="860" padding="12" alt="A line says that it has read Moby-Dick: 1,187,391 letters, of 36 kinds. Under it are three buttons, Moby-Dick, box code and my writing, and a field to paste your own writing into."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_library" capture-box="dasher_library" name="explainer-dasher-library" screenshot="assets/explainer_dasher/library.png" wait="3" w="860" padding="12" alt="Three buttons, Moby-Dick, box code and my writing, and a field to paste your own writing into. Under them it says that it has read Moby-Dick: 1,187,391 letters, of 36 kinds."}
 import afield.math.coding.*
 
 // What the other boxes ask: how likely is each letter, after the ones before it? Choose what it has read.
@@ -453,7 +454,7 @@ If every text has a place on the line, then writing is only going there. **Hold 
 want.** The view flies towards it, and the letters likely to follow open out inside it. When a letter passes the upright line it is
 written. Point to the left of the line and you fly back out, and the letters come off again:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_dasher" capture-box="dasher_dasher" name="explainer-dasher-dasher" video="assets/explainer_dasher/dasher.mp4" duration="39" fps="30" restart-target=true w="860" alt="Coloured boxes with letters in them grow and stream from right to left past an upright white line. An orange line reaches from its middle to the place being flown to. As each letter's box passes the line, the letter joins the text along the top: call me anything you like. Then the orange line swings to the left, the boxes shrink back the way they came, and the letters come off one by one until nothing is written."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_dasher" capture-box="dasher_dasher" name="explainer-dasher-dasher" video="assets/explainer_dasher/dasher.mp4" duration="39" fps="30" restart-target=true wall-clock="The box that makes sound is in the same document, and is not running." w="860" alt="Coloured boxes with letters in them grow and stream from right to left past an upright white line. An orange line reaches from its middle to the place being flown to. As each letter's box passes the line, the letter joins the text along the top: call me anything you like. Then the orange line swings to the left, the boxes shrink back the way they came, and the letters come off one by one until nothing is written."}
 import afield.math.coding.*
 
 // Hold the button down and point at the letter you want. Everything you could write is in there.
@@ -485,7 +486,7 @@ of all, one of its authors, made 34 words a minute with a mouse.
 
 It takes only a few lines. `write` puts the view somewhere to begin with, and the block at the end runs whenever a letter comes or goes:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" screenshot="assets/explainer_dasher/own.png" wait="6" timeout="300" w="860" padding="12" embed=true name="dasher-own" alt="Dasher just after the words a thing like the. Boxes for the letters that may come next are stacked down the page in the order of the alphabet, each in its own colour, with the letters that may follow them inside. Below, the same words are set large."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" screenshot="assets/explainer_dasher/own.png" wait="6" timeout="300" w="860" padding="12" embed=true name="dasher-own" alt="Dasher just after the words a thing like the. Boxes for the letters that may come next are stacked down the page in the order of the alphabet, each in its own colour, with the letters that may follow them inside. Below, the same words again, in bold."}
 import afield.math.coding.*
 
 val letters = ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
@@ -567,7 +568,7 @@ It runs again for every letter that comes or goes, so when you go back in the bo
 A better guesser makes the likely places bigger, and you get there sooner. This box asks a language model on your own machine, at every space,
 which words it expects next, and gives them most of the room:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_whisper" capture-box="dasher_whisper" name="explainer-dasher-whisper" screenshot="assets/explainer_dasher/whisper.png" wait="12" w="860" padding="12" alt="Dasher after the words the capital of france is. The boxes that begin located, not and paris are by far the biggest, already spelled some way in. Below it says: after the capital of france is it expects paris, located, not, actually, a, what."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_whisper" capture-box="dasher_whisper" name="explainer-dasher-whisper" screenshot="assets/explainer_dasher/whisper.png" wait="3" wait-output-contains="it expects" w="860" padding="12" alt="Dasher after the words the capital of france is. The boxes that begin located, not and paris are by far the biggest, already spelled some way in. Below it says: after the capital of france is it expects paris, located, not, actually, a, what."}
 import afield.math.coding.*
 import java.net.URI
 import java.net.http.HttpClient
