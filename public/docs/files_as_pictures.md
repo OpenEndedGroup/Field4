@@ -315,7 +315,7 @@ This box puts the two halves of the page together. The bytes of a JPEG are at th
 
 `photo` never changes, so each new drag starts from a whole picture, and a click lets go of the bytes and mends it:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="files_break" viewport="3000x1400" video="assets/files_as_pictures/break.mp4" fps="12" transcript="../../dev_docs/agents/transcripts/files_as_pictures.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="files-break" alt="Grey noise, the bytes of a JPEG, above the painting. Short drags across the bytes, further down each time, break the painting at lower and lower places: it slips sideways there and changes colour from that point to the bottom. A last click picks nothing, and the painting is whole again."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="files_break" viewport="3000x1400" video="assets/files_as_pictures/break.mp4" fps="12" transcript="../../dev_docs/agents/transcripts/files_as_pictures.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="files-break" alt="Grey noise, the bytes of a JPEG, above the painting. Short drags across the bytes, further down each time, break the painting at lower and lower places: it slips sideways there and changes colour from that point to the bottom, and at the lowest place the rest is lost to flat grey. A last click picks nothing, and the painting is whole again."}
 fun numbers(js: String) = ui.eval(js).toString().trim('[', ']').split(",").map { it.trim().toDouble() }
 
 ui.waitForSelector(".field-byte-view[aria-busy=false] .fbv-picture", 30000.0)
