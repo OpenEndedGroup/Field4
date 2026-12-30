@@ -2635,6 +2635,8 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
             afield.graphics.closures.closuresIncludeSource(inside, includePath.removePrefix("closures/"))
         else if (includePath.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps"))
             afield.graphics.closures.mapsIncludeSource(inside, includePath.removePrefix("maps/"))
+        else if (includePath.startsWith("pigments/") && !shaderIncludeRoots.containsKey("pigments"))
+            afield.graphics.paint.pigmentsIncludeSource(inside, includePath.removePrefix("pigments/"))
         else if (includePath.startsWith("cloud/") && !shaderIncludeRoots.containsKey("cloud"))
             afield.graphics.volume.cloudIncludeSource(inside, includePath.removePrefix("cloud/"))
         else if (includePath.removeSuffix(".glsl") == afield.graphics.render.TriangleCoverage.INCLUDE_PATH.removeSuffix(".glsl") &&
@@ -2695,8 +2697,8 @@ private fun attachFieldProbe(box: Box, parameters: Parameters) {
 }
 
 /**
- * [current] with [box]'s own storage buffers in front: its probe, statistics, invocation state and scenes
- * of closures. One layer for all four, and a reload replaces it, so lookups stay as short as they began.
+ * [current] with [box]'s own storage buffers in front: its probe, statistics, invocation state, scenes
+ * of closures, maps and pigments. One layer for them all, and a reload replaces it, so lookups stay as short as they began.
  */
 internal fun boxBufferResolver(
     box: Box,
@@ -2713,7 +2715,8 @@ internal fun boxBufferResolver(
             stats != null && name in FIELD_STATS_BUFFER_NAMES -> stats.stats.bufferFor(name, renderer())
             probe != null && name == FIELD_PROBE_BUFFER_NAME -> probe.bufferParameters(renderer())
             else -> afield.graphics.closures.closuresBufferFor(box, name, renderer)
-                ?: afield.graphics.closures.mapsBufferFor(box, name, renderer) ?: original(requested)
+                ?: afield.graphics.closures.mapsBufferFor(box, name, renderer)
+                ?: afield.graphics.paint.pigmentsBufferFor(box, name, renderer) ?: original(requested)
         }
     }
 }
@@ -3459,7 +3462,8 @@ private fun countsLines(vararg stages: Introspection): Boolean = stages.any { it
  *
  * A map's `#include "maps/<name>"` exists once the box that makes the map has run. Until then the shader does not
  * compile, but what the box's own code can set is written in the shader all the same. So the missing map is replaced
- * by one with no steps, whose functions have the same signatures, and the shader is read again. The error from the real
+ * by one with no steps, whose functions have the same signatures, and the shader is read again. The same is done for a
+ * palette's `#include "pigments/<name>"`. The error from the real
  * compile has been shown by then, and [CompileResult.hadError] stays true, so that nobody clears it.
  */
 private fun compileForDeclarations(box: Box, stage: PreparedShaderStage): CompileResult {
@@ -3475,8 +3479,13 @@ private fun compileForDeclarations(box: Box, stage: PreparedShaderStage): Compil
         sourceName = stage.sourceName,
         includeResolver = ShaderIncludeResolver { request ->
             val path = request.requestedPath.trim()
-            val missing = if (path.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps"))
-                afield.graphics.closures.missingMapSource(box, path.removePrefix("maps/")) else null
+            val missing = when {
+                path.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps") ->
+                    afield.graphics.closures.missingMapSource(box, path.removePrefix("maps/"))
+                path.startsWith("pigments/") && !shaderIncludeRoots.containsKey("pigments") ->
+                    afield.graphics.paint.missingPigmentsSource(box, path.removePrefix("pigments/"))
+                else -> null
+            }
             if (missing == null) includes.resolve(request)
             else ShaderIncludeResolution("field/include/$path.glsl", missing).also { stoodIn = true }
         },

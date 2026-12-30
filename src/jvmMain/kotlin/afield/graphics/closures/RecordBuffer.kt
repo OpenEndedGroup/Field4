@@ -10,7 +10,7 @@ import afield.graphics.vulkan.buffers.defaultBuffer
 import java.util.WeakHashMap
 
 /**
- * What a [ShaderMap] and a [ClosureScene] have in common: numbers that Kotlin writes before each frame and an include reads, in
+ * What a [ShaderMap], a [ClosureScene] and a [afield.graphics.paint.ShaderPigments] have in common: numbers that Kotlin writes before each frame and an include reads, in
  * [RecordBuffer], the shapes of closure that a shader has been given, in [Served], and names that boxes find above them, in [Named].
  */
 
@@ -123,6 +123,12 @@ internal class Named<T : Any> {
         require(isName(name)) { "'$name' has to work as a GLSL name: a letter, then letters, digits or _" }
         val here = byBox.getOrPut(box) { HashMap() }
         return make(here[name]).also { here[name] = it }
+    }
+
+    /** Forget that [box] has [thing] under [name], unless something else has that name now. */
+    @Synchronized
+    fun remove(box: Box, name: String, thing: T) {
+        byBox[box]?.remove(name, thing)
     }
 
     /** What is called [name] in [inside] or the nearest box above it. */
