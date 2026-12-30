@@ -2,7 +2,7 @@
 
 An H has two legs and two arms. Cut one out of card, put a pin through each hand and foot, give the pins to a dancer, and it gets up.
 
-<video controls loop playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R and the M swing a leg out to the side, the first H leaps, the Y and the T sway, the second H lifts one foot, and their shadows move with them on the floor in front" src="assets/chain_dancing_letters/rhythm.mp4"></video>
+<video controls loop playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R swings a leg out to the side, the first H leaps, the Y and the T sway, the second H and the M lift a foot, and their shadows move with them on the floor in front" src="assets/chain_dancing_letters/rhythm.mp4"></video>
 
 Each letter follows a [motion capture recording](motion_recordings.md#living-motion-trees) of a modern dancer, from Carnegie Mellon's
 library. The white dots are the pins. Everything between them is card, which bends to keep up.
@@ -67,7 +67,7 @@ ui.pause(600)
 
 Launch this box to try it:
 
-```diffstatic_runner {data-lang=kotlin video="assets/chain_dancing_letters/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2" duration="12" fps="25" timeout="900" w="960" clip="14,36,960,287" embed=false name="dancing-letters" alt="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R and the M swing a leg out to the side, the first H leaps, the Y and the T sway, the second H lifts one foot, and their shadows move with them on the floor in front"}
+```diffstatic_runner {data-lang=kotlin video="assets/chain_dancing_letters/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2" duration="12" fps="25" timeout="900" w="960" clip="14,36,960,287" embed=false name="dancing-letters" alt="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R swings a leg out to the side, the first H leaps, the Y and the T sway, the second H and the M lift a foot, and their shadows move with them on the floor in front"}
 // A word whose letters are cut out of card and pinned to dancers.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
