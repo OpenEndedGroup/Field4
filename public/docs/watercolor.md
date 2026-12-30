@@ -362,6 +362,93 @@ markdown(
 - `saveState(path)`, `PaintCanvas.load(path)` and `copy()` keep the water and every pigment in it
   exactly, wet or dry, and the copy carries on as the original would have.
 
+## Paint in a shader
+
+A simulation on the GPU often knows how much of something is where: ink in moving water, the trails
+that slime mould leaves, the marks of a crowd of particles. Any shader can draw those amounts as
+these pigments, on a coloured ground. Below, two inks are carried by moving water, and each is laid
+as its own glaze.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/shader-ink.png" capture="native-window" native-wait-frames="1500" max-width="1120" hidden=true embed=true timeout="300" requires="paint" name="shader-ink" macro-file="../../dev_docs/agents/transcripts/pigment_shaders.yaml" capture-box="pigment_press" alt="TODO"}
+// The box called ink on paper in pigment_shaders, running.
+```
+
+Name some pigments in a box beneath a renderer:
+
+```diffstatic {data-lang=kotlin}
+val paint = pigmentsHere("paint") { [Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose] }
+```
+
+A shader in any box beneath that one can include them. `paint_over` takes an amount of each
+pigment, in the same order, and the colour of what lies under it, and gives the colour you see:
+
+```diffstatic {data-lang=glsl}
+#include "pigments/paint"
+
+void main() {
+    vec3 paper = vec3(0.93, 0.89, 0.8);
+    float falling = texture(first, uv).r;
+    float rising = texture(second, uv).r;
+
+    vec3 light = paint_over(vec3(0, 0, rising), paper);
+    light = paint_over(vec3(falling, 0, 0), light);
+    color = vec4(light, 1);
+}
+```
+
+Amounts in one call mix in one layer. A second call, with the first one's colour under it, is a
+glaze. Amounts are in µg/mm², as in `sheet.waterMap(WaterMap.Pigment)`: around 0.2 is a tint and
+2 is strong. Colours are linear light, which is what a shader writes to a window. For one to four
+pigments the amounts are a `float`, `vec2`, `vec3` or `vec4`; for more, up to 64, a
+`float[paint_count]`. The functions are named after the palette, so `pigmentsHere("inks")` gives
+`inks_over`.
+
+The block is asked again every frame, so it can return a list that a button or a colour picker
+changes. The shader is only compiled again when the number of pigments changes. A layer costs
+little: on an M1 Max, about 0.06 ms over an 1800 × 1200 window with three pigments, and 0.14 ms with
+twelve.
+
+Below, three kinds of slime mould leave trails of the same three pigments, and one `paint_over`
+mixes all three.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/shader-slime.png" capture="native-window" native-wait-frames="700" max-width="1120" hidden=true embed=true timeout="300" requires="paint" name="shader-slime" macro-file="../../dev_docs/agents/transcripts/pigment_shaders.yaml" run-box="pigment_slime_sheet" execution="launch" capture-box="pigment_press" alt="TODO"}
+// The box called slime on paper in pigment_shaders, running.
+```
+
+There is no water in this calculation, so nothing flows, settles or leaves a dark edge unless your
+simulation makes it. The grain in both pictures is the engine's own cold-pressed paper:
+`sheet.waterMap(WaterMap.Relief)`, sent to the shader once, with more paint where the paper is low.
+Open [`pigment_shaders`](agent_transcripts.md#pigment_shaders) to change the pigments, their strength
+and the grain while either is running.
+
+Kotlin has the same calculation for colours in a drawing. `(Watercolors.ultramarine * 2.0).over(paper)`
+is the colour of 2 µg/mm² of ultramarine on `paper`, and both colours are the ordinary sRGB of an
+FLine. On the left of the figure phthalo blue and cadmium yellow are mixed. On the right the same
+amounts are laid one over the other, yellow on top. Blue increases down the page and yellow to the
+right. Cadmium yellow is opaque, so a lot of it hides the blue beneath, but not the blue mixed into
+it.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/over.png" alt="TODO" wait="10" timeout="300" capture="box" open-outputs="true" padding="20" requires="paint" name="over" embed=true}
+:::static
+val paper = Vec4(0.97f, 0.95f, 0.91f, 1f)
+
+fun swatch(x: Int, y: Int, paint: Vec4) = fline {
+    rect(x * 40, y * 40, 38, 38)
+    filled = true
+    stroked = false
+    color = paint
+}
+
+val drawn = mutableListOf<FLine>()
+for (row in 0..5) for (column in 0..5) {
+    val blue = Watercolors.phthaloBlue * (0.05 * row * row)
+    val yellow = Watercolors.cadmiumYellow * (0.3 * column * column)
+    drawn += swatch(column, row, (blue + yellow).over(paper))
+    drawn += swatch(column + 7, row, yellow.over(blue.over(paper)))
+}
+lines(drawn)
+```
+
 ## How the water model works
 
 The water model keeps, for every pixel, the water standing on the sheet and the water in its pores,
@@ -396,7 +483,13 @@ full wash takes some seconds.
     `VENDORED.md` there lists exactly what Field changed in alice's files. `WaterMediaTest` checks
     the books, saving and restoring, the brushes and gestures.
 
-See also: [Paint and pencil from FLines](paint_canvas.md) for the canvas, oil paint and the
-other tools, [Brushes with moving hairs](paint_gestures.md) for a brush whose hairs bend and splay
-in watercolour as in oil, and [AI4 paints](ai4_painting.md), where the AI chat paints in
-watercolour too.
+## Where to go next
+
+- [Paint and pencil from FLines](paint_canvas.md) has the canvas, oil paint and the other tools.
+- [Brushes with moving hairs](paint_gestures.md) has a brush whose hairs bend and splay, in
+  watercolour as in oil.
+- [Painting along a contour](chain_implicit_painting.md) lays these pigments along the paths of
+  particles, in a shader.
+- [Closures on the GPU](closures_on_the_gpu.md) puts your own Kotlin functions in a shader in the
+  same way.
+- In [AI4 paints](ai4_painting.md) the AI chat paints in watercolour too.

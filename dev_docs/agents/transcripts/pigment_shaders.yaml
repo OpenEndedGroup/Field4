@@ -29,7 +29,7 @@ operations:
         code: |
           // The shaders beneath this box paint with these three. Change them while a sheet is running.
           prop(palette) = [Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose]
-          val paint = pigmentsHere("paint") { palette }
+          prop<ShaderPigments>(paint) = pigmentsHere("paint") { palette }
 
           // How much paint there is, in µg/mm², where a simulation says 1, and how much of it gathers in the paper's hollows.
           prop(strength) = 1.0
@@ -178,7 +178,7 @@ operations:
       frame: { x: 760, y: 620, w: 210, h: 68 }
       properties:
         code: |
-          // Launch this and then slime on paper. Three kinds of slime mould, each leaving a trail of its own pigment.
+          // Launch this and then slime on paper. Three kinds of slime mould, each with a pigment of its own.
           val slime =
               ShaderPhysarumSystem {
                   name = "pigment-slime"
@@ -263,6 +263,8 @@ operations:
   - execute: { box: pigment_paper, property: code }
   - await: { wait: pending }
   - launch: { box: pigment_ink, property: code }
+  - await: { wait: pending }
+  - launch: { box: pigment_slime, property: code }
   - await: { wait: pending }
   - launch: { box: pigment_ink_sheet, property: code }
   - await: { wait: pending }

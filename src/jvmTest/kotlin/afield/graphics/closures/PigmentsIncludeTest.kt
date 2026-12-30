@@ -7,8 +7,9 @@ import afield.graphics.paint.over
 import afield.graphics.paint.pigmentsBufferFor
 import afield.graphics.paint.pigmentsHere
 import afield.graphics.paint.pigmentsIncludeSource
-import afield.graphics.vulkan.util.ShaderKind
-import afield.graphics.vulkan.util.ShaderSPIRVUtils
+import afield.graphics.shader.ShaderKind
+import afield.graphics.shader.ShaderSPIRVUtils
+import afield.graphics.shader.macro_moduleHere
 import afield.math.linalg.Vec4
 import afield.runtime.lifecycle.BoxRunScopes
 import afield.runtime.lifecycle.RunScope

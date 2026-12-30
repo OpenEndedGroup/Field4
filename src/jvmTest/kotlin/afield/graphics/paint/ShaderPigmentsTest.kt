@@ -1,6 +1,7 @@
 package afield.graphics.paint
 
 import afield.geometry.path.FLine
+import afield.graphics.render.rect
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test

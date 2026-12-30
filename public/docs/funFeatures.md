@@ -348,6 +348,23 @@ and launch **window**. The boxes beneath it share that Vulkan renderer. Try
 or [feed each frame back into the next](afield_four_graphics.md#ping-pong-render-to-texture)
 to leave trails.
 
+## Paint with slime mould
+
+[Open Pigment Shaders](agent_transcripts.md#pigment_shaders) and launch **slime**, then
+**slime on paper**. Nearly a million
+crawlers in three colonies leave trails of ultramarine, cadmium yellow and quinacridone rose on
+cold-pressed paper. Where two colonies meet, their paint mixes the way watercolour does. Press
+**viridian, sienna, ultramarine** in the **palette** box while they are crawling, or pick a pigment
+of your own.
+
+<img src="assets/watercolor/shader-slime.png" width="420" alt="TODO">
+
+```diffstatic {data-lang=glsl}
+#include "pigments/paint"
+```
+
+That line gives [any shader these pigments](watercolor.md#paint-in-a-shader).
+
 # AI support
 
 Obviously, it's 2026, so it gets its [own page](aiFeatures.md).

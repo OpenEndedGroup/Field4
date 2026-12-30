@@ -993,6 +993,8 @@ object DemoTranscriptExecSmokeTest {
         "aperture_playground",
         "implicit_trails",
         "implicit_painting",
+        // Its own native Window + Renderer, and the native paint library; captured by watercolor.md. four.pigments.gpu covers the include.
+        "pigment_shaders",
         // Persistent optional Kratos worker; exercised separately by the live playground check.
         "kratos_thermal_playground",
         "kratos_flow_playground",
