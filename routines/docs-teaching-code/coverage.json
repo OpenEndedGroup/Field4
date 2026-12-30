@@ -25,6 +25,36 @@
   ],
   "code": true,
   "files": {
+    "dev_docs/agents/demos/alife_walls/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/certified_envelope/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/chart_clip/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/chart_primitive/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/confluence_grid/AGENTS.md": {
+      "blob": "bd814d32e3585f71cfa061c2d05e2e4ddd7e76c6",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
     "dev_docs/agents/demos/controls_surface/build.yaml": {
       "blob": "2ae4f60ce407871ae7158b80556d4f6ad17e5c24",
       "reviewed": "2026-12-23",
@@ -49,6 +79,18 @@
       "edited": true,
       "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
     },
+    "dev_docs/agents/demos/frame_history_reprojection/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/gpu_probe_bench/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
     "dev_docs/agents/demos/gpu_probe_bench/document.md": {
       "blob": "0656478499de30075a4f4aea28e06ed89bb54263",
       "reviewed": "2026-12-23",
@@ -66,6 +108,66 @@
       "reviewed": "2026-12-23",
       "edited": true,
       "note": "Reviewed the one changed pressure-chain body and its exact copies. Live defaults matched all four sweep rows and all six claims; eight and three sweep pairs, 33x33 tail dispatch, and the regenerated starting place verified."
+    },
+    "dev_docs/agents/demos/interaction_nets_lambda/AGENTS.md": {
+      "blob": "bd814d32e3585f71cfa061c2d05e2e4ddd7e76c6",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/keyframe_key_discovery/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/marf_demo/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/midi_clip/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/path_tracer_instrument/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/path_tracing_emitters/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/path_tracing_medium/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/skinned_characters/AGENTS.md": {
+      "blob": "bd814d32e3585f71cfa061c2d05e2e4ddd7e76c6",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/solidsl_inverse/AGENTS.md": {
+      "blob": "c0b9b374eb4ea26b36f9f94af806c214dba94206",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/three_handles/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
     },
     "dev_docs/agents/transcripts/actor_relay.yaml": {
       "blob": "4f7259754e73ebe3a313b3d0d747cf38433ee02e",
