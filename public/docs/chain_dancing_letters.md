@@ -61,7 +61,7 @@ for (letter in "DANCE") {
 }
 ui.pause(1500)
 drag(0.75 to 0.74, 0.88 to 0.6)
-drag(0.256 to 0.26, 0.29 to 0.06)
+drag(0.256 to 0.26, 0.29 to 0.14)
 ui.pause(600)
 ```
 
