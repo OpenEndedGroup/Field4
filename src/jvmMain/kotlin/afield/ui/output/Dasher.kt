@@ -269,7 +269,7 @@ fun Box.dasher(
                 val raised = dasher.raised
                 buildJsonObject {
                     put("v", version)
-                    putJsonArray("shares") { for (i in text.indices) add(ids(raised.shares(text, i))) }
+                    putJsonArray("shares") { for (i in 0..text.size) add(ids(raised.shares(text, i))) }
                 }
             }
             "at" -> {

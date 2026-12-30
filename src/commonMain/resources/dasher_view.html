@@ -117,8 +117,14 @@
       version = reply.v;
       root = box(-1, 0, 1, null);
       for (let i = 0; i < text.length; i++) { root.asked = true; fill(root, reply.shares[i]); root = root.kids[text[i]]; }
-      // The last box's left edge a little past the crosshair, so that it is written and its kids are still ahead.
-      size = root.parent ? 1 / (1 - LINE) - 0.03 : 1; top = 0.5 - size / 2;
+      // Well inside the last box, so that what may come next is in sight, but short of writing any of it.
+      let high = 1;
+      if (root.parent) {
+        root.asked = true; fill(root, reply.shares[text.length]);
+        const ahead = root.kids.find((k) => k.lo <= 0.5 && 0.5 < k.hi);
+        high = Math.min(1.8, Math.max(1.01 * (1 - LINE), 0.97 * (1 - LINE) / (ahead.hi - ahead.lo)));
+      }
+      size = 1 / high; top = 0.5 - size / 2;
       reroot();
       changed(true);
     }
