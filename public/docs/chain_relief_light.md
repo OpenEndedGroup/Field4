@@ -4,7 +4,7 @@ The shaded relief on the [engraved atlas](engraved_atlas.md#light-and-shadow) pa
 shadows and its ambient occlusion from two quick approximations that only look at the height grid.
 For the shadows, `Relief` walks from every sample toward the sun and records the steepest skyline it
 passes. For the occlusion, it measures the skyline in 16 directions out to a fixed radius. Both are
-estimates of light transport. Field already has an exact version of that in its GPU path tracer,
+estimates of light transport. Field's GPU path tracer can estimate the light by casting rays,
 so let's light the same terrain both ways and compare them sample by sample.
 
 Three parts of Field are involved. `afield.geometry.terrain` builds the heightmap and the relief.
@@ -65,8 +65,7 @@ The sky table explains the red. With the default `aoRadius = 30` the relief is 0
 and at 80, the value the atlas uses, it is 0.037 too bright. At 400 grid units, which reaches across
 the tile, the bias drops to 0.001 and 99.7% of samples are within 0.05. Going from 16 directions to
 64 improves the mean difference only from 0.0102 to 0.0094. At 256 rays a sun, most of what is
-left is the trace's own noise: with 1024 rays the same two rows were 0.0063 and 0.0049. So the occlusion is accurate. It just
-stops looking for the horizon too soon.
+left is the trace's own noise: with 1024 rays the same two rows were 0.0063 and 0.0049. The occlusion can be accurate here, provided it looks far enough for the horizon.
 
 ## Where they disagree, and why
 
