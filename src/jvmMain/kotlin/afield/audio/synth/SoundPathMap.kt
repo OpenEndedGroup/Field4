@@ -652,6 +652,8 @@ object SoundPathMap {
                 "src/jvmMain/kotlin/afield/audio/synth/PetriSparksDocs.kt" to "dirt-samples",
                 "src/jvmMain/kotlin/afield/audio/synth/PetriSoundDocs.kt" to "dirt-samples",
                 "src/jvmMain/kotlin/afield/data/query/datalog/DatalogRhythmDirtDocs.kt" to "dirt-samples",
+                // The committed Dirt loop of audio_render_analysis.md, with its bytes edited.
+                "src/jvmMain/kotlin/afield/media/image/ByteGlitchSoundDocs.kt" to "dirt-samples",
                 "src/jvmMain/kotlin/afield/audio/synth/FaustPolySoundDocs.kt" to "faust-poly",
                 "src/jvmMain/kotlin/afield/audio/synth/FaustSoundDocs.kt" to "faust",
                 "src/jvmMain/kotlin/afield/audio/synth/FM1SoundDocs.kt" to "fm1-sim",

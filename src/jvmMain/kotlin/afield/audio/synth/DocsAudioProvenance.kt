@@ -264,6 +264,8 @@ object DocsAudioProvenance {
         "afield.audio.modal.PenroseSpectraDocs" to Origin.MODAL_SYNTHESIS,
         // A bowed string into the modes of a violin body, rendered offline by BowedStrings. See bowed_strings.md.
         "afield.audio.synth.BowedDocs" to Origin.MODAL_SYNTHESIS,
+        // A Dirt-Samples loop with its bytes shuffled, repeated and painted over. See files_as_pictures.md.
+        "afield.media.image.ByteGlitchSoundDocs" to Origin.DIRT_SAMPLES,
     )
 
     /** The renderer a fence gets when it does not name one, matching `docs_hooks.py`. */
