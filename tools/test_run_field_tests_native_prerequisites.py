@@ -22,6 +22,9 @@ class NativePrerequisiteTests(unittest.TestCase):
             smoke.smoke_native_tasks([steam_and_samples]),
             ["fetchSteamAudioNatives", "fetchDocsDirtSamples"],
         )
+        paint = {"id": "four.pigments.gpu", "tags": ["gpu", "paint"]}
+        self.assertEqual(smoke.smoke_native_tasks([paint]), ["buildPaintNative"])
+        self.assertEqual(smoke.smoke_native_tasks([paint, slug]), ["buildSlugNative", "buildPaintNative"])
         self.assertEqual(smoke.smoke_native_tasks([{"id": "unrelated"}]), [])
 
     def test_preflight_runs_gradle_and_rejects_a_failed_build(self):
