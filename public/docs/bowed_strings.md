@@ -69,16 +69,15 @@ when the calls stop, the bow lifts. On this pad, sideways is bowing and higher i
 val fiddle = BowedStrings(pitch = Param(62f))
 lateinit var pad: GestureHandle
 controlGroup("bow") {
-    pad =
-        gesture("bow", pen = true, size = 300) {
-            fiddle.drag(travel = 0.25 * it.x, force = 0.1 * 10.0.pow(0.5 * (it.y + 1)))
-        }
+    pad = gesture("bow", pen = true, size = 300) {
+        fiddle.drag(travel = 0.25 * it.x, force = 0.1 * 10.0.pow(0.5 * (it.y + 1)))
+    }
     button("play the take") { if (it) fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25)) }
 }
 audio(fiddle, gain = 0.8f)
 ```
 
-Shift-drag to record a stroke. If you use a pen, the take keeps its pressure, and
+++shift++-drag to record a stroke. If you use a pen, the take keeps its pressure, and
 [`BowStroke.fromPen`](reference/synthesis.md#bowedstrings-kt--bowstroke-companion--frompen) turns that into the bow's force: go sideways to bow, press to dig in, and move up
 or down to slide the bow along the string. Give it `pitches = -12.0..12.0` and height bends the note
 instead.
@@ -172,50 +171,53 @@ val body = BowedBody.violin()
 val places = List(n) { 0.02 * 12.0.pow(it / (n - 1.0)) }
 val forces = List(n) { 0.02 * 200.0.pow(it / (n - 1.0)) }
 val cells =
-    places.flatMap { b -> forces.map { f -> b to f } }.parallelStream().map { (b, f) ->
-        Triple(b, f, bowOneString(g, speed = 0.2, force = f, position = b, started = true).motion)
-    }.toList()
+    places
+        .flatMap { b -> forces.map { f -> b to f } }
+        .parallelStream()
+        .map { (b, f) ->
+            Triple(b, f, bowOneString(g, speed = 0.2, force = f, position = b, started = true).motion)
+        }
+        .toList()
 
-val plot =
-    Plotly.plot {
-        fun dots(label: String, tint: String, vararg motions: BowedMotion) = scatter {
-            val those = cells.filter { it.third in motions }
-            name = label
-            mode = ScatterMode.markers
-            x.set(those.map { it.first })
-            y.set(those.map { it.second })
-            marker {
-                size = 11
-                color(tint)
-            }
-        }
-        fun limit(label: String, force: (Double) -> Double) = scatter {
-            name = label
-            mode = ScatterMode.lines
-            val inside = places.filter { force(it) in 0.02..4.0 }
-            x.set(inside)
-            y.set(inside.map(force))
-            line { color("#ffffff") }
-        }
-        dots("one slip: the note", "#7ad9ff", BowedMotion.Helmholtz)
-        dots("two or more: thin", "#5b5f8a", BowedMotion.ManySlips, BowedMotion.Sliding)
-        dots("no rhythm: scratch", "#ff9e4a", BowedMotion.Raucous)
-        limit("Schelleng's most") { schellengMost(g, 0.2, it) }
-        limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
-        layout {
-            title = "Open G, bowed at 0.2 m/s"
-            width = 700
-            height = 440
-            xaxis {
-                type = AxisType.log
-                title = "bow to bridge, fraction of the string"
-            }
-            yaxis {
-                type = AxisType.log
-                title = "bow force, N"
-            }
+val plot = Plotly.plot {
+    fun dots(label: String, tint: String, vararg motions: BowedMotion) = scatter {
+        val those = cells.filter { it.third in motions }
+        name = label
+        mode = ScatterMode.markers
+        x.set(those.map { it.first })
+        y.set(those.map { it.second })
+        marker {
+            size = 11
+            color(tint)
         }
     }
+    fun limit(label: String, force: (Double) -> Double) = scatter {
+        name = label
+        mode = ScatterMode.lines
+        val inside = places.filter { force(it) in 0.02..4.0 }
+        x.set(inside)
+        y.set(inside.map(force))
+        line { color("#ffffff") }
+    }
+    dots("one slip: the note", "#7ad9ff", BowedMotion.Helmholtz)
+    dots("two or more: thin", "#5b5f8a", BowedMotion.ManySlips, BowedMotion.Sliding)
+    dots("no rhythm: scratch", "#ff9e4a", BowedMotion.Raucous)
+    limit("Schelleng's most") { schellengMost(g, 0.2, it) }
+    limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
+    layout {
+        title = "Open G, bowed at 0.2 m/s"
+        width = 700
+        height = 440
+        xaxis {
+            type = AxisType.log
+            title = "bow to bridge, fraction of the string"
+        }
+        yaxis {
+            type = AxisType.log
+            title = "bow force, N"
+        }
+    }
+}
 display("wedge", plot.darkMode())
 ```
 
@@ -245,27 +247,26 @@ Friction against sliding speed over one period, for the two laws. The curve goes
 along one line. The thermal law makes a loop: the slip heats the rosin, so it holds less on
 the way back than it did on the way out.
 */
-val plot =
-    Plotly.plot {
-        for (law in Rosin.entries) scatter {
-            val run = bowOneString(speed = 0.2, force = 0.4, position = 0.13, seconds = 1.0, rosin = law)
-            val slip = run.lastPeriods(run.slip, 1.0)
-            val friction = run.lastPeriods(run.friction, 1.0)
-            val slipping = slip.indices.filter { slip[it] != 0f }
-            name = law.name
-            mode = ScatterMode.lines
-            x.set(slipping.map { slip[it] })
-            y.set(slipping.map { friction[it] / 0.4 })
-            line { color(signalPalette[law.ordinal]) }
-        }
-        layout {
-            title = "Friction over one slip"
-            width = 560
-            height = 360
-            xaxis { title = "sliding speed, m/s" }
-            yaxis { title = "friction over bow force" }
-        }
+val plot = Plotly.plot {
+    for (law in Rosin.entries) scatter {
+        val run = bowOneString(speed = 0.2, force = 0.4, position = 0.13, seconds = 1.0, rosin = law)
+        val slip = run.lastPeriods(run.slip, 1.0)
+        val friction = run.lastPeriods(run.friction, 1.0)
+        val slipping = slip.indices.filter { slip[it] != 0f }
+        name = law.name
+        mode = ScatterMode.lines
+        x.set(slipping.map { slip[it] })
+        y.set(slipping.map { friction[it] / 0.4 })
+        line { color(signalPalette[law.ordinal]) }
     }
+    layout {
+        title = "Friction over one slip"
+        width = 560
+        height = 360
+        xaxis { title = "sliding speed, m/s" }
+        yaxis { title = "friction over bow force" }
+    }
+}
 display("friction", plot.darkMode())
 ```
 
@@ -291,14 +292,18 @@ stops after two seconds, and follows the energy in all four:
 // ring without being touched.
 val energy = List(4) { mutableListOf<Double>() }
 val times = mutableListOf<Double>()
-val r =
-    bowedRender(4.0, BowedStrings(room = Param(0f)), blockFrames = 512, eachBlock = { b ->
+val r = bowedRender(
+    4.0,
+    BowedStrings(room = Param(0f)),
+    blockFrames = 512,
+    eachBlock = { b ->
         times += b.frame / 48_000.0
         b.energies.forEachIndexed { s, e -> energy[s] += 10 * log10(e + 1e-12) }
-    }) {
-        noteOn(62, 0.7, atFrame = 0, onString = 0)
-        noteOff(62, atFrame = 96_000)
-    }
+    },
+) {
+    noteOn(62, 0.7, atFrame = 0, onString = 0)
+    noteOff(62, atFrame = 96_000)
+}
 showSignals(
     "G string, bowed" to energy[0],
     "open D" to energy[1],
@@ -332,9 +337,19 @@ middle, that takes the odd ones, and the note jumps an octave. `touch` is how fi
 // The open G, then a finger resting lightly on its middle. The finger stops every mode that
 // moves there, and the note jumps an octave.
 val touch = Param(0f).also { p -> p.supplier = { if (time < 2f) 0f else 0.5f } }
-val fiddle = BowedStrings(speed = Param(0.3f), force = Param(0.35f), position = Param(0.09f), pitch = Param(55f), touch = touch, touchAt = Param(0.5f), room = Param(0f))
+val fiddle = BowedStrings(
+    speed = Param(0.3f),
+    force = Param(0.35f),
+    position = Param(0.09f),
+    pitch = Param(55f),
+    touch = touch,
+    touchAt = Param(0.5f),
+    room = Param(0f),
+)
 val r = bowedRender(4.0, fiddle)
-fun spectrum(from: Double) = pianoSpectrumDb(r.mono, startSample = (from * 48_000).toInt(), fftSize = 32_768).take(820).map { max(it.toDouble(), -30.0) }
+fun spectrum(from: Double) = pianoSpectrumDb(r.mono, startSample = (from * 48_000).toInt(), fftSize = 32_768).take(820).map {
+    max(it.toDouble(), -30.0)
+}
 val open = spectrum(1.0)
 showSignals(
     "open G" to open,
