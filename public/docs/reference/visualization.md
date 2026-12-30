@@ -5688,7 +5688,7 @@ without it the fragment logs to the console and draws nothing.
 
 `src/jvmMain/kotlin/afield/ui/visualization/plotly.kt` — [read the source](source/jvmMain/afield/ui/visualization/plotly/)
 
-**Used in:** [Signal examples: time and frequency](../spectral_examples.md), [Subharmonic Synthesis: an Octave Below](../subharmonic_sound.md), [Looking at Data](../tour_data.md)
+**Used in:** [A Bowed String You Can Play](../bowed_strings.md), [Signal examples: time and frequency](../spectral_examples.md), [Subharmonic Synthesis: an Octave Below](../subharmonic_sound.md)
 
 ### Top-level functions { #plotly-kt-functions }
 

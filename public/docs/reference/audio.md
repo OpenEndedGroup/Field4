@@ -4,7 +4,7 @@
 
 Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. `SoundPathMap.kt` is the one to read first: the declared, re-derived-from-the-code map of every route Field has from a box to something audible, which [Making a sound in Field: every path there is](../sound_paths.md) renders as a page. [Sonic Pi](../sonic_pi.md) covers owned mode in full.
 
-114 source file(s), 2866 public symbol(s), 1559 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+115 source file(s), 2870 public symbol(s), 1563 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -4248,6 +4248,22 @@ The clips on `boolean_network_music_examples.md`: each figure's note stream, pla
 | <a id="booleannetworksounddocs-kt--booleannetworksounddocs--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/BooleanNetworkSoundDocs/#L331) | Offline-renders scene `name` to a stereo 16-bit WAV at `outPath`. |
 | <a id="booleannetworksounddocs-kt--booleannetworksounddocs--audibleat"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">audibleAt</span><span class="p">(</span><span class="n">mono</span><span class="p">:</span> <span class="nc">FloatArray</span><span class="p">,</span> <span class="n">seconds</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">sampleRate</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="nc">PatSoundDocs</span><span class="p">.</span><span class="nc">SR</span><span class="p">,</span> <span class="n">ratio</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.5</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/audio/synth/BooleanNetworkSoundDocs/#L348) | Whether a hit starts at `seconds` in `mono`: the first-difference energy of the 10 ms after it is more than `ratio` times that of the 10 ms before it. |
 | <a id="booleannetworksounddocs-kt--booleannetworksounddocs--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/BooleanNetworkSoundDocs/#L365) |  |
+
+## BowedDocs.kt { #boweddocs-kt }
+
+`src/jvmMain/kotlin/afield/audio/synth/BowedDocs.kt` — [read the source](source/jvmMain/afield/audio/synth/BowedDocs/)
+
+### BowedDocs { #boweddocs-kt-boweddocs }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">BowedDocs</span></code>](source/jvmMain/afield/audio/synth/BowedDocs/#L14)
+
+The clips on `public/docs/bowed_strings.md`, rendered offline for the docs runner's `audio="…"` fences, through the same [`BowedStrings`](synthesis.md#bowedstrings-kt-bowedstrings) a box plays.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="boweddocs-kt--boweddocs--violinoutline"></a>[<code class="highlight"><span class="k">val</span> <span class="n">violinOutline</span><span class="p">:</span> <span class="nc">DoubleArray</span></code>](source/jvmMain/afield/audio/synth/BowedDocs/#L19) | An outline like a violin's, as alternating x and y: two bouts and a waist. |
+| <a id="boweddocs-kt--boweddocs--scenes"></a>[<code class="highlight"><span class="k">val</span> <span class="n">scenes</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="p">(</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">StereoRender</span><span class="p">&gt;</span></code>](source/jvmMain/afield/audio/synth/BowedDocs/#L28) | Every scene by name. |
+| <a id="boweddocs-kt--boweddocs--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/BowedDocs/#L43) | Offline-renders scene `name` to a stereo 16-bit WAV at `outPath`, peak-normalised to 0.89. |
 
 ## CreatureFootfallSoundDocs.kt { #creaturefootfallsounddocs-kt }
 

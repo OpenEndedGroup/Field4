@@ -911,6 +911,18 @@ name = "t"
 autorun = true
 ```
 
+### A pad that is a violin bow
+
+A control can be stranger than a slider. Give `BowedStrings` a `gesture` pad and your pointer is a bow:
+sideways is the stroke, higher is harder, and a pen's pressure digs in. Press too hard and it scratches.
+All the while you can watch the string, slowed down until the corner running round it is easy to follow:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/bowed_strings/corner.mp4" type="video/mp4">
+</video>
+
+[A Bowed String You Can Play](bowed_strings.md) has the pad, the sound of it, and what goes on under the hair.
+
 ## Custom Marking Menus
 
 There are lots of other ways of customizing Field's front end from within Field. One, higher level, is to introduce a custom marking menu:
