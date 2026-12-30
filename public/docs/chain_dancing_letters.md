@@ -16,7 +16,7 @@ The word is yours to change, and so is the dance:
 - ***How big*** sets how much of the dance gets through. At 0 the word stands still. Past 1 the letters
   fold over themselves, bump into their neighbours and jump out of the picture. The word is harder to read, and has more fun.
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true clip="63,192,960,381" padding="0" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="RHYTHM is replaced by DANCE in the letters field, one key at a time, and each letter starts dancing as it is typed. Then the foot of the E is pulled out to the right and the top of the A is pulled up, while the rest of the word dances on; each springs back into step when it is let go"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true clip="63,192,960,381" padding="0" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="RHYTHM is replaced by DANCE in the letters field, one key at a time, and each letter starts dancing as it is typed. Then the foot of the E is pulled out to the right and the top of the A to the right as well, while the rest of the word dances on; each springs back into step when it is let go"}
 // The setup transcript creates and runs the box; drag and type with the real mouse and keyboard.
 fun stage(): List<Double> =
     ui.eval(
@@ -591,9 +591,9 @@ The box looks for a pin in each corner of the letter for the feet and hands, one
 - An A has no hands, so its head leads.
 - An O has nothing in the middle to pin, and sways from its feet.
 
-A pin does not go to where the joint is. It moves as far from its place in the letter as the joint has moved from its average place in the
-dance, so a dancer with arms down still leaves the H its arms up. It also moves less than the joint does, so that you can read the word while
-it dances. These lines in `posed` decide how far:
+A pin does not go to where the joint is. Only the joint's movement counts, away from its average place in the dance, so a dancer with arms down
+still leaves the H its arms up. And the pin goes less far than the joint does, so that you can read the word while it dances. These lines in `posed`
+decide how far:
 
 ```diffstatic {data-lang=kotlin}
 // hands go up and down more than sideways, or the two arms of an H would meet

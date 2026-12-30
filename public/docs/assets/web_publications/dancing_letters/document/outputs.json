@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-30T09:06:07.244Z",
+  "capturedAt": "2026-12-30T13:32:42.655Z",
   "documentName": "dancing_letters",
   "outputs": [
     {
@@ -48,7 +48,7 @@
         "svg"
       ],
       "width": 960,
-      "height": 288,
+      "height": 307,
       "path": "outputs/3.html"
     },
     {
