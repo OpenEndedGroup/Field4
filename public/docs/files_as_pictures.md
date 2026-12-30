@@ -324,7 +324,7 @@ ui.pause(500)
 // Measured here and not above, because the page is resized for the film.
 val (x, y, tall) = numbers("const b = [...document.querySelectorAll('.box')].find(b => b.uid === 'files_break'); const r = b.querySelector('.fbv-picture').getBoundingClientRect(); return [r.x, r.y, r.height];")
 ui.pause(800)
-for ((across, down) in listOf(40.0 to 0.10, 150.0 to 0.32, 90.0 to 0.55, 170.0 to 0.75, 60.0 to 0.93)) {
+for ((across, down) in [40.0 to 0.10, 150.0 to 0.32, 90.0 to 0.55, 170.0 to 0.75, 60.0 to 0.93]) {
     ui.moveMouse(x + across, y + tall * down, steps = 8)
     ui.mouseDown()
     for (k in 1..6) {

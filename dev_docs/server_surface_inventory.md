@@ -144,6 +144,7 @@ mutation; it is a different one.
 | `GET /api/welcome-docs/stream` | `Server.kt` | none |
 | `GET /api/workspace-search` | `Server.kt` | none |
 | `GET /app-url` | `Server.kt` | none |
+| `GET /byte-viewer/{id}/{part}` | `byteViewer.kt` | none |
 | `GET /controllers` | `controllers.kt` | none |
 | `GET /controllers/controls` | `controllers.kt` | none |
 | `GET /controllers/outputs` | `controllers.kt` | none |

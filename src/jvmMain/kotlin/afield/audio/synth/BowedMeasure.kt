@@ -129,6 +129,8 @@ class BowedRun internal constructor(
  * With [started] the string is already in Helmholtz's motion when the bow lands, and the question is
  * whether this bowing keeps it there, as Schelleng asked. Without, it starts at rest and the bow
  * speeds up over [attack] seconds.
+ *
+ * @param bodyMoves False holds the bridge still.
  */
 fun bowOneString(
     string: BowedString = BowedString.violin[0],
@@ -142,7 +144,6 @@ fun bowOneString(
     torsion: Boolean = true,
     started: Boolean = false,
     attack: Double = 0.06,
-    /** False holds the bridge still. */
     bodyMoves: Boolean = true,
     rate: Double = 96_000.0,
 ): BowedRun {
