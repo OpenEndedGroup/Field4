@@ -695,6 +695,7 @@ object DemoTranscriptExecSmokeTest {
         "typography_worked_example",
         "fonts_that_compute",
         "marbled_alphabet",
+        "dancing_letters",
         // The companion to animation_time_model.md: four pure-CPU boxes that start, stop, re-run and
         // clean up a frame loop through lines() and markdown(). The three it launches end in
         // `animate { }`, which registers an animation rather than blocking; box 4 is left for the

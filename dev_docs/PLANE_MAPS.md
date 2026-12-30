@@ -175,3 +175,14 @@ These are the best of twelve GPU samples and of three CPU runs. Carrying the lin
 
 The median for `rigid` at 1,740 vertices was 24 ms under that load, which is longer than a frame at 60 a second. `harmonic` with a free outline draws in towards the pins, so
 use `rigid` unless the whole outline is held.
+
+### Any filled line as a mesh
+
+`PlanarMesh.outline(line: FLine, h, margin)` meshes what a line fills, by its fill rule, with holes and separate pieces. The older overload takes one
+simple ring as arrays, resamples it evenly and so rounds its corners; this one keeps corners. The mesh reaches `margin` (a quarter of `h`) past the line, because a
+point outside every triangle has no image: without it, the chords across a convex curve would leave parts of the line itself outside. Stems should be two or three
+triangles wide. `PinnedMesh` refuses a piece with no pin in it, which is how the dot of an i shows up.
+
+`rigid` holds every vertex near a pin without turning it, so a pin with a wide `radius` keeps its patch of the sheet level. The letters of `chain_dancing_letters.md` use that to
+keep their feet flat (radius 5 on a mesh of 5). A letter there has about 230 to 320 vertices and settles in six rounds a frame; six letters, posed and carried, take
+about 5 ms, and Skia's SVG of them the rest of 11 to 16 ms, at a load average of 25.

@@ -48,7 +48,25 @@ package afield.geometry.conformal
 
 import afield.geometry.mesh.TriMesh
 import afield.geometry.mesh.topology
+import afield.geometry.path.FLine
+import afield.geometry.path.pointInRing2D
+import afield.geometry.path.java2d.FLinesAndJavaShapes
 import afield.math.linalg.Vec2
+import org.locationtech.jts.geom.Coordinate
+import org.locationtech.jts.geom.Envelope
+import org.locationtech.jts.geom.Geometry
+import org.locationtech.jts.geom.GeometryFactory
+import org.locationtech.jts.geom.LineSegment
+import org.locationtech.jts.geom.Polygon
+import org.locationtech.jts.index.strtree.STRtree
+import org.locationtech.jts.operation.buffer.BufferOp
+import org.locationtech.jts.operation.buffer.BufferParameters
+import org.locationtech.jts.triangulate.DelaunayTriangulationBuilder
+import org.locationtech.jts.triangulate.quadedge.LocateFailureException
+
+import java.awt.geom.Area
+import java.awt.geom.FlatteningPathIterator
+import java.awt.geom.PathIterator
 
 import kotlin.math.PI
 import kotlin.math.abs
@@ -68,7 +86,8 @@ import kotlin.math.sqrt
  * @param x vertex x coordinates.
  * @param y vertex y coordinates.
  * @param triangles three vertex indices per triangle, counter-clockwise.
- * @param boundary the boundary vertices in order round the outline, counter-clockwise.
+ * @param boundary the boundary vertices in order round the outline, counter-clockwise. Where there are holes or separate pieces, one ring
+ * follows another.
  */
 class PlanarMesh(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray, val boundary: IntArray) {
     /** The number of vertices. */
@@ -236,6 +255,140 @@ class PlanarMesh(val x: DoubleArray, val y: DoubleArray, val triangles: IntArray
             val drum = afield.audio.modal.drumMesh(xy, h)
             val loop = (0 until drum.nodeCount).filter { drum.boundary[it] }.toIntArray()
             return PlanarMesh(drum.x, drum.y, drum.tris, loop).smoothed(passes = smoothing)
+        }
+
+        /**
+         * The inside of a filled [line], with triangles about [h] across. A ring inside another is a hole, like the one in an A, and separate
+         * pieces, like the dot of an i, are separate pieces of the mesh.
+         *
+         * The mesh reaches [margin] past the line, so the line itself is inside it and can go `through` a [MeshMap] whole, corners and all.
+         * Give an [h] smaller than the narrowest part, a stem or a gap: two or three triangles across a stem let it bend.
+         */
+        fun outline(line: FLine, h: Double, margin: Double = h / 4, smoothing: Int = 8): PlanarMesh {
+            require(h > 0 && margin >= 0) { "h has to be above 0 and margin not below it, not $h and $margin" }
+            val rings = filledRegion(line, margin, h / 20).flatMap { ringsOf(it) }.map { spaced(it, h) }.filter { it.size >= 3 }
+            require(rings.isNotEmpty()) { "the line has nothing inside it" }
+            val points = ArrayList<Coordinate>()
+            val onEdge = ArrayList<Int>()
+            for (ring in rings) for (p in ring) {
+                onEdge += points.size
+                points += p
+            }
+            // what the triangles fill is what the resampled rings enclose
+            fun inside(x: Double, y: Double) = rings.count { ring -> pointInRing2D(ring.size, { ring[it].x }, { ring[it].y }, x, y) } % 2 == 1
+            val edges = rings.map { ring -> GeometryFactory().createLinearRing((ring + ring[0]).toTypedArray()) }
+            val near = STRtree().apply {
+                for (ring in rings) for (i in ring.indices) insert(Envelope(ring[i], ring[(i + 1) % ring.size]), LineSegment(ring[i], ring[(i + 1) % ring.size]))
+            }
+            fun clear(p: Coordinate) = near.query(Envelope(p).apply { expandBy(0.45 * h) }).none { (it as LineSegment).distance(p) < 0.45 * h }
+            val box = Envelope().apply { edges.forEach { expandToInclude(it.envelopeInternal) } }
+            val down = h * sqrt(3.0) / 2
+            var row = 0
+            while (box.minY + (row + 0.5) * down < box.maxY) {
+                val y = box.minY + (row + 0.5) * down
+                var x = box.minX + (if (row % 2 == 0) 0.25 else 0.75) * h
+                while (x < box.maxX) {
+                    val p = Coordinate(x, y)
+                    if (inside(x, y) && clear(p)) points += p
+                    x += h
+                }
+                row++
+            }
+            val found = triangulated(points, h)
+            val index = HashMap<Coordinate, Int>()
+            for ((i, p) in points.withIndex()) index[p] = i
+            val triangles = ArrayList<Int>()
+            for (k in 0 until found.numGeometries) {
+                val at = found.getGeometryN(k).coordinates
+                val (a, b, c) = at
+                if (!inside((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3)) continue
+                val area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)
+                if (abs(area) < 1e-6 * h * h) continue
+                triangles += index.getValue(a)
+                triangles += index.getValue(if (area > 0) b else c)
+                triangles += index.getValue(if (area > 0) c else b)
+            }
+            // a point no triangle uses would leave the equations without an answer
+            val used = triangles.toSortedSet().toIntArray()
+            val renumbered = IntArray(points.size) { -1 }.also { all -> used.forEachIndexed { new, old -> all[old] = new } }
+            return PlanarMesh(
+                DoubleArray(used.size) { points[used[it]].x },
+                DoubleArray(used.size) { points[used[it]].y },
+                IntArray(triangles.size) { renumbered[triangles[it]] },
+                onEdge.map { renumbered[it] }.filter { it >= 0 }.toIntArray(),
+            ).smoothed(passes = smoothing)
+        }
+
+        /**
+         * The Delaunay triangles of [points]. Now and then a row of points lines up so that JTS cannot find its way across them; then every
+         * point moves by up to a thousandth of [h], in place, and it tries again.
+         */
+        private fun triangulated(points: MutableList<Coordinate>, h: Double): Geometry {
+            val chance = java.util.Random(1)
+            repeat(8) {
+                try {
+                    return DelaunayTriangulationBuilder().apply { setSites(points) }.getTriangles(GeometryFactory())
+                } catch (_: LocateFailureException) {
+                    points.replaceAll { Coordinate(it.x + (chance.nextDouble() - 0.5) * h / 500, it.y + (chance.nextDouble() - 0.5) * h / 500) }
+                }
+            }
+            return DelaunayTriangulationBuilder().apply { setSites(points) }.getTriangles(GeometryFactory())
+        }
+
+        /** The polygons that [line] fills, each grown by [margin]. */
+        private fun filledRegion(line: FLine, margin: Double, flatness: Double): List<Polygon> {
+            val factory = GeometryFactory()
+            val path = FlatteningPathIterator(Area(FLinesAndJavaShapes.flineToJavaShape_notThickened(line)).getPathIterator(null), flatness)
+            var region: Geometry = factory.createPolygon()
+            val ring = ArrayList<Coordinate>()
+            val at = DoubleArray(6)
+            fun finish() {
+                if (ring.size >= 3) region = region.symDifference(factory.createPolygon((ring + ring[0]).toTypedArray()).buffer(0.0))
+                ring.clear()
+            }
+            while (!path.isDone) {
+                if (path.currentSegment(at) == PathIterator.SEG_CLOSE) finish()
+                else Coordinate(at[0], at[1]).let { if (ring.isEmpty() || !ring.last().equals2D(it)) ring += it }
+                path.next()
+            }
+            finish()
+            val corners = BufferParameters(4, BufferParameters.CAP_ROUND, BufferParameters.JOIN_MITRE, 3.0)
+            val grown = if (margin > 0) BufferOp.bufferOp(region, margin, corners) else region
+            return (0 until grown.numGeometries).mapNotNull { grown.getGeometryN(it) as? Polygon }.filter { !it.isEmpty }
+        }
+
+        private fun ringsOf(p: Polygon): List<List<Coordinate>> =
+            (listOf(p.exteriorRing) + (0 until p.numInteriorRing).map { p.getInteriorRingN(it) }).map { it.coordinates.dropLast(1) }
+
+        /** The closed [ring] again with its points about [h] apart, keeping every corner. */
+        private fun spaced(ring: List<Coordinate>, h: Double): List<Coordinate> {
+            val n = ring.size
+            fun turn(i: Int): Double {
+                val (a, b, c) = Triple(ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n])
+                return abs(atan2((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)))
+            }
+            val corners = ring.indices.filter { turn(it) > 0.5 }.ifEmpty { listOf(0) }
+            val out = ArrayList<Coordinate>()
+            for ((k, from) in corners.withIndex()) {
+                val to = corners[(k + 1) % corners.size].let { if (it > from) it else it + n }
+                val side = (from..to).map { ring[it % n] }
+                val lengths = side.zipWithNext { a, b -> a.distance(b) }
+                val total = lengths.sum()
+                val count = max(1, (total / h).roundToInt())
+                var piece = 0
+                var before = 0.0
+                for (j in 0 until count) {
+                    val want = total * j / count
+                    while (piece < lengths.lastIndex && before + lengths[piece] < want) before += lengths[piece++]
+                    val f = if (lengths[piece] == 0.0) 0.0 else ((want - before) / lengths[piece]).coerceIn(0.0, 1.0)
+                    val p = Coordinate(side[piece].x + f * (side[piece + 1].x - side[piece].x), side[piece].y + f * (side[piece + 1].y - side[piece].y))
+                    // corners closer together than a triangle are one corner
+                    if (out.isEmpty() || out.last().distance(p) > 0.3 * h) out += p
+                }
+            }
+            // and so are the last and the first
+            while (out.size > 3 && out.last().distance(out[0]) <= 0.3 * h) out.removeLast()
+            return out
         }
     }
 }

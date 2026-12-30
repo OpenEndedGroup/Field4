@@ -180,6 +180,11 @@ These chains end in something you could print, mount, hang or light.
     **[A Dancer in Two Sheets](chain_paper_dancer.md).** Find a turn in a recorded dance that ends where it began, give the
     dancer a body, and cut six drawings of it into one page. A striped sheet slid across the page makes it dance, on screen or in print.
 
+-   ![Seven dark stick figures dancing, each over a letter H that moves its corners the same way](assets/chain_dancing_letters/pins.png)
+
+    **[Letters That Dance](chain_dancing_letters.md).** Cut a letter out of card, pin its corners to a dancer's hands and feet, and
+    it gets up. Type a word and all of it dances, in Field or in a font of its own.
+
 -   ![Six woven rings of rope in two rows, from six linked trefoils in six colours to a single gold rope](assets/chain_machine_knots/steps.png)
 
     **[A Machine Ties a Knot](chain_machine_knots.md).** Three bars and a crank tie a trefoil. Turn the paper under

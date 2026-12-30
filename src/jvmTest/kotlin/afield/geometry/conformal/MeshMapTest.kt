@@ -6,7 +6,10 @@ import afield.geometry.mesh.topology
 import afield.geometry.path.FLine
 import afield.geometry.path.MapPoint
 import afield.geometry.path.PlaneMap
+import afield.geometry.path.byJavaOffsetting
+import afield.geometry.path.byUnionWith
 import afield.geometry.path.through
+import afield.graphics.text.typefaceFromFile
 import afield.math.linalg.vec
 import kotlin.math.PI
 import kotlin.math.abs
@@ -201,5 +204,55 @@ class MeshMapTest {
         val still = mesh.pin(vec(0.5, 0.5)) + mesh.pin(vec(0, 0))
         val map = PinnedMesh(mesh, still.keys).rigid(still, rounds = 1)
         assertTrue((0 until mesh.vertexCount).all { hypot(map.u[it] - mesh.x[it], map.v[it] - mesh.y[it]) < 1e-9 })
+    }
+
+    /** A square ring with a separate square above it, drawn the way a glyph is: the hole runs the other way round. */
+    private fun ringAndDot() = FLine()
+        .moveTo(0, 0).lineTo(60, 0).lineTo(60, 60).lineTo(0, 60).lineTo(0, 0)
+        .moveTo(20, 20).lineTo(20, 40).lineTo(40, 40).lineTo(40, 20).lineTo(20, 20)
+        .moveTo(20, -40).lineTo(40, -40).lineTo(40, -20).lineTo(20, -20).lineTo(20, -40)
+
+    @Test
+    fun aFilledLineIsMeshedWithItsHolesAndItsSeparatePieces() {
+        val line = ringAndDot()
+        val exact = PlanarMesh.outline(line, h = 5.0, margin = 0.0)
+        assertEquals(3600.0 - 400 + 400, exact.areas.sum(), 1.0)
+        val mesh = PlanarMesh.outline(line, h = 5.0, margin = 1.0)
+        assertEquals(62.0 * 62 - 18 * 18 + 22 * 22, mesh.areas.sum(), 5.0)
+        val still = MeshMap(mesh, mesh.x, mesh.y)
+        assertTrue(still.at(30.0, 30.0).x.isNaN(), "the hole is not part of the sheet")
+        assertTrue(still.at(30.0, -10.0).x.isNaN(), "nor is the gap under the dot")
+        assertTrue(mesh.boundary.size > 60 && mesh.boundary.toSet().size == mesh.boundary.size)
+    }
+
+    @Test
+    fun theLineItselfGoesThroughAMeshMadeFromIt() {
+        val line = ringAndDot()
+        val mesh = PlanarMesh.outline(line, h = 5.0)
+        // the dot is a piece of its own, and needs a pin of its own
+        val ring = mesh.pin(vec(5, 55)) + mesh.pin(vec(55, 55)) + mesh.pin(vec(55, 5), vec(75, 15))
+        assertFailsWith<IllegalArgumentException> { PinnedMesh(mesh, ring.keys) }
+        val pins = ring + mesh.pin(vec(30, -30), vec(45, -25))
+        val moved = line.through(PinnedMesh(mesh, pins.keys).rigid(pins, rounds = 60), tolerance = 0.01)
+        assertTrue(moved.nodes.all { it.to.x.isFinite() && it.to.y.isFinite() }, "every point of the line should land somewhere")
+        assertEquals(3, moved.nodes.count { it is FLine.MoveTo }, "three rings go in and three come out")
+        assertTrue(moved.nodes.any { hypot(it.to.x - 80.0, it.to.y - 10.0) < 8 }, "the pinned corner went along")
+    }
+
+    /** At some of these widths the points line up in a way JTS cannot walk across. */
+    @Test
+    fun lettersOfEveryWidthAreMeshed() {
+        val face = typefaceFromFile("src/commonMain/resources/Iosevka-Light.ttf", 136)
+        for (char in "MWmw") for (k in 0..8) {
+            val thin = face.glyph(char).outline.transform { p -> vec(p.x * (1 + 0.05 * k), p.y, 0) }
+            val mesh = PlanarMesh.outline(thin.byUnionWith(thin.byJavaOffsetting(7f)), h = 5.0)
+            assertTrue(mesh.triangleCount > 200 && mesh.areas.all { it > 0 }, "$char, $k")
+        }
+    }
+
+    @Test
+    fun aLineWithNothingInsideIsRefused() {
+        assertFailsWith<IllegalArgumentException> { PlanarMesh.outline(FLine().moveTo(0, 0).lineTo(10, 0), h = 1.0) }
+        assertFailsWith<IllegalArgumentException> { PlanarMesh.outline(ringAndDot(), h = 0.0) }
     }
 }

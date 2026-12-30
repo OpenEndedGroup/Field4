@@ -799,6 +799,21 @@ brings its own piece of marbled paper, so the sheet grows as you type:
 
 ![Pale yellow letters swaying on dark marbled paper, the pattern unbroken from letter to letter and line to line](assets/chain_marbled_alphabet/night.png)
 
+## Letters that dance
+
+An H already has two arms and two legs. [Letters That Dance](chain_dancing_letters.md) cuts letters out of card and pins their corners to the hands and feet of a recorded dancer. Type any word and it gets up, or grab a letter by the foot:
+
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor" src="assets/chain_dancing_letters/rhythm.mp4"></video>
+
+The heart of it is two calls. `PlanarMesh.outline(letter, h = 5.0)` cuts any closed shape into triangles, and a `PinnedMesh` bends them after a few pins:
+
+```diffstatic {data-lang=kotlin}
+val sheet = PinnedMesh(mesh, pins.keys).rigid(pins)
+val bent = letter.through(sheet)
+```
+
+There's a font of it too. In that one, holding down the full stop plays the dance.
+
 # Keyframes and timelines
 
 One of the reasons that Field even has a 2D infinite canvas for code is so that the space of the boxes can become meaningful. Traditionally, in 'time-goes-from-left-to-right' apps (Premieree, After Effects, DaVinci Resolve, Motion, etc.), there's usually a way to edit a function over time with the mouse. Field has a really _very_ fully featured keyframe editor available for boxes to use:

@@ -333,6 +333,17 @@ and `four dances` the same search in four recordings.
 [Open ↗](offline.html?file=assets/agent_transcripts/paper_dancer/metadata.edn) ·
 [Walkthrough](chain_paper_dancer.md)
 
+### dancing_letters
+
+**Letters that dance.** Four CPU-only boxes. In `a word that dances`, type a word: each letter is a sheet of card with pins through it, and the pins follow the
+hands, feet, head and hips of a recorded dancer. Drag a pin and the letter stretches after your hand. `a letter of card` shows the triangles and
+`joints and pins` which joint holds which corner. `a font that dances` writes `dancing-card.ttf`, in which every letter you type is one pose further on.
+
+![Seven dark stick figures dancing, each over a letter H that moves its corners the same way](assets/chain_dancing_letters/pins.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/dancing_letters/metadata.edn) ·
+[Walkthrough](chain_dancing_letters.md)
+
 ### plane_maps
 
 **Lines and pictures through maps of the plane.** Six CPU-only boxes: a line and a circle bent by a function; one grid
