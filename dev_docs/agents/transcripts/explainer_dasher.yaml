@@ -459,9 +459,8 @@ operations:
               TriOsc(Param { hz }) *
                   Param {
                       if (strike.isNaN()) strike = time
-                      val t = time - strike
-                      if (!sound || strike < 0) 0f else min(1f, t / 0.01f) * exp(-t / length)
-                  }
+                      if (!sound || strike < 0) 0f else exp(-(time - strike) / length)
+                  }.smoothed(0.006f)
 
           // ---- the steering, and the page of music beside it ----
           var written = 0

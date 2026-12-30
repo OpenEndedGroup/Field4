@@ -163,7 +163,7 @@
       telling = false;
       if (told !== sent) tell();
     }
-    setInterval(() => { if (set && !telling && performance.now() - toldAt > 200) tell(); }, 100);
+    setInterval(() => { if (set && !telling && pane.clientWidth && performance.now() - toldAt > 200) tell(); }, 100);
 
     function show() {
       if (set.spell) words.textContent = text.map((s) => set.names[s]).join("").slice(-200);
@@ -253,15 +253,15 @@
       point(e);
       if (ghost) { ghost = null; flying = false; }
       if (!flying) { px = tx; py = ty; gather = 0; }
-      byHand = true; held = true; over = true; pressedAt = performance.now();
+      byHand = true; held = true; over = true; pressedAt = e.timeStamp;
       canvas.setPointerCapture(e.pointerId);
       e.preventDefault();
     });
     canvas.addEventListener("pointermove", (e) => { point(e); over = true; });
-    canvas.addEventListener("pointerup", () => {
+    canvas.addEventListener("pointerup", (e) => {
       if (!held) return;
       held = false;
-      if (performance.now() - pressedAt < 260) flying = !flying; else flying = false;
+      if (e.timeStamp - pressedAt < 260) flying = !flying; else flying = false;
       if (!flying) gather = 0;
     });
     canvas.addEventListener("pointercancel", () => { held = false; flying = false; });
@@ -366,8 +366,9 @@
 
     function step(now) {
       requestAnimationFrame(step);
+      if (!pane.clientWidth) { before = 0; return; } // folded away, or a page that shows another box
       const began = performance.now();
-      const dt = Math.min(0.05, Math.max(0, (now - before) / 1000));
+      const dt = Math.min(0.1, Math.max(0, (now - before) / 1000));
       if (before) { gaps[frame % gaps.length] = now - before; }
       before = now;
       if (ghost) follow(now, dt);

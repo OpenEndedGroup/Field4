@@ -408,7 +408,7 @@ controlGroup("reading") {
 }
 ```
 
-Press **box code** and it reads the code of the document it is in. π then begins `MutableString) = walk(noun = "nd = facing"`.
+Press **box code** and it reads the code of the document it is in. Then π says something with a lot of brackets in it.
 Paste a few pages of your own under **my writing**, and π will sound a little like you.
 
 The boxes beneath ask it through a property, `letters`, and start again when it changes. To train a model on anything else, give
@@ -546,9 +546,8 @@ val voice =
     TriOsc(Param { hz }) *
         Param {
             if (strike.isNaN()) strike = time
-            val t = time - strike
-            if (!sound || strike < 0) 0f else min(1f, t / 0.01f) * exp(-t / length)
-        }
+            if (!sound || strike < 0) 0f else exp(-(time - strike) / length)
+        }.smoothed(0.006f)
 
 // ---- the steering, and the page of music beside it ----
 var written = 0
