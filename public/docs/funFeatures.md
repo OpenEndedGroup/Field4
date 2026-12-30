@@ -357,7 +357,7 @@ cold-pressed paper. Where two colonies meet, their paint mixes the way watercolo
 **viridian, sienna, ultramarine** in the **palette** box while they are crawling, or pick a pigment
 of your own.
 
-<img src="assets/watercolor/shader-slime.png" width="420" alt="TODO">
+<img src="assets/watercolor/shader-slime.png" width="420" alt="Winding, branching lines of blue, yellow and pink paint on off-white paper, darker where they cross">
 
 ```diffstatic {data-lang=glsl}
 #include "pigments/paint"

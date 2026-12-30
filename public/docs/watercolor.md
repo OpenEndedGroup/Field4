@@ -369,7 +369,7 @@ that slime mould leaves, the marks of a crowd of particles. Any shader can draw 
 these pigments, on a coloured ground. Below, two inks are carried by moving water, and each is laid
 as its own glaze.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/shader-ink.png" capture="native-window" native-wait-frames="1500" max-width="1120" hidden=true embed=true timeout="300" requires="paint" name="shader-ink" macro-file="../../dev_docs/agents/transcripts/pigment_shaders.yaml" capture-box="pigment_press" alt="TODO"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/shader-ink.png" capture="native-window" native-wait-frames="7000" max-width="1120" hidden=true embed=true timeout="300" requires="paint" name="shader-ink" macro-file="../../dev_docs/agents/transcripts/pigment_shaders.yaml" capture-box="pigment_press" alt="Two plumes of ink on grainy off-white paper. Blue falls from the top and spreads, pink rises from the bottom and rolls over, and where they overlap the paint is violet. Each is strong where it enters the water and pale where it has spread"}
 // The box called ink on paper in pigment_shaders, running.
 ```
 
@@ -411,7 +411,7 @@ twelve.
 Below, three kinds of slime mould leave trails of the same three pigments, and one `paint_over`
 mixes all three.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/shader-slime.png" capture="native-window" native-wait-frames="700" max-width="1120" hidden=true embed=true timeout="300" requires="paint" name="shader-slime" macro-file="../../dev_docs/agents/transcripts/pigment_shaders.yaml" run-box="pigment_slime_sheet" execution="launch" capture-box="pigment_press" alt="TODO"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/shader-slime.png" capture="native-window" native-wait-frames="700" max-width="1120" hidden=true embed=true timeout="300" requires="paint" name="shader-slime" macro-file="../../dev_docs/agents/transcripts/pigment_shaders.yaml" run-box="pigment_slime_sheet" execution="launch" capture-box="pigment_press" alt="A sheet of paper covered in winding, branching lines of blue, yellow and pink paint. They run beside one another in loops and turn violet, green, orange and near black where they cross"}
 // The box called slime on paper in pigment_shaders, running.
 ```
 
@@ -428,7 +428,7 @@ amounts are laid one over the other, yellow on top. Blue increases down the page
 right. Cadmium yellow is opaque, so a lot of it hides the blue beneath, but not the blue mixed into
 it.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/over.png" alt="TODO" wait="10" timeout="300" capture="box" open-outputs="true" padding="20" requires="paint" name="over" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/watercolor/over.png" alt="Two square grids of colour swatches side by side, blue getting stronger down the page and yellow to the right. The left-hand grid runs to dark green in its bottom right corner. The same corner of the right-hand grid is olive, because the yellow lies on top" wait="10" timeout="300" capture="box" open-outputs="true" padding="20" requires="paint" name="over" embed=true}
 :::static
 val paper = Vec4(0.97f, 0.95f, 0.91f, 1f)
 

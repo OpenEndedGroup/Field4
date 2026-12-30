@@ -5722,7 +5722,7 @@ pigments, the colour picker makes one of your own, and the sliders change how st
 how much of it gathers in the paper's hollows. Requires Vulkan and
 [native paint](watercolor.md).
 
-![TODO](assets/watercolor/shader-slime.png)
+![Winding, branching lines of blue, yellow and pink paint on off-white paper, darker where they cross](assets/watercolor/shader-slime.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/pigment_shaders/metadata.edn)
 
