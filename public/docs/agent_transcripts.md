@@ -4555,6 +4555,8 @@ after the next** meet in the middle; **a fox and three rabbits** chase and flee 
 and cuts it into strands, and one lends a turtle its color and speed. [Logo in a Box](logo.md) has the
 walkthrough.
 
+![The dragon curve drawn by the Kotlin box in overlapping strands, thin and dim red at one end, thick and yellow at the other](assets/logo/dragon-kotlin.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/logo_demo/metadata.edn)
 
 ### orca_hello
