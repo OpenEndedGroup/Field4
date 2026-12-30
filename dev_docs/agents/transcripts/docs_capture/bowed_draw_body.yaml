@@ -11,7 +11,7 @@ operations:
   - create:
       box: bow_stroke
       name: stroke
-      frame: { x: -900.0, y: 40.0, w: 160.0, h: 60.0 }
+      frame: { x: 1500.0, y: 900.0, w: 160.0, h: 60.0 }
       properties:
         code: |
           val corners = BowedDocs.drawnOutline.toList().chunked(2) { (x, y) -> vec(690 + 260 * x, 110 + 260 * y) }
