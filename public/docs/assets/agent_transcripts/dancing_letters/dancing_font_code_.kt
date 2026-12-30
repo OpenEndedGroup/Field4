@@ -88,7 +88,13 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
-    val ease = if (char in crowded) 0.6 else 1.0
+    // How much of the dance it takes. Small letters, crowded ones and ones with long loose ends fold over themselves if
+    // they take it all.
+    val ease = when {
+        char in crowded || char.isLowerCase() -> 0.6
+        char in "BCGKQSUV" || char.isDigit() -> 0.75
+        else -> 1.0
+    }
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -113,11 +119,11 @@ class Letter(char: Char) {
         for (pin in pins) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.7, by.y)
             // a leg swings out further than in, or an M would trip over its own middle
-            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.7, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 85 else 100) * ease * size / sqrt(1 + (by.length() / 0.7).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }

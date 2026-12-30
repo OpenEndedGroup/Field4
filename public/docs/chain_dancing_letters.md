@@ -13,9 +13,10 @@ The word is yours to change, and so is the dance:
 - **Drag a pin.** The letter stretches after your hand as far as card can, still dancing with the rest of itself. Let go and it falls back into step.
 - ***A dance each*** gives neighbours different recordings. The other keys give everyone the same one, each letter starting a moment after
   the letter before it, so the dance runs along the word.
-- ***How big*** sets how much of the dance gets through. At 0 the word stands still. Past 1 it is harder to read, and has more fun.
+- ***How big*** sets how much of the dance gets through. At 0 the word stands still. Past 1 the letters
+  fold over themselves, bump into their neighbours and jump out of the picture. The word is harder to read, and has more fun.
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true clip="63,192,960,362" padding="0" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="RHYTHM is replaced by DANCE in the letters field, one key at a time, and each letter starts dancing as it is typed. Then the foot of the E is pulled out to the right and the top of the A is pulled up, while the rest of the word dances on; each springs back into step when it is let go"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="dancing_word" video="assets/chain_dancing_letters/hands.mp4" fps="25" transcript="../../dev_docs/agents/transcripts/docs_capture/dancing_letters_word.yaml" hide-toasts=true clip="63,192,960,381" padding="0" wait="0" timeout="300" embed=true hidden=true name="dancing-letters-hands" alt="RHYTHM is replaced by DANCE in the letters field, one key at a time, and each letter starts dancing as it is typed. Then the foot of the E is pulled out to the right and the top of the A is pulled up, while the rest of the word dances on; each springs back into step when it is let go"}
 // The setup transcript creates and runs the box; drag and type with the real mouse and keyboard.
 fun stage(): List<Double> =
     ui.eval(
@@ -60,14 +61,14 @@ for (letter in "DANCE") {
     ui.pause(200)
 }
 ui.pause(1500)
-drag(0.75 to 0.74, 0.88 to 0.6)
-drag(0.256 to 0.26, 0.29 to 0.14)
+drag(0.75 to 0.74, 0.888 to 0.625)
+drag(0.256 to 0.26, 0.334 to 0.194)
 ui.pause(600)
 ```
 
 Launch this box to try it:
 
-```diffstatic_runner {data-lang=kotlin video="assets/chain_dancing_letters/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2" duration="12" fps="25" timeout="900" w="960" clip="14,36,960,287" embed=false name="dancing-letters" alt="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R swings a leg out to the side, the first H leaps, the Y and the T sway, the second H and the M lift a foot, and their shadows move with them on the floor in front"}
+```diffstatic_runner {data-lang=kotlin video="assets/chain_dancing_letters/rhythm.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" wait="2" duration="12" fps="25" timeout="900" w="960" clip="14,36,960,306" embed=false name="dancing-letters" alt="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor. The R swings a leg out to the side, the first H leaps, the Y and the T sway, the second H and the M lift a foot, and their shadows move with them on the floor in front"}
 // A word whose letters are cut out of card and pinned to dancers.
 import afield.animation.mocap.*
 import afield.geometry.conformal.*
@@ -159,7 +160,13 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
-    val ease = if (char in crowded) 0.6 else 1.0
+    // How much of the dance it takes. Small letters, crowded ones and ones with long loose ends fold over themselves if
+    // they take it all.
+    val ease = when {
+        char in crowded || char.isLowerCase() -> 0.6
+        char in "BCGKQSUV" || char.isDigit() -> 0.75
+        else -> 1.0
+    }
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -184,11 +191,11 @@ class Letter(char: Char) {
         for (pin in pins) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.7, by.y)
             // a leg swings out further than in, or an M would trip over its own middle
-            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.7, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 85 else 100) * ease * size / sqrt(1 + (by.length() / 0.7).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -204,7 +211,7 @@ val wall = hexColor("#f7ead0")
 val ground = hexColor("#ecd3a4")
 val shade = vec(0.35, 0.2, 0.1, 0.28)
 val pitch = 92.0
-val stage = Rect(-62.0, -138.0, 6 * pitch + 50, 180.0)
+val stage = Rect(-62.0, -150.0, 6 * pitch + 50, 192.0)
 
 fun FLine.inked(ink: Vec4) = apply {
     filled = true
@@ -477,7 +484,13 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
-    val ease = if (char in crowded) 0.6 else 1.0
+    // How much of the dance it takes. Small letters, crowded ones and ones with long loose ends fold over themselves if
+    // they take it all.
+    val ease = when {
+        char in crowded || char.isLowerCase() -> 0.6
+        char in "BCGKQSUV" || char.isDigit() -> 0.75
+        else -> 1.0
+    }
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -502,11 +515,11 @@ class Letter(char: Char) {
         for (pin in pins) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.7, by.y)
             // a leg swings out further than in, or an M would trip over its own middle
-            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.7, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 85 else 100) * ease * size / sqrt(1 + (by.length() / 0.7).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -579,16 +592,28 @@ The box looks for a pin in each corner of the letter for the feet and hands, one
 - An O has nothing in the middle to pin, and sways from its feet.
 
 A pin does not go to where the joint is. It moves as far from its place in the letter as the joint has moved from its average place in the
-dance, so a dancer with arms down still leaves the H its arms up. These lines in `posed` are where you decide how far:
+dance, so a dancer with arms down still leaves the H its arms up. It also moves less than the joint does, so that you can read the word while
+it dances. These lines in `posed` decide how far:
 
 ```diffstatic {data-lang=kotlin}
-val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
+// hands go up and down more than sideways, or the two arms of an H would meet
+if ("Hand" in pin.joints[0]) by = vec(by.x * 0.7, by.y)
+// a leg swings out further than in, or an M would trip over its own middle
+if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.7, by.y)
+// a long reach is cut short, so that the letter can still be read
+val reach = (if ("Hand" in pin.joints[0]) 85 else 100) * ease * size / sqrt(1 + (by.length() / 0.7).pow(2))
 pin.at = pin.home + by * reach + pin.tug
 ```
 
-A letter is a hundred units tall, so a foot that lifts by a tenth of the dancer's height lifts the letter's foot by eight. The square root holds back
-the long reaches: with a kick at full size, the H would turn into a K. `ease` is 1, except for
-M, N and W, whose strokes stand so close together that they fold over each other at anything more than 0.6.
+A letter is a hundred units tall, so a foot that lifts by a tenth of the dancer's height lifts the letter's foot by ten. The square root holds
+back the long reaches. In the dance above, the kick takes the dancer's right foot 106 units from its average place, and the H's only 57. The H is hard
+to read at the top of it, and a moment later it is an H again.
+
+For all of the dancer's movement, change `by.x * 0.7` to `by.x` in both places and make `reach` a plain `110 * size`, which is the scale the dancer is drawn at.
+The same H then closes into an A when the hands come together, opens into a Y at the top of the kick, and folds over itself on the way down.
+
+`ease` is 1 for most capitals. M, N and W, whose strokes stand close together, get 0.6, and so do the small letters. B, C, G, K, Q, S, U, V and the
+digits get 0.75. With more than that, they spend too much of the dance folded over themselves.
 
 ## Face the front, and stand on something
 
@@ -712,7 +737,13 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
-    val ease = if (char in crowded) 0.6 else 1.0
+    // How much of the dance it takes. Small letters, crowded ones and ones with long loose ends fold over themselves if
+    // they take it all.
+    val ease = when {
+        char in crowded || char.isLowerCase() -> 0.6
+        char in "BCGKQSUV" || char.isDigit() -> 0.75
+        else -> 1.0
+    }
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -737,11 +768,11 @@ class Letter(char: Char) {
         for (pin in pins) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.7, by.y)
             // a leg swings out further than in, or an M would trip over its own middle
-            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.7, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 85 else 100) * ease * size / sqrt(1 + (by.length() / 0.7).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }

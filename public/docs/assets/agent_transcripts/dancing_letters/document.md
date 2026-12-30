@@ -17,7 +17,7 @@ From `code`
 Six joints of a dancer, and the letter they are pinned to, at seven moments of a dance.
 
 ```edn [field-box id="dancing_pins" role="properties"]
-{"id" "dancing_pins" "index" 0 "name" "joints and pins" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "joints and pins" "_tombstone" false "frame" #afield/rect [60.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_pins_code_.kt" "lines" 181 "characters" 7459 "sha256" "0a2589a8b2b261f538c77586899614e02faf3d604816511651f96648b68f7665"}]}
+{"id" "dancing_pins" "index" 0 "name" "joints and pins" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "joints and pins" "_tombstone" false "frame" #afield/rect [60.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_pins_code_.kt" "lines" 187 "characters" 7708 "sha256" "4446c1024d7dc1168c8859bcaed7989129e73e23adda35b6af5a319e54a38129"}]}
 ```
 
 ```kotlin [field-property box="dancing_pins" name="code" path="dancing_pins_code_.kt"]
@@ -111,7 +111,13 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
-    val ease = if (char in crowded) 0.6 else 1.0
+    // How much of the dance it takes. Small letters, crowded ones and ones with long loose ends fold over themselves if
+    // they take it all.
+    val ease = when {
+        char in crowded || char.isLowerCase() -> 0.6
+        char in "BCGKQSUV" || char.isDigit() -> 0.75
+        else -> 1.0
+    }
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -136,11 +142,11 @@ class Letter(char: Char) {
         for (pin in pins) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.7, by.y)
             // a leg swings out further than in, or an M would trip over its own middle
-            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.7, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 85 else 100) * ease * size / sqrt(1 + (by.length() / 0.7).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -215,7 +221,7 @@ From `code`
 A font in which every letter you type is one pose further into a dance.
 
 ```edn [field-box id="dancing_font" role="properties"]
-{"id" "dancing_font" "index" 1 "name" "a font that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a font that dances" "_tombstone" false "frame" #afield/rect [1260.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_font_code_.kt" "lines" 199 "characters" 8627 "sha256" "888c8824bffb73adf13e87d8aa26d78847784450bd1e0f3c9f4d4d33af487a45"}]}
+{"id" "dancing_font" "index" 1 "name" "a font that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a font that dances" "_tombstone" false "frame" #afield/rect [1260.0 1060.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_font_code_.kt" "lines" 205 "characters" 8876 "sha256" "72e657609267340d219bfcab55d4736e64ed034b53c10a1622ca4ba09aec93a8"}]}
 ```
 
 ```kotlin [field-property box="dancing_font" name="code" path="dancing_font_code_.kt"]
@@ -309,7 +315,13 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
-    val ease = if (char in crowded) 0.6 else 1.0
+    // How much of the dance it takes. Small letters, crowded ones and ones with long loose ends fold over themselves if
+    // they take it all.
+    val ease = when {
+        char in crowded || char.isLowerCase() -> 0.6
+        char in "BCGKQSUV" || char.isDigit() -> 0.75
+        else -> 1.0
+    }
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -334,11 +346,11 @@ class Letter(char: Char) {
         for (pin in pins) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.7, by.y)
             // a leg swings out further than in, or an M would trip over its own middle
-            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.7, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 85 else 100) * ease * size / sqrt(1 + (by.length() / 0.7).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -499,7 +511,7 @@ From `code`
 A word whose letters are cut out of card and pinned to dancers.
 
 ```edn [field-box id="dancing_word" role="properties"]
-{"id" "dancing_word" "index" 3 "name" "a word that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a word that dances" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_word_code_.kt" "lines" 243 "characters" 9416 "sha256" "5ba6ebce9f470b49694f5a82f11f7b32ea5ca1fe08e8db86ab5f201e4ac72cc2"}]}
+{"id" "dancing_word" "index" 3 "name" "a word that dances" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a word that dances" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dancing_word_code_.kt" "lines" 249 "characters" 9665 "sha256" "8b03228de29c0e79daafe78f471895c4a0b92aa61a01494e01b490a8c4420118"}]}
 ```
 
 ```kotlin [field-property box="dancing_word" name="code" path="dancing_word_code_.kt"]
@@ -593,7 +605,13 @@ class Letter(char: Char) {
     var moves = dances[0]
     var delay = 0.0
     var x = 0.0 // where it stands
-    val ease = if (char in crowded) 0.6 else 1.0
+    // How much of the dance it takes. Small letters, crowded ones and ones with long loose ends fold over themselves if
+    // they take it all.
+    val ease = when {
+        char in crowded || char.isLowerCase() -> 0.6
+        char in "BCGKQSUV" || char.isDigit() -> 0.75
+        else -> 1.0
+    }
     var fine = 0.1 // how closely the outline follows, in hundredths of its height
 
     // where the dancer has a pin's joint
@@ -618,11 +636,11 @@ class Letter(char: Char) {
         for (pin in pins) {
             var by = moved(pin, seconds) - pin.rest
             // hands go up and down more than sideways, or the two arms of an H would meet
-            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.35, by.y)
+            if ("Hand" in pin.joints[0]) by = vec(by.x * 0.7, by.y)
             // a leg swings out further than in, or an M would trip over its own middle
-            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.35, by.y)
+            if (pin.joints[0] in feet && pin.joints.size == 1 && by.x * pin.home.x < 0) by = vec(by.x * 0.7, by.y)
             // a long reach is cut short, so that the letter can still be read
-            val reach = (if ("Hand" in pin.joints[0]) 60 else 85) * ease * size / sqrt(1 + (by.length() / 0.35).pow(2))
+            val reach = (if ("Hand" in pin.joints[0]) 85 else 100) * ease * size / sqrt(1 + (by.length() / 0.7).pow(2))
             pin.at = pin.home + by * reach + pin.tug
         }
         val to = pins.map { mesh.pin(it.home, it.at, radius = 5) }.reduce { a, b -> a + b }
@@ -637,7 +655,7 @@ val wall = hexColor("#f7ead0")
 val ground = hexColor("#ecd3a4")
 val shade = vec(0.35, 0.2, 0.1, 0.28)
 val pitch = 92.0
-val stage = Rect(-62.0, -138.0, 6 * pitch + 50, 180.0)
+val stage = Rect(-62.0, -150.0, 6 * pitch + 50, 192.0)
 
 fun FLine.inked(ink: Vec4) = apply {
     filled = true
