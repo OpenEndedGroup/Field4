@@ -318,6 +318,7 @@ import afield.lang.python.PythonSettingsRequest
 import afield.app.server.refreshFileProxyBoxes
 import afield.app.server.refuseUnlessSameSiteDocsClient
 import afield.app.server.installFieldAudioProxyRoutes
+import afield.app.server.installByteViewerRoutes
 import afield.app.server.installSignalViewerRoutes
 import afield.app.server.installDocsAnnotationRoutes
 import afield.app.server.installTerminalRoutes
@@ -4564,6 +4565,7 @@ class Server {
 
                         installFieldAudioProxyRoutes()
                         installSignalViewerRoutes()
+                        installByteViewerRoutes()
                         installDocsAnnotationRoutes()
                         installDocumentGuideRoutes()
                         installTextFrameAssetRoutes()

@@ -22,6 +22,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * Paint into the memory of a running program, and look at that memory unscaled.
@@ -607,20 +608,67 @@ fun bufferCanvas(
     return BufferCanvas(width, height, channels, offset, rowStride, { buffer.get(it) }, { i, v -> buffer.put(i, v) }, wrapX, wrapY)
 }
 
-/** How the bytes of a [ByteBuffer] are read as numbers by [bufferCanvas]. */
-enum class BufferElement(val bytes: Int) {
-    /** Unsigned byte, read as `0..255`. */
-    U8(1),
-    /** Signed 32-bit integer, read as itself. */
-    I32(4),
+/**
+ * How bytes are read as numbers, by [bufferCanvas] and by the number looks of [ByteLook].
+ *
+ * @property bytes how many bytes one number takes
+ * @property signed whether it can be below zero
+ */
+enum class BufferElement(val bytes: Int, val signed: Boolean) {
+    /** Unsigned byte, `0..255`. */
+    U8(1, false),
+    /** Signed byte, `-128..127`. */
+    I8(1, true),
+    /** Unsigned 16-bit integer, `0..65535`. */
+    U16(2, false),
+    /** Signed 16-bit integer: most sound files. */
+    I16(2, true),
+    /** Unsigned 32-bit integer. */
+    U32(4, false),
+    /** Signed 32-bit integer. */
+    I32(4, true),
+    /** 16-bit float: textures and packed vertices. */
+    F16(2, true),
     /** 32-bit float. */
-    F32(4),
+    F32(4, true),
+    /** 64-bit float. */
+    F64(8, true);
+
+    /** The number whose first byte is at [at], in [from]'s own byte order. */
+    fun read(from: ByteBuffer, at: Int): Double = when (this) {
+        U8 -> (from.get(at).toInt() and 0xff).toDouble()
+        I8 -> from.get(at).toDouble()
+        U16 -> (from.getShort(at).toInt() and 0xffff).toDouble()
+        I16 -> from.getShort(at).toDouble()
+        U32 -> (from.getInt(at).toLong() and 0xffffffffL).toDouble()
+        I32 -> from.getInt(at).toDouble()
+        F16 -> java.lang.Float.float16ToFloat(from.getShort(at)).toDouble()
+        F32 -> from.getFloat(at).toDouble()
+        F64 -> from.getDouble(at)
+    }
+
+    /** Write [value] with its first byte at [at], in [to]'s byte order. Integers are rounded and clamped to their range. */
+    fun write(to: ByteBuffer, at: Int, value: Double) {
+        when (this) {
+            U8 -> to.put(at, value.coerceIn(0.0, 255.0).roundToInt().toByte())
+            I8 -> to.put(at, value.coerceIn(-128.0, 127.0).roundToInt().toByte())
+            U16 -> to.putShort(at, value.coerceIn(0.0, 65535.0).roundToInt().toShort())
+            I16 -> to.putShort(at, value.coerceIn(-32768.0, 32767.0).roundToInt().toShort())
+            U32 -> to.putInt(at, value.coerceIn(0.0, 4294967295.0).roundToLong().toInt())
+            I32 -> to.putInt(at, value.roundToInt())
+            F16 -> to.putShort(at, java.lang.Float.floatToFloat16(value.toFloat()))
+            F32 -> to.putFloat(at, value.toFloat())
+            F64 -> to.putDouble(at, value)
+        }
+    }
 }
 
 /**
  * A [BufferCanvas] over raw bytes, interpreted as [type] in [order]. [offset] and [rowStride]
  * count *elements of [type]*, not bytes. A `U8` buffer reads as `0..255`, so pick
  * `ValueMap.Linear(0.0, 255.0)` to see it; writes are rounded and clamped to the type.
+ * Values pass through the canvas as 32-bit floats, so integers above 2^24 and `F64` lose their
+ * last digits.
  */
 fun bufferCanvas(
     bytes: ByteBuffer, width: Int, type: BufferElement, channels: Int = 1, offset: Int = 0,
@@ -628,21 +676,21 @@ fun bufferCanvas(
     order: ByteOrder = ByteOrder.nativeOrder(), wrapX: Boolean = false, wrapY: Boolean = false,
 ): BufferCanvas {
     val b = bytes.duplicate().order(order)
-    val read: (Int) -> Float
-    val write: (Int, Float) -> Unit
-    when (type) {
-        BufferElement.U8 -> {
-            read = { (b.get(it).toInt() and 0xff).toFloat() }
-            write = { i, v -> b.put(i, v.roundToInt().coerceIn(0, 255).toByte()) }
-        }
-        BufferElement.I32 -> {
-            read = { b.getInt(it * 4).toFloat() }
-            write = { i, v -> b.putInt(i * 4, v.roundToInt()) }
-        }
-        BufferElement.F32 -> {
-            read = { b.getFloat(it * 4) }
-            write = { i, v -> b.putFloat(i * 4, v) }
-        }
-    }
-    return BufferCanvas(width, height, channels, offset, rowStride, read, write, wrapX, wrapY)
+    val size = type.bytes
+    return BufferCanvas(
+        width, height, channels, offset, rowStride,
+        { type.read(b, it * size).toFloat() }, { i, v -> type.write(b, i * size, v.toDouble()) }, wrapX, wrapY,
+    )
+}
+
+/**
+ * A [BufferCanvas] over the bytes of a file, or any other `ByteArray`, leaving out the first [skip]
+ * bytes: `bufferCanvas(bmp, width = 320, channels = 3, skip = 54)`. Painting on it changes [bytes].
+ */
+fun bufferCanvas(
+    bytes: ByteArray, width: Int, type: BufferElement = BufferElement.U8, channels: Int = 1, skip: Int = 0,
+    order: ByteOrder = ByteOrder.LITTLE_ENDIAN, wrapX: Boolean = false, wrapY: Boolean = false,
+): BufferCanvas {
+    require(skip in 0..bytes.size) { "skip is 0 to ${bytes.size}, got $skip" }
+    return bufferCanvas(ByteBuffer.wrap(bytes, skip, bytes.size - skip).slice(), width, type, channels, order = order, wrapX = wrapX, wrapY = wrapY)
 }
