@@ -1,5 +1,7 @@
 package afield.lang.remotejs
 
+import afield.document.graph.Box
+import afield.document.graph.openKey
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
@@ -66,12 +68,12 @@ class KotlinJsSourceMap(json: String, private val userSourceSuffix: String, priv
         private val byBox = ConcurrentHashMap<String, KotlinJsSourceMap>()
 
         /** Remember the map of the module a box last sent, for output that arrives later. */
-        fun remember(boxId: String, map: KotlinJsSourceMap?) {
-            if (map == null) byBox.remove(boxId) else byBox[boxId] = map
+        fun remember(box: Box, map: KotlinJsSourceMap?) {
+            if (map == null) byBox.remove(box.openKey) else byBox[box.openKey] = map
         }
 
-        /** The map of the module box `boxId` last compiled, or null when it has none to map through. */
-        fun forBox(boxId: String): KotlinJsSourceMap? = byBox[boxId]
+        /** The map of the module [box] last compiled, or null when it has none to map through. */
+        fun forBox(box: Box): KotlinJsSourceMap? = byBox[box.openKey]
 
         private const val B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 

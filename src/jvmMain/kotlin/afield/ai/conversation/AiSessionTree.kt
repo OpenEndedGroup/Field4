@@ -18,16 +18,13 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
-import java.util.Base64
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A box's AI4 conversation recorded as a tree of turns beside its markdown transcript, so a turn can be rewound to or edited and re-sent without losing the abandoned branch.
  *
  * [AiSessionTree] reads and writes the `ai4_session` JSONL sidecar and reconciles it with
- * `ai4_chat_history`, which remains what the panel shows. [AiImageBlobs] moves inline images out to
- * `<document>/ai4_blobs/` as content-addressed references, and [FieldBuildInfo] identifies the Field
+ * `ai4_chat_history`, which remains what the panel shows. [FieldBuildInfo] identifies the Field
  * build a turn's checkpoint records.
  */
 
@@ -62,8 +59,9 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Unknown keys and unknown line types are kept as they are, and a line that does not parse is skipped,
  * so a newer or a damaged file never loses the rest. Images in node markdown are stored as
- * `ai4img:<sha>.<ext>` references to `<document>/ai4_blobs/` ([AiImageBlobs]); the `.md` keeps them inline,
- * so nothing that reads the markdown changes.
+ * `ai4img:<sha>.<ext>` references to `<document>/ai4_blobs/` ([AiImageBlobs]), here and in the file. The
+ * `ai4_chat_history` property holds them inline, so nothing that reads the property changes; the `.md` file
+ * it is saved in holds references, as this one does.
  *
  * ## State that follows a branch
  *
@@ -243,7 +241,7 @@ object AiSessionTree {
         val turn = node("turn", head, AiImageBlobs.extract(delta, box), buildMap {
             put("kind", JsonPrimitive(meta.kind))
             put("property", JsonPrimitive(meta.property))
-            put("user", JsonPrimitive(userText(delta)))
+            put("user", JsonPrimitive(AiImageBlobs.extract(userText(delta), box)))
             put("checkpoint", JsonPrimitive(checkpointId))
             meta.model?.let { m ->
                 put("model", buildJsonObject {
@@ -526,45 +524,6 @@ object AiSessionTree {
 
     fun createdBoxesOf(node: JsonObject): List<String> =
         ((node["op"] as? JsonObject)?.get("createdBoxes") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
-}
-
-/**
- * Images in session-tree markdown, stored once per document rather than once per line and per backup.
- *
- * `data:image/...;base64,...` becomes `ai4img:<sha16>.<ext>`; the bytes go to `<document>/ai4_blobs/` for a
- * document that writes to disk, and to memory otherwise. Resolving puts the data URL back. The reason is
- * the one `saving.kt` records for chat history: base64 images in a sidecar and every backup of it once
- * reached 127 MB.
- */
-object AiImageBlobs {
-    private val memory = ConcurrentHashMap<String, String>()
-    private val DATA_URL = Regex("data:image/([a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)")
-    private val REF = Regex("ai4img:([0-9a-f]{16})\\.([a-z0-9.+-]+)")
-
-    private fun dir(box: Box): File? =
-        runCatching { box.inside.takeIf { it.writesToDisk }?.filename?.let { File(it, "ai4_blobs") } }.getOrNull()
-
-    fun extract(markdown: String, box: Box): String = DATA_URL.replace(markdown) { m ->
-        val (type, data) = m.destructured
-        val sha = sha256(data).take(16)
-        val url = m.value
-        memory.putIfAbsent(sha, url)
-        dir(box)?.let { d ->
-            runCatching {
-                val file = File(d, "$sha.$type")
-                if (!file.exists()) { d.mkdirs(); file.writeBytes(Base64.getDecoder().decode(data)) }
-            }
-        }
-        "ai4img:$sha.$type"
-    }
-
-    fun inline(markdown: String, box: Box): String = REF.replace(markdown) { m ->
-        val (sha, type) = m.destructured
-        memory[sha] ?: dir(box)?.let { d ->
-            runCatching { "data:image/$type;base64," + Base64.getEncoder().encodeToString(File(d, "$sha.$type").readBytes()) }.getOrNull()
-                ?.also { memory[sha] = it }
-        } ?: "data:image/$type;base64,"
-    }
 }
 
 /**

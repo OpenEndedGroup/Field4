@@ -1,6 +1,7 @@
 package afield.lang.fieldml
 
 import afield.document.graph.Box
+import afield.document.graph.sendToDocument
 import afield.runtime.execution.BoxExecution
 import afield.document.graph.CachedLaunchReturn
 import afield.app.protocol.CompletionRequest
@@ -134,7 +135,7 @@ class FieldMLExecution(private val owner: Box) : BoxExecution {
                 val generation = inside.runGeneration.getOrPut(strand) { -1 } + 1
                 inside.runGeneration[strand] = generation
                 inside.currentRunningStates[strand] = RunningState(generation, FIELDML_PENDING_LAUNCH_MODE)
-                send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand, FIELDML_PENDING_LAUNCH_MODE)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand, FIELDML_PENDING_LAUNCH_MODE)))
 
                 val core = compileResult.core!!
                 try {
@@ -162,7 +163,7 @@ class FieldMLExecution(private val owner: Box) : BoxExecution {
                     if (inside.currentRunningStates[strand]?.watermark == generation) {
                         inside.currentRunningStates.remove(strand)
                     }
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, FIELDML_PENDING_LAUNCH_MODE)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, FIELDML_PENDING_LAUNCH_MODE)))
 
                     val hostValue = fieldMLValueToHost(value)
                     if (hostValue == null) {
@@ -183,7 +184,7 @@ class FieldMLExecution(private val owner: Box) : BoxExecution {
                         } else if (inside.currentRunningStates[notifiedStrand]?.watermark == watermark) {
                             inside.currentRunningStates.remove(notifiedStrand)
                         }
-                        send(Message("is-running").payload(IsRunning(execute.uid, isRunning, watermark, notifiedStrand, FIELDML_ACTIVE_LAUNCH_MODE)))
+                        sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, isRunning, watermark, notifiedStrand, FIELDML_ACTIVE_LAUNCH_MODE)))
                     }
                     if (!consumed) {
                         inside.cachedLaunchReturns.remove(strand)
@@ -195,13 +196,13 @@ class FieldMLExecution(private val owner: Box) : BoxExecution {
                     if (inside.currentRunningStates[strand]?.watermark == generation) {
                         inside.currentRunningStates.remove(strand)
                     }
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, FIELDML_PENDING_LAUNCH_MODE)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, FIELDML_PENDING_LAUNCH_MODE)))
                     trace.finish(false, "launch cancelled")
                 } catch (t: Throwable) {
                     if (inside.currentRunningStates[strand]?.watermark == generation) {
                         inside.currentRunningStates.remove(strand)
                     }
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, FIELDML_PENDING_LAUNCH_MODE)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, FIELDML_PENDING_LAUNCH_MODE)))
                     inside.output.displayError(fieldMLErrorMessage(t), execute.property, execute.line)
                     trace.finish(false)
                 }
@@ -240,7 +241,7 @@ class FieldMLExecution(private val owner: Box) : BoxExecution {
         inMain {
             val watermark = ++inside.fragmentGeneration
             configureOutputProxies(inside, trace.reply, originSession)
-            send(Message("is-running").payload(IsRunning(execute.uid, true, watermark, "__fragment__")))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, watermark, "__fragment__")))
             var ok = false
             try {
                 val result = FieldMLCompiler.compile(execute.code)
@@ -280,7 +281,7 @@ class FieldMLExecution(private val owner: Box) : BoxExecution {
                 inside.output.displayError(t.message ?: t.javaClass.simpleName, execute.property, execute.line)
             } finally {
                 trace.finish(ok)
-                send(Message("is-running").payload(IsRunning(execute.uid, false, watermark, "__fragment__")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, watermark, "__fragment__")))
             }
         }
     }

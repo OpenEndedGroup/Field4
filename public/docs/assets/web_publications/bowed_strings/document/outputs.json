@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-30T22:09:50.335Z",
+  "documentName": "bowed_strings",
+  "outputs": [
+    {
+      "uid": "bow_contact",
+      "channel": "velocity",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 612,
+      "height": 348,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "bow_harmonics",
+      "channel": "spectrum",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 612,
+      "height": 328,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "bow_harmonics",
+      "channel": "sound",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "bow_sympathy",
+      "channel": "energy",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 532,
+      "height": 328,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "bow_sympathy",
+      "channel": "sound",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "bow_rosin",
+      "channel": "friction",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 572,
+      "height": 368,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "bow_body",
+      "channel": "body",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "bow_body",
+      "channel": "sound",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "bow_phrase",
+      "channel": "phrase",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "bow_wedge",
+      "channel": "wedge",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 712,
+      "height": 448,
+      "path": "outputs/9.html"
+    }
+  ]
+}

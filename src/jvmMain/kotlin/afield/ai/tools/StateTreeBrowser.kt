@@ -117,7 +117,7 @@ object StateTreeBrowser {
     }, { id, name -> AiSessionTree.fork(box, id, name) })
 
     private fun hasBranchState(box: Box): Boolean =
-        AgentExtensionRegistry.hooksFor(documentKeyFor(box)).any { it is AgentExtensionRegistry.BranchStateHook } ||
+        AgentExtensionRegistry.hooksFor(box.documentKey).any { it is AgentExtensionRegistry.BranchStateHook } ||
             AiSessionTree.load(box).nodes().values.any { node ->
                 (node["branch"] as? JsonObject)?.values?.any { (it as? JsonObject)?.isNotEmpty() == true } == true
             }
@@ -125,7 +125,7 @@ object StateTreeBrowser {
     internal fun bindings(boxes: Collection<Box>): Map<String, StateTreeBinding> = boxes.distinct().flatMap { box ->
         val providers = box.properties.values.filterIsInstance<StateTreeBinding>().filter { it.owner === box }
         if ((box.getPropertyRaw(AiSessionTree.PROPERTY) as? String).isNullOrBlank() &&
-            AgentExtensionRegistry.hooksFor(documentKeyFor(box)).none { it is AgentExtensionRegistry.BranchStateHook && it.box === box }) providers
+            AgentExtensionRegistry.hooksFor(box.documentKey).none { it is AgentExtensionRegistry.BranchStateHook && it.box === box }) providers
         else listOf(conversation(box)) + providers
     }.associateBy { "${it.owner.id}/${it.name}" }
 

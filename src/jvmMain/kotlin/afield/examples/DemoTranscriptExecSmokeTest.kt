@@ -207,6 +207,9 @@ object DemoTranscriptExecSmokeTest {
         // Five CPU boxes: the coopiano port rendered offline (A4, string shape, a pattern, pedal takes,
         // audio-rate stiffness) into audio players. The sixth, `live`, is created but not executed.
         "physical_piano",
+        // Seven CPU boxes: bowed strings rendered offline into audio players and plots. The other two,
+        // `hold the bow` and `draw a stroke`, play on the audio engine and are created but not executed.
+        "bowed_strings",
         // Implicit cloth: VBD and Newton-CG on one backward-Euler step, charts and FLines only.
         "implicit_cloth_solvers",
         // PatMuse: pitched rolls of weighted, locked and improvised hands, and one offline piano render;
@@ -367,8 +370,11 @@ object DemoTranscriptExecSmokeTest {
         "imaging_cv_examples",
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
+        "explainer_dasher", // Ten CPU boxes, four of them a launched `loop { }`: arithmetic coding, a letter model and Dasher panels. The sound is off until asked for; the deck and the box that asks Ollama are not launched.
+        "files_as_pictures", // Nine CPU boxes: files as pictures, records read out of them, and glitches in four formats and a sound.
         "explainer_gif", // Nine CPU boxes: GIF encoding, its dictionary, its bits per pixel, and a price slider.
         "explainer_machines", // Fourteen CPU boxes, thirteen of them a launched `loop { }`: linkages, legs, a machine search and machines built from plates. The deck is not launched.
+        "explainer_mars", // A shared declaration box and eleven CPU figures, ten of them a launched `loop { }`: planets, wheels and ellipses. The deck is not launched.
         "explainer_moire", // Ten CPU boxes, each a launched `loop { }`: stripes, rings, lenses, strips and dots. The deck is not launched.
         "explainer_transformer", // Two shared declaration boxes, seven launched `loop { }` figures and a box of checks; CPU only. The deck is not launched.
         "jxl_art", // Three CPU boxes decoding JPEG XL art trees to Img (gallery, sliders, mutations).
@@ -509,6 +515,10 @@ object DemoTranscriptExecSmokeTest {
         "braitenberg_where_next",
         // Two pure-CPU section 10 boxes (equal-budget search comparison), about 11-13 s each.
         "braitenberg_brain_search",
+        // Six pure-CPU vehicle-dynamics boxes: five charts and lines executed (the slip trace steps
+        // 12 000 car steps, well under a second), and the drive box's `loop { }` launched for 90
+        // frames and stopped. Charts and lines are SVG -> display, so no Window and no Renderer.
+        "vehicle_dynamics",
         // Three pure-CPU weight-cube boxes (braitenberg_vehicles.md section 4), the rewards box ~15 s.
         "braitenberg_weight_cube",
         // Three pure-CPU alife_examples.md "Does search beat random?" boxes (compareSearch), under 20 s each.
@@ -689,6 +699,8 @@ object DemoTranscriptExecSmokeTest {
         // parameter sweeps in spatial_geometry_examples.
         "typography_worked_example",
         "fonts_that_compute",
+        "marbled_alphabet",
+        "dancing_letters",
         // The companion to animation_time_model.md: four pure-CPU boxes that start, stop, re-run and
         // clean up a frame loop through lines() and markdown(). The three it launches end in
         // `animate { }`, which registers an animation rather than blocking; box 4 is left for the
@@ -992,6 +1004,8 @@ object DemoTranscriptExecSmokeTest {
         "aperture_playground",
         "implicit_trails",
         "implicit_painting",
+        // Its own native Window + Renderer, and the native paint library; captured by watercolor.md. four.pigments.gpu covers the include.
+        "pigment_shaders",
         // Persistent optional Kratos worker; exercised separately by the live playground check.
         "kratos_thermal_playground",
         "kratos_flow_playground",
@@ -1129,6 +1143,9 @@ object DemoTranscriptExecSmokeTest {
         // A density transport in a fragment shader on its own native Window + Renderer, with committed photos; captured by
         // imaging_examples.md. DensityTransportTest, ShaderMapTest and four.plane-map.smoke cover the maps.
         "lines_into_pictures",
+        // A sheet held by pins, solved in each frame and drawn by a fragment shader on its own native Window + Renderer; captured by
+        // imaging_examples.md. MeshMapTest, ShaderMapTest and four.plane-map.smoke cover the solve, the records and the shader.
+        "pins_in_a_picture",
         // Two ClosureScenes drawn by one shader in their own native Window + Renderer; captured by
         // closures_on_the_gpu.md. ClosureRecordTest covers the records and the generated GLSL without a GPU.
         "closures_still_life",
@@ -1222,6 +1239,10 @@ object DemoTranscriptExecSmokeTest {
         // skipped. PostScriptInterpreterTest runs the programs; every box was run through the backdoor
         // on 2026-11-16.
         "postscript_demo",
+        // Logo: the two roots and the two Kotlin boxes are compiled; the nine Logo boxes are a guest
+        // language and skipped. LogoInterpreterTest runs the programs; every box was run through the
+        // backdoor on 2026-12-29.
+        "logo_demo",
         "four_summary_pyramid",
         "four_morton_quadtree",
         // Opens its own Window + Renderer and then renders a still and a clip per blend for a dozen
@@ -1255,6 +1276,8 @@ object DemoTranscriptExecSmokeTest {
         "engraved_terrain_3d",
         // Corsica as a textured relief block on the Vulkan renderer; needs a Window and a GPU.
         "shaded_relief_3d",
+        // Shaded relief against the GPU path tracer's visibility probe; needs a Window and a GPU.
+        "relief_light_crosscheck",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",

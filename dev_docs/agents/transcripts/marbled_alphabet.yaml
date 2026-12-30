@@ -1,0 +1,664 @@
+name: marbled_alphabet
+description: >
+  Letters go into a marbling bath, are combed with the ink, and come out as a font to type with. The comb repeats
+  along the sheet, so each letter has one drawing for every piece of paper it can land on, and the font's rules take
+  them in turn. A line of typing is then one unbroken sheet.
+    1. marbled_first   the smallest version: stripes, one comb, three drawings of each letter.
+    2. marbled_apart   six of those drawings, pulled apart.
+    3. marbled_night   spots of ink, a comb there and back, the letters, a fine comb and a sway. Saves night-marble.ttf.
+    4. marbled_papers  four more papers from the same function, each with a field to type in.
+    5. marbled_words   the ink changes at every space.
+    6. marbled_dip     text set in the font goes back into a bath for swirls, drops and a tine.
+    7. marbled_relief  the combed letters as a solid.
+  Change an ink, a spacing or the text and run the box again.
+docs:
+  - page: chain_marbled_alphabet.md
+    why: "Explains how the letters and the paper are made to join."
+operations:
+  - create:
+      box: marbled_first
+      name: 1 — a first sheet
+      frame: { x: 60.0, y: 60.0, w: 300.0, h: 90.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+
+          val cell = 600.0 // the width of every letter, in thousandths of the type size
+          val cells = 3 // the paper repeats after this many letters
+          val comb = Comb(vec(0, 100), spacing = cells * cell / 13)
+
+          // stripes of ink on cream paper, and one comb drawn down through them
+          val inks = [hexColor("#d9826b"), hexColor("#e9b63a"), hexColor("#7fb5b0")]
+          val bath = marbling(cells * cell, 1200, paper = hexColor("#f6efdf")) {
+              for (n in -3..14) ink(fline { rect(-cell, n * 100, (cells + 2) * cell, 45) }, inks[(n + 3) % 3])
+              add(comb)
+          }
+          // the sheet cut into cells, each moved so that its letter stands at 0, 0
+          val paper =
+              List(cells) { k ->
+                  bath.tile(Rect(k * cell, 0.0, cell, 1200.0), lap = 60.0).map { it - vec(k * cell, 800) }
+              }
+
+          // a letter as the comb leaves it in cell k
+          val face = typeface("Monospaced", 1000, bold = true)
+          fun letter(key: Char, k: Int): FLine {
+              val at = vec(k * cell, 800)
+              return comb(face.glyph(key).outline + at).copy {
+                  color = hexColor("#14233f")
+                  filled = true
+                  stroked = false
+              } - at
+          }
+
+          val keys = ' '..'~'
+          val marbled = makeFont("Marbled", colour = true) {
+              ascent = 800
+              descent = 400
+              val typed =
+                  keys.map { glyph(it, paper[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
+              val second =
+                  keys.map { glyph("$it 2", paper[1] + letter(it, 1), cell, plain = letter(it, 1)) }.reduce { a, b -> a or b }
+              val third =
+                  keys.map { glyph("$it 3", paper[2] + letter(it, 2), cell, plain = letter(it, 2)) }.reduce { a, b -> a or b }
+
+              step("take turns") {
+                  typed becomes second after typed
+                  typed becomes third after second
+              }
+          }
+          showFigure(
+              typeTester(marbled to "Type here and\nthe sheet grows", size = 80, lineHeight = 1.2),
+              channel = "type here",
+              width = 1000,
+              height = 270,
+          )
+          println(marbled)
+  - create:
+      box: marbled_apart
+      name: 2 — six letters pulled apart
+      frame: { x: 1560.0, y: 60.0, w: 300.0, h: 90.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+
+          val cell = 600.0 // the width of every letter, in thousandths of the type size
+          val cells = 3 // the paper repeats after this many letters
+          val comb = Comb(vec(0, 100), spacing = cells * cell / 13)
+
+          // stripes of ink on cream paper, and one comb drawn down through them
+          val inks = [hexColor("#d9826b"), hexColor("#e9b63a"), hexColor("#7fb5b0")]
+          val bath = marbling(cells * cell, 1200, paper = hexColor("#f6efdf")) {
+              for (n in -3..14) ink(fline { rect(-cell, n * 100, (cells + 2) * cell, 45) }, inks[(n + 3) % 3])
+              add(comb)
+          }
+          // the sheet cut into cells, each moved so that its letter stands at 0, 0
+          val paper =
+              List(cells) { k ->
+                  bath.tile(Rect(k * cell, 0.0, cell, 1200.0), lap = 60.0).map { it - vec(k * cell, 800) }
+              }
+
+          // a letter as the comb leaves it in cell k
+          val face = typeface("Monospaced", 1000, bold = true)
+          fun letter(key: Char, k: Int): FLine {
+              val at = vec(k * cell, 800)
+              return comb(face.glyph(key).outline + at).copy {
+                  color = hexColor("#14233f")
+                  filled = true
+                  stroked = false
+              } - at
+          }
+
+          // six letters with their cells of paper, pulled apart
+          showPlane(
+              "marble"
+                  .flatMapIndexed { n, key -> (paper[n % cells] + letter(key, n % cells)).map { it + vec(n * (cell + 110), 0) } },
+              width = 1000,
+              height = 330,
+          )
+  - create:
+      box: marbled_night
+      name: 3 — a night sheet
+      frame: { x: 60.0, y: 960.0, w: 300.0, h: 90.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+          import kotlin.random.Random
+
+          val cell = 600.0 // the width of every letter
+          val cells = 5 // the paper repeats after this many letters
+          val wide = cells * cell
+          val tall = 1200.0 // and after one line of type
+
+          /** Round spots of ink. What crosses one edge of the sheet comes in again at the opposite one. */
+          fun spots(count: Int, radius: Double, seed: Int) = fline {
+              val random = Random(seed)
+              repeat(count) {
+                  val x = random.nextDouble() * wide
+                  val y = random.nextDouble() * tall
+                  val r = radius * (0.6 + 0.8 * random.nextDouble())
+                  for (dx in [-wide, 0.0, wide]) for (dy in [-tall, 0.0, tall]) circle(x + dx, y + dy, r)
+              }
+          }
+
+          /** A font on marbled paper: [before] is done to the inks alone, [after] to the inks and the letters. */
+          fun marbledFont(
+              name: String,
+              paper: String,
+              inks: List<Pair<FLine, String>>,
+              before: List<MarblingMap>,
+              after: List<MarblingMap>,
+              letters: String,
+              keys: Iterable<Char> = ' '..'~',
+          ): MadeFont {
+              val bath = marbling(wide, tall, hexColor(paper)) {
+                  for ((shape, ink) in inks) ink(shape, hexColor(ink))
+                  steps += before + after
+              }
+              val face = typeface("Monospaced", 1000, bold = true)
+
+              return makeFont(name, colour = true, tolerance = 1.0) {
+                  ascent = 800
+                  descent = tall - 800
+
+                  // one cell of the sheet, moved so that its left edge is at x
+                  fun paper(k: Int, x: Double) =
+                      bath.tile(Rect(k * cell, 0.0, cell, tall), lap = 60.0, tolerance = 1.0).map { it + vec(x - k * cell, -800) }
+
+                  fun letter(key: Char, k: Int): FLine {
+                      val at = vec(k * cell, 800)
+                      return (face.glyph(key).outline + at).marbled(after, tolerance = 1.0).copy { color = hexColor(letters) } -
+                          at
+                  }
+
+                  // every glyph brings the paper for the letter after it, and the first on a line its own as well
+                  val next = List(cells) { k -> paper((k + 1) % cells, cell) }
+                  val own = paper(0, 0.0)
+                  val typed =
+                      keys.map { glyph(it, own + next[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
+                  val version =
+                      List(cells) { k ->
+                          keys
+                              .map { glyph("$it $k", next[k] + letter(it, k), cell, plain = letter(it, k)) }
+                              .reduce { a, b -> a or b }
+                      }
+                  step("take turns") {
+                      typed becomes version[1] after typed
+                      for (k in 0 until cells) typed becomes version[(k + 1) % cells] after version[k]
+                  }
+              }
+          }
+
+          val night = marbledFont(
+              "Night Marble",
+              paper = "#141a2b",
+              inks = [
+                  spots(16, 190.0, seed = 1) to "#22406b",
+                  spots(18, 150.0, seed = 2) to "#2f7f78",
+                  spots(16, 120.0, seed = 3) to "#141a2b",
+                  spots(16, 80.0, seed = 4) to "#c8402f",
+              ],
+              // a wide comb, there and back again
+              before =
+                  [Comb(vec(420, 0), spacing = tall / 3), Comb(vec(-420, 0), spacing = tall / 3, through = vec(0, tall / 6))],
+              // a fine comb, then the whole bath swayed up and down and from side to side
+              after =
+                  [Comb(vec(0, 90), spacing = wide / 16), Wave(vec(0, 60), length = wide / 2), Wave(vec(60, 0), length = tall)],
+              letters = "#f7e3a8",
+          )
+          showFigure(
+              typeTester(night to "All night the ink\nran on, and never\nmissed a letter.", size = 80, lineHeight = 1.2),
+              channel = "type here",
+              width = 1000,
+              height = 370,
+          )
+          night.save("night-marble.ttf")
+          println(night)
+  - create:
+      box: marbled_papers
+      name: 4 — four other papers
+      frame: { x: 1560.0, y: 960.0, w: 300.0, h: 90.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+          import kotlin.random.Random
+
+          val cell = 600.0 // the width of every letter
+          val cells = 5 // the paper repeats after this many letters
+          val wide = cells * cell
+          val tall = 1200.0 // and after one line of type
+
+          /** Round spots of ink. What crosses one edge of the sheet comes in again at the opposite one. */
+          fun spots(count: Int, radius: Double, seed: Int) = fline {
+              val random = Random(seed)
+              repeat(count) {
+                  val x = random.nextDouble() * wide
+                  val y = random.nextDouble() * tall
+                  val r = radius * (0.6 + 0.8 * random.nextDouble())
+                  for (dx in [-wide, 0.0, wide]) for (dy in [-tall, 0.0, tall]) circle(x + dx, y + dy, r)
+              }
+          }
+
+          /** A font on marbled paper: [before] is done to the inks alone, [after] to the inks and the letters. */
+          fun marbledFont(
+              name: String,
+              paper: String,
+              inks: List<Pair<FLine, String>>,
+              before: List<MarblingMap>,
+              after: List<MarblingMap>,
+              letters: String,
+              keys: Iterable<Char> = ' '..'~',
+          ): MadeFont {
+              val bath = marbling(wide, tall, hexColor(paper)) {
+                  for ((shape, ink) in inks) ink(shape, hexColor(ink))
+                  steps += before + after
+              }
+              val face = typeface("Monospaced", 1000, bold = true)
+
+              return makeFont(name, colour = true, tolerance = 1.0) {
+                  ascent = 800
+                  descent = tall - 800
+
+                  // one cell of the sheet, moved so that its left edge is at x
+                  fun paper(k: Int, x: Double) =
+                      bath.tile(Rect(k * cell, 0.0, cell, tall), lap = 60.0, tolerance = 1.0).map { it + vec(x - k * cell, -800) }
+
+                  fun letter(key: Char, k: Int): FLine {
+                      val at = vec(k * cell, 800)
+                      return (face.glyph(key).outline + at).marbled(after, tolerance = 1.0).copy { color = hexColor(letters) } -
+                          at
+                  }
+
+                  // every glyph brings the paper for the letter after it, and the first on a line its own as well
+                  val next = List(cells) { k -> paper((k + 1) % cells, cell) }
+                  val own = paper(0, 0.0)
+                  val typed =
+                      keys.map { glyph(it, own + next[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
+                  val version =
+                      List(cells) { k ->
+                          keys
+                              .map { glyph("$it $k", next[k] + letter(it, k), cell, plain = letter(it, k)) }
+                              .reduce { a, b -> a or b }
+                      }
+                  step("take turns") {
+                      typed becomes version[1] after typed
+                      for (k in 0 until cells) typed becomes version[(k + 1) % cells] after version[k]
+                  }
+              }
+          }
+
+          /** Level stripes of ink, one [every] so many units down the sheet. */
+          fun stripes(every: Double, thickness: Double, from: Double = 0.0) = fline {
+              for (n in -20..(2 * tall / every).toInt()) rect(-wide, from + n * every, 3 * wide, thickness)
+          }
+          // a wide comb, there and back again
+          val thereAndBack: List<MarblingMap> =
+              [Comb(vec(420, 0), spacing = tall / 3), Comb(vec(-420, 0), spacing = tall / 3, through = vec(0, tall / 6))]
+
+          val lower = ('a'..'z') + ' '
+          val nonpareil = marbledFont(
+              "Nonpareil",
+              paper = "#f6efdf",
+              inks = [
+                  spots(16, 190.0, 1) to "#2f7f78",
+                  spots(16, 170.0, 2) to "#e9b63a",
+                  spots(14, 150.0, 3) to "#f6efdf",
+                  spots(16, 110.0, 4) to "#c8402f",
+              ],
+              before = thereAndBack,
+              after = [Comb(vec(0, 100), spacing = wide / 25)], // twenty-five tines to five letters
+              letters = "#14233f",
+              keys = lower,
+          )
+          val shell = marbledFont(
+              "Shell",
+              paper = "#f3dfc1",
+              inks = [spots(18, 200.0, 5) to "#e8a07c", spots(18, 160.0, 6) to "#f6efdf", spots(20, 100.0, 7) to "#7fb5b0"],
+              before = thereAndBack,
+              after = [Comb(vec(0, 130), spacing = wide / 22), Wave(vec(80, 0), length = tall)],
+              letters = "#3b1530",
+              keys = lower,
+          )
+          val water = marbledFont(
+              "Water",
+              paper = "#eef1ea",
+              inks = [stripes(60.0, 16.0) to "#6f8f9f"],
+              before = [Wave(vec(0, 90), wide / 2), Wave(vec(120, 0), tall), Wave(vec(0, 60), wide / 3, phase = 0.3)],
+              after = [Wave(vec(0, 50), wide / 4), Wave(vec(60, 0), tall / 2)],
+              letters = "#c23b2a",
+              keys = lower,
+          )
+          val taffy = marbledFont(
+              "Taffy",
+              paper = "#f6efdf",
+              inks = [
+                  stripes(200.0, 100.0) to "#e9b63a",
+                  stripes(200.0, 50.0, from = 100.0) to "#d9826b",
+                  stripes(400.0, 50.0) to "#2f7f78",
+              ],
+              before = [Comb(vec(0, 260), spacing = wide / 5)],
+              after = [Comb(vec(0, -120), spacing = wide / 10), Wave(vec(50, 0), tall / 2)],
+              letters = "#14233f",
+              keys = lower,
+          )
+          showFigure(
+              typeTester(
+                  nonpareil to "a comb goes down",
+                  shell to "then the bath sways",
+                  water to "ink lies on still water",
+                  taffy to "pulled down and back up",
+                  size = 70,
+                  lineHeight = 1.2,
+              ),
+              channel = "type here",
+              width = 1040,
+              height = 570,
+          )
+          for (font in [nonpareil, shell, water, taffy]) println(font)
+  - create:
+      box: marbled_words
+      name: 5 — every word in another ink
+      frame: { x: 60.0, y: 1860.0, w: 300.0, h: 90.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+          import kotlin.random.Random
+
+          val cell = 600.0 // the width of every letter
+          val cells = 5 // the paper repeats after this many letters
+          val wide = cells * cell
+          val tall = 1200.0 // and after one line of type
+
+          /** Round spots of ink. What crosses one edge of the sheet comes in again at the opposite one. */
+          fun spots(count: Int, radius: Double, seed: Int) = fline {
+              val random = Random(seed)
+              repeat(count) {
+                  val x = random.nextDouble() * wide
+                  val y = random.nextDouble() * tall
+                  val r = radius * (0.6 + 0.8 * random.nextDouble())
+                  for (dx in [-wide, 0.0, wide]) for (dy in [-tall, 0.0, tall]) circle(x + dx, y + dy, r)
+              }
+          }
+
+          /** A font on marbled paper, with [letters] a list of inks that the words take in turn. */
+          fun marbledFont(
+              name: String,
+              paper: String,
+              inks: List<Pair<FLine, String>>,
+              before: List<MarblingMap>,
+              after: List<MarblingMap>,
+              letters: List<String>,
+              keys: List<Char> = ('a'..'z') + ' ',
+          ): MadeFont {
+              val bath = marbling(wide, tall, hexColor(paper)) {
+                  for ((shape, ink) in inks) ink(shape, hexColor(ink))
+                  steps += before + after
+              }
+              val face = typeface("Monospaced", 1000, bold = true)
+
+              return makeFont(name, colour = true, tolerance = 1.0) {
+                  ascent = 800
+                  descent = tall - 800
+
+                  // one cell of the sheet, moved so that its left edge is at x
+                  fun paper(k: Int, x: Double) =
+                      bath.tile(Rect(k * cell, 0.0, cell, tall), lap = 60.0, tolerance = 1.0).map { it + vec(x - k * cell, -800) }
+
+                  fun letter(key: Char, k: Int, ink: String): FLine {
+                      val at = vec(k * cell, 800)
+                      return (face.glyph(key).outline + at).marbled(after, tolerance = 1.0).copy { color = hexColor(ink) } - at
+                  }
+                  val next = List(cells) { k -> paper((k + 1) % cells, cell) }
+                  val own = paper(0, 0.0)
+                  val typed =
+                      keys
+                          .map { glyph(it, own + next[0] + letter(it, 0, letters[0]), cell, plain = letter(it, 0, letters[0])) }
+                          .reduce { a, b -> a or b }
+                  // a version for every ink and every cell
+                  val version = letters.map { ink ->
+                      List(cells) { k ->
+                          keys
+                              .map { glyph("$it $k $ink", next[k] + letter(it, k, ink), cell, plain = letter(it, k, ink)) }
+                              .reduce { a, b -> a or b }
+                      }
+                  }
+                  val space = typed[keys.indexOf(' ')]
+                  step("take turns, and change ink at a space") {
+                      typed becomes version[0][1] after typed
+                      for (c in letters.indices) for (k in 0 until cells) {
+                          val then = (k + 1) % cells
+                          space becomes version[(c + 1) % letters.size][then][keys.indexOf(' ')] after version[c][k]
+                          typed becomes version[c][then] after version[c][k]
+                      }
+                  }
+              }
+          }
+
+          val words = marbledFont(
+              "Three Inks",
+              paper = "#141a2b",
+              inks = [
+                  spots(16, 190.0, seed = 1) to "#22406b",
+                  spots(18, 150.0, seed = 2) to "#2f7f78",
+                  spots(16, 120.0, seed = 3) to "#141a2b",
+                  spots(16, 80.0, seed = 4) to "#c8402f",
+              ],
+              // a wide comb, there and back again
+              before =
+                  [Comb(vec(420, 0), spacing = tall / 3), Comb(vec(-420, 0), spacing = tall / 3, through = vec(0, tall / 6))],
+              // a fine comb, then the whole bath swayed up and down and from side to side
+              after =
+                  [Comb(vec(0, 90), spacing = wide / 16), Wave(vec(0, 60), length = wide / 2), Wave(vec(60, 0), length = tall)],
+              letters = ["#f7e3a8", "#f0a35c", "#8fd3c7"],
+          )
+          showFigure(
+              typeTester(words to "every word dips\nits pen in the\nnext ink along", size = 80, lineHeight = 1.2),
+              channel = "type here",
+              width = 1000,
+              height = 370,
+          )
+          println(words)
+  - create:
+      box: marbled_dip
+      name: 6 — back in the bath
+      frame: { x: 1560.0, y: 1860.0, w: 300.0, h: 90.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+          import kotlin.random.Random
+
+          val cell = 600.0 // the width of every letter
+          val cells = 5 // the paper repeats after this many letters
+          val wide = cells * cell
+          val tall = 1200.0 // and after one line of type
+
+          /** Round spots of ink. What crosses one edge of the sheet comes in again at the opposite one. */
+          fun spots(count: Int, radius: Double, seed: Int) = fline {
+              val random = Random(seed)
+              repeat(count) {
+                  val x = random.nextDouble() * wide
+                  val y = random.nextDouble() * tall
+                  val r = radius * (0.6 + 0.8 * random.nextDouble())
+                  for (dx in [-wide, 0.0, wide]) for (dy in [-tall, 0.0, tall]) circle(x + dx, y + dy, r)
+              }
+          }
+
+          /** A font on marbled paper: [before] is done to the inks alone, [after] to the inks and the letters. */
+          fun marbledFont(
+              name: String,
+              paper: String,
+              inks: List<Pair<FLine, String>>,
+              before: List<MarblingMap>,
+              after: List<MarblingMap>,
+              letters: String,
+              keys: Iterable<Char> = ' '..'~',
+          ): MadeFont {
+              val bath = marbling(wide, tall, hexColor(paper)) {
+                  for ((shape, ink) in inks) ink(shape, hexColor(ink))
+                  steps += before + after
+              }
+              val face = typeface("Monospaced", 1000, bold = true)
+
+              return makeFont(name, colour = true, tolerance = 1.0) {
+                  ascent = 800
+                  descent = tall - 800
+
+                  // one cell of the sheet, moved so that its left edge is at x
+                  fun paper(k: Int, x: Double) =
+                      bath.tile(Rect(k * cell, 0.0, cell, tall), lap = 60.0, tolerance = 1.0).map { it + vec(x - k * cell, -800) }
+
+                  fun letter(key: Char, k: Int): FLine {
+                      val at = vec(k * cell, 800)
+                      return (face.glyph(key).outline + at).marbled(after, tolerance = 1.0).copy { color = hexColor(letters) } -
+                          at
+                  }
+
+                  // every glyph brings the paper for the letter after it, and the first on a line its own as well
+                  val next = List(cells) { k -> paper((k + 1) % cells, cell) }
+                  val own = paper(0, 0.0)
+                  val typed =
+                      keys.map { glyph(it, own + next[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
+                  val version =
+                      List(cells) { k ->
+                          keys
+                              .map { glyph("$it $k", next[k] + letter(it, k), cell, plain = letter(it, k)) }
+                              .reduce { a, b -> a or b }
+                      }
+                  step("take turns") {
+                      typed becomes version[1] after typed
+                      for (k in 0 until cells) typed becomes version[(k + 1) % cells] after version[k]
+                  }
+              }
+          }
+
+          val night = marbledFont(
+              "Night Marble",
+              paper = "#141a2b",
+              inks = [
+                  spots(16, 190.0, seed = 1) to "#22406b",
+                  spots(18, 150.0, seed = 2) to "#2f7f78",
+                  spots(16, 120.0, seed = 3) to "#141a2b",
+                  spots(16, 80.0, seed = 4) to "#c8402f",
+              ],
+              // a wide comb, there and back again
+              before =
+                  [Comb(vec(420, 0), spacing = tall / 3), Comb(vec(-420, 0), spacing = tall / 3, through = vec(0, tall / 6))],
+              // a fine comb, then the whole bath swayed up and down and from side to side
+              after =
+                  [Comb(vec(0, 90), spacing = wide / 16), Wave(vec(0, 60), length = wide / 2), Wave(vec(60, 0), length = tall)],
+              letters = "#f7e3a8",
+          )
+
+          // type as filled shapes, with blank paper all round it for the strokes to pull in
+          val words = ["", "  the bath", "remembers", "every hand", " put in it", ""]
+          val typed = night.toFLines(words.joinToString("\n") { "  " + it.padEnd(13) }, size = 100)
+          val sheet = marbling(660, 480, paper = hexColor("#141a2b")) {
+              for (shape in typed) ink(shape + vec(-120, -40))
+              // none of these repeat, so none of them could have gone into the font
+              swirl(150, 60, angle = 2.4, radius = 60)
+              drop(560, 236, 36, hexColor("#c8402f"))
+              drop(560, 236, 24, hexColor("#f7e3a8"))
+              swirl(590, 420, angle = -3.0, radius = 62)
+              tine(352, 0, vec(0, 40), width = 12)
+          }
+          showImg(sheet.raster(1320, samples = 3), maxSide = 1320)
+  - create:
+      box: marbled_relief
+      name: 7 — cut it out
+      frame: { x: 60.0, y: 2760.0, w: 300.0, h: 90.0 }
+      properties:
+        code: |
+          import afield.geometry.marbling.*
+          import kotlin.random.Random
+
+          val cell = 600.0 // the width of every letter
+          val cells = 5 // the paper repeats after this many letters
+          val wide = cells * cell
+          val tall = 1200.0 // and after one line of type
+
+          /** Round spots of ink. What crosses one edge of the sheet comes in again at the opposite one. */
+          fun spots(count: Int, radius: Double, seed: Int) = fline {
+              val random = Random(seed)
+              repeat(count) {
+                  val x = random.nextDouble() * wide
+                  val y = random.nextDouble() * tall
+                  val r = radius * (0.6 + 0.8 * random.nextDouble())
+                  for (dx in [-wide, 0.0, wide]) for (dy in [-tall, 0.0, tall]) circle(x + dx, y + dy, r)
+              }
+          }
+
+          /** A font on marbled paper: [before] is done to the inks alone, [after] to the inks and the letters. */
+          fun marbledFont(
+              name: String,
+              paper: String,
+              inks: List<Pair<FLine, String>>,
+              before: List<MarblingMap>,
+              after: List<MarblingMap>,
+              letters: String,
+              keys: Iterable<Char> = ' '..'~',
+          ): MadeFont {
+              val bath = marbling(wide, tall, hexColor(paper)) {
+                  for ((shape, ink) in inks) ink(shape, hexColor(ink))
+                  steps += before + after
+              }
+              val face = typeface("Monospaced", 1000, bold = true)
+
+              return makeFont(name, colour = true, tolerance = 1.0) {
+                  ascent = 800
+                  descent = tall - 800
+
+                  // one cell of the sheet, moved so that its left edge is at x
+                  fun paper(k: Int, x: Double) =
+                      bath.tile(Rect(k * cell, 0.0, cell, tall), lap = 60.0, tolerance = 1.0).map { it + vec(x - k * cell, -800) }
+
+                  fun letter(key: Char, k: Int): FLine {
+                      val at = vec(k * cell, 800)
+                      return (face.glyph(key).outline + at).marbled(after, tolerance = 1.0).copy { color = hexColor(letters) } -
+                          at
+                  }
+
+                  // every glyph brings the paper for the letter after it, and the first on a line its own as well
+                  val next = List(cells) { k -> paper((k + 1) % cells, cell) }
+                  val own = paper(0, 0.0)
+                  val typed =
+                      keys.map { glyph(it, own + next[0] + letter(it, 0), cell, plain = letter(it, 0)) }.reduce { a, b -> a or b }
+                  val version =
+                      List(cells) { k ->
+                          keys
+                              .map { glyph("$it $k", next[k] + letter(it, k), cell, plain = letter(it, k)) }
+                              .reduce { a, b -> a or b }
+                      }
+                  step("take turns") {
+                      typed becomes version[1] after typed
+                      for (k in 0 until cells) typed becomes version[(k + 1) % cells] after version[k]
+                  }
+              }
+          }
+
+          val night = marbledFont(
+              "Night Marble",
+              paper = "#141a2b",
+              inks = [
+                  spots(16, 190.0, seed = 1) to "#22406b",
+                  spots(18, 150.0, seed = 2) to "#2f7f78",
+                  spots(16, 120.0, seed = 3) to "#141a2b",
+                  spots(16, 80.0, seed = 4) to "#c8402f",
+              ],
+              // a wide comb, there and back again
+              before =
+                  [Comb(vec(420, 0), spacing = tall / 3), Comb(vec(-420, 0), spacing = tall / 3, through = vec(0, tall / 6))],
+              // a fine comb, then the whole bath swayed up and down and from side to side
+              after =
+                  [Comb(vec(0, 90), spacing = wide / 16), Wave(vec(0, 60), length = wide / 2), Wave(vec(60, 0), length = tall)],
+              letters = "#f7e3a8",
+          )
+
+          // the combed letters by themselves, as an ordinary typeface
+          val word = layoutText("inky", night.typeface(100))
+          showMesh(word.toMesh(depth = 22, centre = true), channel = "relief", height = 420)
+  - execute: { box: marbled_first }
+  - execute: { box: marbled_apart }
+  - execute: { box: marbled_night }
+  - execute: { box: marbled_papers }
+  - execute: { box: marbled_words }
+  - execute: { box: marbled_dip }
+  - execute: { box: marbled_relief }

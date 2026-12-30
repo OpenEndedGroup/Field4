@@ -5,7 +5,7 @@ The user sections are [Bending a line](../public/docs/fline_examples.md#bending-
 
 A `PlaneMap` pushes a position and a derivative, and may pull a position back. `FLine.through` evaluates the original curve,
 pushes it, and halves intervals until Hermite cubics follow the image. Marbling's maps, `Affine2D`, `Homography`, `LpFanMap`,
-`DensityTransport`, `QuasiConformalMap`,
+`DensityTransport`, `MeshMap` (with `QuasiConformalMap`, which extends it),
 `planeMap { }` and `complexMap { }` are the instances.
 
 - **`Bending` decides how hard to look.** `AFFINE` moves stored points and is exact. `PROJECTIVE` keeps a `LineTo` a `LineTo`. `HINTED` maps
@@ -27,9 +27,11 @@ pushes it, and halves intervals until Hermite cubics follow the image. Marbling'
   set it. `marbled` keeps its own 0.05 units.
 - **One pixel loop.** `averagedPixels` in `imaging_geometry.kt` serves `warpPerspective`, `Img.through` and `MarblingBath.raster`. `warpPerspective`
   is bit for bit what it was (`warpPerspectiveIsBitForBitWhatItWas` keeps the old loop beside it).
-- **`QuasiConformalMap` finds the triangle and uses its affine map**, both ways, through a grid of squares that list their triangles. A carried line
+- **`MeshMap` finds the triangle and uses its affine map**, both ways, through a grid of squares that list their triangles. A carried line
   should bend at each triangle edge it crosses. `through` does not cut it there; it halves towards the bend until the cubics are within the
-  tolerance, which took 32 nodes for a line over 20 cells at 1e-3. The map says how sharp the bends are, so a smooth map costs fewer.
+  tolerance, which took 32 nodes for a line over 20 cells at 1e-3. The map says how sharp the bends are, so a smooth map costs fewer. The grid of the unmoved
+  mesh is kept on the `PlanarMesh`, so a new `MeshMap` for each frame builds only the other one. Its `reversed()` has the triangle's own slope; one from
+  differences would reach into the next triangle.
 - **`DensityTransport` is an instance**, with `partWay(t)`. See [density_transport.md](geometry/density_transport.md#as-a-plane-map).
 
 ## Ink
@@ -88,6 +90,15 @@ taking one away costs no compile. A new *closure* costs one, because its text is
   write 354,000 floats for a 384 × 452 picture.
 - **The grid holds steps between coefficients, not coefficients.** The potential is as large as travel times size, and in 32-bit floats its second
   differences would be mostly rounding. First differences are as small as the travel. Then a gradient is a quadratic B-spline of them.
+- **A `MeshMap` brings three blocks of numbers**: its triangles, the unmoved corners with their grid of squares, and the moved corners with theirs. The shader looks up the
+  square a pixel is in and tries the triangles listed there. Only the third block changes when the mesh moves. Blocks that can change size lie after those that
+  cannot, and each image is given only the blocks it does not hold at the same place already. With 1,740 vertices moving in every frame, `gridWrites` counted 951 in 939 frames:
+  one block a frame, and the others only at the start.
+- **Corners are shared, not written out for each triangle.** Two triangles then agree exactly about the edge between them, so rounding leaves no gaps. A pixel that rounding
+  puts outside both goes to the one it is least outside of, and how far that may be is worked out from the size of the coordinates. The first listed triangle wins, in Kotlin as well, so both
+  choose the same one where a mesh is folded.
+- **A pixel tries at most 4096 triangles**, so a bad buffer cannot hang the GPU here either. The squares cover the box around the moved corners, so one corner
+  thrown far away makes every square large and every pixel slow.
 - **The loop always moves on.** The next step is at least the record's own length further, so a bad buffer cannot hang the GPU.
 - **Lines and pixels agree only if the lines are carried in the same frame.** A render runs before the boxes' own `loop { }`s, so carry them in
   `renderer.geometryProducers`, as "the drawing" in `plane_maps_gpu.yaml` does.
@@ -95,14 +106,15 @@ taking one away costs no compile. A new *closure* costs one, because its text is
 - **A box can be compiled before its map exists.** `checkBoxCodeCompiles` compiles without running anything, so `maps/<name>` is not there and the shader's
   push constants, which are where `sheet.view` comes from, would go undeclared. For those declarations only, the shader is read again with a map of no steps
   in its place (`compileForDeclarations`). The missing map is still reported as an error, and nothing draws with the stand-in.
-- **Left out:** `planeMap { }` and `complexMap { }`, which are Kotlin nobody can look into, and `LpFanMap` forwards, which is a Newton search, and `QuasiConformalMap`,
-  which would need its triangles found. All of them say so.
+- **`RecordBuffer.kt` is what `ShaderMap` and `ClosureScene` share**: the buffer for each image in flight, how it grows, what each image holds already, and which
+  shaders have been given which closures.
+- **Left out:** `planeMap { }` and `complexMap { }`, which are Kotlin nobody can look into, and `LpFanMap` forwards, which is a Newton search. All of them say so.
 
 ### How far float32 is from double
 
 `PlaneMapGpuSmoke` pulls 65,536 points through each map on the GPU and compares them with Kotlin's doubles. "ulps" is the distance in units of
 float32's spacing at the size of the numbers, times how much the map stretches there; "distance" is a fraction of the sheet, where the stretch is below 10. Measured on an M1 Max with KosmicKrisp; the GPU
-and Kotlin agreed at every point about whether anything lands there.
+and Kotlin agreed at every point about whether anything lands there, except for one point in 65,536 with "a mesh" and one with "a mesh, folded".
 
 | map | steps | worst ulps | worst distance |
 | --- | --- | --- | --- |
@@ -124,6 +136,16 @@ and Kotlin agreed at every point about whether anything lands there.
 | comb, a small picture, homography | 3 | 5.4 | 1.5e-06 |
 | comb, swirl, homography | 3 | 4.2 | 2.5e-06 |
 | a bath | 64 | 23.0 | 4.7e-06 |
+| a mesh | 1 | 2.0 | 1.3e-07 |
+| the same, reversed | 1 | 2.5 | 1.5e-07 |
+| a mesh, folded | 1 | 1.4 | 8.5e-08 |
+| comb, a mesh, a table | 3 | 2.9 | 1.4e-06 |
+| a bent sheet, 4,578 triangles | 1 | 2.7 | 1.6e-07 |
+| the same, reversed | 1 | 2.7 | 1.6e-07 |
+| a Teichmüller map, 7,200 triangles | 1 | 1.9 | 1.2e-07 |
+| the same, reversed | 1 | 2.1 | 1.3e-07 |
+| a mesh, 80,000 triangles | 1 | 2.1 | 1.4e-07 |
+| a mesh in a buffer that held other maps first | 3 | 5.0 | 3.7e-07 |
 
 A step costs an ulp or two, and later steps stretch the error of earlier ones, which is why it is counted against the stretch. On a sheet 1000 pixels across the bath's
 worst is 0.005 of a pixel. Where a map stretches without limit, at the rim of a drop or the middle of a Droste picture, the distance does too.
@@ -141,3 +163,26 @@ and the shader one with `textureGrad`; the pictures differ by 0.6 to 0.7 of 255 
 | 400 | 24 | 75,710 |
 
 These are the best of twelve GPU samples and of three CPU runs. Carrying the lines is now the slow half: 4,168 nodes took 3 ms through three steps and 47 to 57 ms through 345 on the same busy machine.
+
+### Solving for a mesh in every frame
+
+`PinnedMesh` factors the matrix once for a mesh and its set of pins. Best of twelve runs in milliseconds, on a machine busy with other builds; `rigid` is four rounds.
+
+| vertices | factor | `harmonic` | `rigid` | `harmonicMap`, which keeps nothing |
+| --- | --- | --- | --- | --- |
+| 1,740 | 7.5 | 1.2 | 5.7 | 11 |
+| 6,839 | 212 | 2.6 | 19.8 | 269 |
+
+The median for `rigid` at 1,740 vertices was 24 ms under that load, which is longer than a frame at 60 a second. `harmonic` with a free outline draws in towards the pins, so
+use `rigid` unless the whole outline is held.
+
+### Any filled line as a mesh
+
+`PlanarMesh.outline(line: FLine, h, margin)` meshes what a line fills, by its fill rule, with holes and separate pieces. The older overload takes one
+simple ring as arrays, resamples it evenly and so rounds its corners; this one keeps corners. The mesh reaches `margin` (a quarter of `h`) past the line, because a
+point outside every triangle has no image: without it, the chords across a convex curve would leave parts of the line itself outside. Stems should be two or three
+triangles wide. `PinnedMesh` refuses a piece with no pin in it, which is how the dot of an i shows up.
+
+`rigid` holds every vertex near a pin without turning it, so a pin with a wide `radius` keeps its patch of the sheet level. The letters of `chain_dancing_letters.md` use that to
+keep their feet flat (radius 5 on a mesh of 5). A letter there has about 230 to 320 vertices and settles in six rounds a frame; six letters, posed and carried, take
+about 5 ms, and Skia's SVG of them the rest of 11 to 16 ms, at a load average of 25.

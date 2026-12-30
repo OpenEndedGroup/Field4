@@ -383,6 +383,9 @@ val bath = marbling(720, 360, paper = hexColor("#f6efdf")) {
 showPlane(bath.lines(), window = bath.sheet, width = 720, height = 360, padding = 0.0)
 ```
 
+A whole alphabet can go in too. [An Alphabet in Marbled Ink](chain_marbled_alphabet.md) combs every letter with its piece of paper and
+makes a font of them, so you can type a marbled sheet.
+
 ## A picture in the bath
 
 The maps all run backwards, so you can start with a photograph instead of a blank sheet. `raster`

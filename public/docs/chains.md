@@ -38,6 +38,12 @@ These chains end in the GPU path tracer, and each starts somewhere a renderer wo
     **[A Rhino File, Path Traced](chain_rhino_render.md).** Open a `.3dm` saved without render meshes,
     tessellate its NURBS surfaces and trace each object in the colour Rhino shows it in.
 
+-   ![Two tables of agreement between shaded relief and a path tracer: shadows for five suns, and ambient occlusion for four settings](assets/chain_relief_light/sweep.png)
+
+    **[Shaded Relief, Checked by a Path Tracer](chain_relief_light.md).** The atlas's skyline
+    shadows and ambient occlusion, measured sample by sample against rays cast through the same
+    terrain as a mesh.
+
 -   ![Dozens of small blue faceted lumps floating over a pale floor, one larger lump in gold](assets/chain_life3d_render/clusters.png)
 
     **[Three-Dimensional Life, Counted and Traced](chain_life3d_render.md).** The question you
@@ -164,10 +170,20 @@ These chains end in something you could print, mount, hang or light.
     tray of water and the hands comb it. Ten seconds of dance become one sheet of marbled paper,
     and another dance makes another sheet.
 
+-   ![Pale yellow letters swaying on dark marbled paper, the pattern unbroken from letter to letter](assets/chain_marbled_alphabet/night.png)
+
+    **[An Alphabet in Marbled Ink](chain_marbled_alphabet.md).** Letters go into the marbling bath and come out as a font you can
+    type with, in any program that shows colour. The paper grows as you type, with the pattern unbroken from letter to letter.
+
 -   ![Six dark drawings of a dancer turning on one leg, on yellow paper, over a curve of the distance from the first pose](assets/chain_paper_dancer/turn.png)
 
     **[A Dancer in Two Sheets](chain_paper_dancer.md).** Find a turn in a recorded dance that ends where it began, give the
     dancer a body, and cut six drawings of it into one page. A striped sheet slid across the page makes it dance, on screen or in print.
+
+-   ![Seven dark stick figures dancing, each over a letter H that moves its corners the same way](assets/chain_dancing_letters/pins.png)
+
+    **[Letters That Dance](chain_dancing_letters.md).** Cut a letter out of card, pin its corners to a dancer's hands and feet, and
+    it gets up. Type a word and all of it dances, in Field or in a font of its own.
 
 -   ![Six woven rings of rope in two rows, from six linked trefoils in six colours to a single gold rope](assets/chain_machine_knots/steps.png)
 
@@ -336,6 +352,11 @@ is a page to read and play with.
     **[Where the Bytes of a GIF Go](explainer_gif.md).** What each pixel of a GIF costs, the strings
     a compressor finds in a picture, and a slider that puts a price on every bit.
 
+-   ![Five versions of Girl with a Pearl Earring, one for each way a PNG can store a row: untouched but for short marks, then thin lines, vertical bars, diagonal smears and confetti](assets/files_as_pictures/filters.png)
+
+    **[Files as Pictures](files_as_pictures.md).** Drag any file until its records line up, read what you
+    pick, and break pictures and sound on purpose.
+
 -   ![The slide "A leg": prose on the left, and on the right a leg of eleven bars above the dots its foot leaves](assets/explainer_machines/slides/leg.png)
 
     **[Machines That Draw](explainer_machines.md).** A crank, some bars and a pen: nearly straight lines and exact
@@ -346,9 +367,19 @@ is a page to read and play with.
     **[When Patterns Meet](explainer_moire.md).** Two sheets of stripes and the bands between them: a calliper, a map of
     a hill, a giant fish made of tiny ones, and a printed picture that walks.
 
+-   ![Dasher in the middle of a sentence: coloured boxes of letters stacked in the order of the alphabet, with the letters that may follow them inside](assets/explainer_dasher/own.png)
+
+    **[A Sentence Is One Number](explainer_dasher.md).** Everything you could write has a place between 0 and 1. Find the
+    number for a sentence, read pi as writing, then fly to what you want to say with Dasher, or steer a tune or a drawing.
+
 -   ![The slide "The head that copies": prose on the left, and on the right a line of text with blue-green threads arching from the first ozravell to the second, and bars hanging from the letters](assets/explainer_transformer/slides/copy.png)
 
     **[A Language Model Built by Hand](explainer_transformer.md).** A transformer small enough to read, with every number
     written out: a head that copies, one that counts, a rounding error used as an eraser, and an adder with nothing to carry.
+
+-   ![The slide "An ellipse": prose on the left, and on the right two ellipses round the Sun with pale slices, beside a patch of stars](assets/explainer_mars/slides/kepler.png)
+
+    **[Where Is Mars?](explainer_mars.md).** Wheels on wheels, a moving Earth, four nights of Tycho Brahe's and an ellipse: each
+    answer is a machine you can turn, with its misses measured against the width of the Moon.
 
 </div>

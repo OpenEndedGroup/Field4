@@ -65,6 +65,11 @@ The tallies therefore start from `arrival & nothing`: what an atomic add returne
 the word that is always 0. That is enough to keep them apart. The smoke test keeps the loops that showed it. **Any GLSL in
 Field that atomically adds a loop's own count has the same exposure**, in a box as much as here.
 
+Every `atomicAdd` in Field's own shaders, the lessons' and the transcripts' was read for it on 2026-12-29, and none is exposed. Each
+adds a constant, a subgroup's count from the one lane it elected, a value read from a buffer, or a count that only goes up behind a
+test on the lane's own data (`me.n` in `boids/flock.glsl`, `dropped` in the two `nile` shaders), so it is not the same for
+everyone still in the loop. That is from reading, not from counting each one again on the GPU. The rule for new code: do not add a count that every trip of the loop raises.
+
 ## Measured
 
 Apple silicon, KosmicKrisp, 1024 × 1024, one full-window ray march of a power-8 bulb (up to 96 steps of 6 iterations; its busiest
@@ -91,9 +96,9 @@ A counted shader is another shader to the driver, which may round differently: t
 under one driver and 140,694 under the other. The count is always of the code that ran. The pictures compared in the smoke test are
 the same bytes.
 
-## Two open copies of a document share counts
+## Two open copies of a document
 
-A shader's text is known by its box's id and property (`ShaderTexts.key`), with no document in it. A copied document keeps
-its box ids, so with both copies open and drawing, the editor adds the two together, and switching live line heat on or
-off reloads the shader in both. `shaderLineCountsHere()` belongs to one box and counts that box alone. Putting the document in
-the key would separate them.
+A copied document keeps its box ids, so a shader's text is filed by its document as well as by its box's id and property
+(`ShaderTexts.textId`). With both copies open and drawing, the editor counts its own copy's shader, and switching live line heat on
+or off reloads that one alone. Before 2026-12-29 the two were added together: a 640 by 400 window and an 800 by 400 one read
+576k on every line. [`workspace/BOX_IDENTITY.md`](workspace/BOX_IDENTITY.md) has the rule for keys like this.

@@ -112,7 +112,6 @@ import afield.runtime.lifecycle.newRoot
 import afield.runtime.lifecycle.withCurrent
 import afield.tools.docs.ShaderBindingDocs
 import afield.ui.output.column
-import afield.ui.output.outputDocument
 import afield.ui.output.sendBoxOutput
 import afield.ui.output.templates.filter
 import afield.ui.visualization.ValueVisualizer
@@ -1405,7 +1404,7 @@ private val boxesWithRunErrors = java.util.concurrent.ConcurrentHashMap.newKeySe
 
 /** Called where a run starts, so an error from the *previous* run is still cleared normally. */
 internal fun beginExecutionErrorScope(box: Box) {
-    boxesWithRunErrors.remove(box.id)
+    boxesWithRunErrors.remove(box.openKey)
 }
 
 /**
@@ -1440,18 +1439,18 @@ internal fun dispatchExecutionOutput(
     var normalized = if (output.uid.isBlank()) output.copy(uid = box.id) else output
     when (normalized.kind) {
         "error", "err" -> {
-            boxesWithRunErrors.add(box.id)
-            noteRunVerdictOutput(box.id)
+            boxesWithRunErrors.add(box.openKey)
+            noteRunVerdictOutput(box)
         }
         "ok" -> {
-            noteRunVerdictOutput(box.id)
-            if (boxesWithRunErrors.remove(box.id)) {
+            noteRunVerdictOutput(box)
+            if (boxesWithRunErrors.remove(box.openKey)) {
                 normalized = normalized.copy(preserveErrors = true)
             }
         }
     }
     logErrorOutputToTerminal(box, normalized)
-    BoxOutputLog.observeOutput(normalized, outputDocument(box))
+    BoxOutputLog.observeOutput(normalized, box.documentKey)
     // The recipient is resolved now, not when the run started. A launch outlives the socket that
     // asked for it — reload the browser and that socket is gone — and until 2026-09-29 everything the
     // launch printed went on down it: `reply` wrote to the dead socket, and the reloaded page, now a
@@ -1732,7 +1731,7 @@ class KotlinExecution : BoxExecution {
 
                 val watermark = box.runGeneration.incrementAndGet(strand)
                 box.currentRunningStates[strand] = RunningState(watermark, PENDING_LAUNCH_MODE)
-                send(
+                sendToDocument(box,
                     Message("is-running").payload(
                         IsRunning(exec.uid, true, watermark, strand, PENDING_LAUNCH_MODE)
                     )
@@ -1827,7 +1826,7 @@ class KotlinExecution : BoxExecution {
                     resetLaunchSetupState(box)
                     configureOutputProxies(box, trace.reply, request.originSession)
                     // Drop any stale pinned compile error up front; reportCompileDiagnostics re-pins on failure.
-                    PinnedConsole.clearError(box.id)
+                    PinnedConsole.clearError(box.openKey)
                     beginExecutionErrorScope(box)
 
                     var hasError = false
@@ -2053,7 +2052,7 @@ class KotlinExecution : BoxExecution {
                 onEvalException: (Throwable) -> Unit
             ) -> Unit
         ): Boolean {
-            val key = "${box.id}#$block"
+            val key = "${box.openKey}#$block"
             var failure: SetupFailure? = null
             PinnedConsole.clearError(key)
             run(
@@ -2082,7 +2081,7 @@ class KotlinExecution : BoxExecution {
             if (box.currentRunningStates[request.strand]?.watermark == request.pendingWatermark) {
                 box.currentRunningStates.remove(request.strand)
             }
-            send(
+            sendToDocument(box,
                 Message("is-running").payload(
                     IsRunning(request.exec.uid, false, request.pendingWatermark, request.strand, PENDING_LAUNCH_MODE)
                 )
@@ -2099,7 +2098,7 @@ class KotlinExecution : BoxExecution {
                 val loc = d.location?.start?.let { " (${it.line}:${it.col})" } ?: ""
                 "${d.severity}: ${d.message}$loc".trim().takeIf { it.isNotBlank() }
             }
-            PinnedConsole.error(box.id, "compile error · ${box.id.take(8)}", lines)
+            PinnedConsole.error(box.openKey, "compile error · ${box.id.take(8)}", lines)
         }
 
         /** Pin an eval-time diagnostic failure for [box] (see [pinCompileError]). Cleared on the next run. */
@@ -2108,7 +2107,7 @@ class KotlinExecution : BoxExecution {
                 val loc = d.location?.start?.let { " (${it.line}:${it.col})" } ?: ""
                 "${d.severity}: ${d.message}$loc".trim().takeIf { it.isNotBlank() }
             }
-            PinnedConsole.error(box.id, "eval error · ${box.id.take(8)}", lines)
+            PinnedConsole.error(box.openKey, "eval error · ${box.id.take(8)}", lines)
         }
 
         /**
@@ -2471,7 +2470,7 @@ class KotlinExecution : BoxExecution {
                 } else if (box.currentRunningStates[notifiedStrand]?.watermark == watermark) {
                     box.currentRunningStates.remove(notifiedStrand)
                 }
-                send(
+                sendToDocument(box,
                     Message("is-running").payload(
                         IsRunning(box.id, isRunning, watermark, notifiedStrand, ACTIVE_LAUNCH_MODE)
                     )
@@ -2526,7 +2525,7 @@ class KotlinExecution : BoxExecution {
         val wm = ++inside.fragmentGeneration
 
         inside._currentlyExecutingFragment = true
-        send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
+        sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
         inOrder {
             executeInBox(
                 inside,
@@ -2540,7 +2539,7 @@ class KotlinExecution : BoxExecution {
                 runSetupBlocks = true,
                 finishedHandler = {
                     inside._currentlyExecutingFragment = false
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
                 }) {}
         }
 
@@ -2553,7 +2552,7 @@ class KotlinExecution : BoxExecution {
         val code = ("\n" * ln) + execute.code.trimEnd()
         val wm = ++inside.fragmentGeneration
         inside._currentlyExecutingFragment = true
-        send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
+        sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
         // Run on the main dispatcher (drained by the runloop) and JOIN so the caller
         // observes completion + output — the awaited analogue of executeFragment.
         inMain {
@@ -2569,7 +2568,7 @@ class KotlinExecution : BoxExecution {
                 runSetupBlocks = true,
                 finishedHandler = {
                     inside._currentlyExecutingFragment = false
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
                 }) {}
         }.join()
     }
@@ -2585,7 +2584,7 @@ class KotlinExecution : BoxExecution {
         val code = execute.code.trimEnd()
 
         val wm = ++inside.fragmentGeneration
-        send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
+        sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
         return inMain {
             inside.resetStdlibRandom()
             // Running the whole box is a new run: what the previous whole-box run registered and this
@@ -2604,7 +2603,7 @@ class KotlinExecution : BoxExecution {
                 runScope = runScope,
                 finishedHandler = {
                     inside.runScopes.supersede(runScope)
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
                 }) {}
         }
 
@@ -2641,7 +2640,7 @@ class KotlinExecution : BoxExecution {
             lifecycle = pendingLaunchMode,
             watermark = pendingWatermark
         )
-        send(
+        sendToDocument(inside,
             Message("is-running").payload(
                 IsRunning(execute.uid, true, pendingWatermark, strand, pendingLaunchMode)
             )
@@ -2669,7 +2668,7 @@ class KotlinExecution : BoxExecution {
                 if (inside.currentRunningStates[strand]?.watermark == pendingWatermark) {
                     inside.currentRunningStates.remove(strand)
                 }
-                send(Message("is-running").payload(IsRunning(execute.uid, false, pendingWatermark, strand, pendingLaunchMode)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, pendingWatermark, strand, pendingLaunchMode)))
                 ReactiveRuns.event("skip queued launch of ${inside.name.ifBlank { inside.id }}: a pull already ran it")
                 return@withContext
             }
@@ -2698,7 +2697,7 @@ class KotlinExecution : BoxExecution {
                     if (inside.currentRunningStates[strand]?.watermark == pendingWatermark) {
                         inside.currentRunningStates.remove(strand)
                     }
-                    send(
+                    sendToDocument(inside,
                         Message("is-running").payload(
                             IsRunning(execute.uid, false, pendingWatermark, strand, pendingLaunchMode)
                         )
@@ -2714,7 +2713,7 @@ class KotlinExecution : BoxExecution {
             ) handleReturn@{ returnValue ->
                 if (inside.currentRunningStates[strand]?.watermark == pendingWatermark) {
                     inside.currentRunningStates.remove(strand)
-                    send(
+                    sendToDocument(inside,
                         Message("is-running").payload(
                             IsRunning(execute.uid, false, pendingWatermark, strand, pendingLaunchMode)
                         )
@@ -2741,7 +2740,7 @@ class KotlinExecution : BoxExecution {
                     } else if (inside.currentRunningStates[strand]?.watermark == watermark) {
                         inside.currentRunningStates.remove(strand)
                     }
-                    send(
+                    sendToDocument(inside,
                         Message("is-running").payload(
                             IsRunning(execute.uid, isRunning, watermark, strand, launchMode)
                         )
@@ -2814,7 +2813,7 @@ class KotlinExecution : BoxExecution {
                 } else if (inside.currentRunningStates[notifiedStrand]?.watermark == watermark) {
                     inside.currentRunningStates.remove(notifiedStrand)
                 }
-                send(
+                sendToDocument(inside,
                     Message("is-running").payload(
                         IsRunning(execute.uid, isRunning, watermark, notifiedStrand, launchMode)
                     )
@@ -2961,7 +2960,7 @@ class KotlinExecution : BoxExecution {
                 }
 
                 // Clear any stale pinned compile error before re-running; re-pinned below on failure.
-                PinnedConsole.clearError(box.id)
+                PinnedConsole.clearError(box.openKey)
                 beginExecutionErrorScope(box)
                 val returnValues: List<ResultValue?> = BoxBodyRun.during(box) { box.ki.withSourceProperty(property) {
                     standardExecutionPractice(box.ki, code, { compileError ->
@@ -3019,7 +3018,7 @@ class KotlinExecution : BoxExecution {
                         runSetupBlocks = runSetupBlocks,
                         onSetupCompileError = { block, diagnostics ->
                             hasError = true
-                            val key = "${box.id}#$block"
+                            val key = "${box.openKey}#$block"
                             pinSetupError(box, key, block, diagnostics)
                             diagnostics.firstOrNull {
                                 it.severity.ordinal >= ScriptDiagnostic.Severity.ERROR.ordinal
@@ -3042,12 +3041,12 @@ class KotlinExecution : BoxExecution {
                         },
                         onSetupEvalError = { block, diagnostics ->
                             hasError = true
-                            pinSetupError(box, "${box.id}#$block", block, diagnostics)
+                            pinSetupError(box, "${box.openKey}#$block", block, diagnostics)
                         },
                         onSetupEvalException = { block, throwable ->
                             hasError = true
                             val visible = userFacingThrowable(throwable)
-                            pinSetupException(box, "${box.id}#$block", block, throwable)
+                            pinSetupException(box, "${box.openKey}#$block", block, throwable)
                             dispatchExecutionOutput(
                                 box,
                                 trace.reply,
@@ -4161,11 +4160,11 @@ internal const val SYMBOL_SUGGESTION_TIMEOUT_MS = 20_000L
 private val runVerdictOutputs = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
 /** Count one more run verdict for [boxId]; [dispatchExecutionOutput] calls this. */
-internal fun noteRunVerdictOutput(boxId: String) {
-    runVerdictOutputs.merge(boxId, 1, Int::plus)
+internal fun noteRunVerdictOutput(box: Box) {
+    runVerdictOutputs.merge(box.openKey, 1, Int::plus)
 }
 
-private fun runVerdictOutputCount(boxId: String): Int = runVerdictOutputs[boxId] ?: 0
+private fun runVerdictOutputCount(box: Box): Int = runVerdictOutputs[box.openKey] ?: 0
 
 /**
  * Report a failed compile's first error to [dispatch], then send its "did you mean" rows for an
@@ -4211,7 +4210,7 @@ internal fun reportFirstCompileError(
     dispatch(error)
     if (unresolvedReferenceName(diagnostic.message) == null) return null
 
-    val verdicts = runVerdictOutputCount(box.id)
+    val verdicts = runVerdictOutputCount(box)
     return inMain {
         val rows = try {
             withTimeoutOrNull(SYMBOL_SUGGESTION_TIMEOUT_MS) {
@@ -4226,7 +4225,7 @@ internal fun reportFirstCompileError(
         when {
             rows == null -> lprintln("warning,execution", "did-you-mean rows for ${box.id} dropped: the search took over ${SYMBOL_SUGGESTION_TIMEOUT_MS} ms")
             rows.isEmpty() -> {}
-            runVerdictOutputCount(box.id) != verdicts -> lprintln("info,execution", "did-you-mean rows for ${box.id} dropped: the box has reported another run since")
+            runVerdictOutputCount(box) != verdicts -> lprintln("info,execution", "did-you-mean rows for ${box.id} dropped: the box has reported another run since")
             else -> dispatch(error.copy(kind = "suggestions", html = "", suggestions = rows))
         }
     }

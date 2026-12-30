@@ -1037,7 +1037,9 @@ function runsTab() {
       liveTail = setInterval(async () => {
         if (!viewer.isConnected) { clearInterval(liveTail); return; }
         try {
-          if (/^# exit -?\d+\s*$/m.test(await read(source))) { clearInterval(liveTail); await refresh(); }
+          const text = await read(source);
+          const started = !byLog[source]?.session && /^# session: claude /m.test(text);
+          if (started || /^# exit -?\d+\s*$/m.test(text)) { clearInterval(liveTail); await refresh(); }
         } catch { /* keep the last text; the next tick tries again */ }
       }, 3000);
     } catch (error) {
@@ -1077,10 +1079,13 @@ function runsTab() {
     } });
     const session = run.session;
     const name = { claude: "Claude Code", codex: "Codex" }[session?.agent] || "its agent";
-    const why = !session ? "This run recorded no agent session (runs before 3 December did not)."
+    const liveClaude = run.source === liveLog && detail.lastRun?.runner === "claude";
+    const join = liveClaude && detail.lastRun.session?.job && session?.id === detail.lastRun.session.id;
+    const why = liveClaude ? (join ? "Ctrl+Z detaches and leaves the routine running." : "Live attachment unavailable. Continue when this run finishes.")
+      : !session ? "This run recorded no agent session (runs before 3 December did not)."
       : !session.resumable ? `${name} no longer has this run's session.` : "";
     return [el("div", { class: "row" },
-      session?.resumable ? open("continue", `Continue in ${name}`) : null,
+      join ? open("continue", "Join in Claude Code") : !liveClaude && session?.resumable ? open("continue", `Continue in ${name}`) : null,
       open("handoff", "Hand off to a new session"),
       why ? el("span", { class: "muted", text: why }) : el("span", { class: "muted", text: "Opens the run's own conversation, in the folder it ran in." }),
       status), running];

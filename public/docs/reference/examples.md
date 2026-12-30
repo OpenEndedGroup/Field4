@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1499) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1522) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -2273,13 +2273,13 @@ Real transfers through every slot of ordinary and cadenced, two-attachment, two-
 
 ### PlaneMapGpuSmoke { #planemapgpusmoke-kt-planemapgpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">PlaneMapGpuSmoke</span></code>](source/jvmMain/afield/examples/four/PlaneMapGpuSmoke/#L60)
+[<code class="highlight"><span class="k">object</span> <span class="nc">PlaneMapGpuSmoke</span></code>](source/jvmMain/afield/examples/four/PlaneMapGpuSmoke/#L66)
 
 That the GLSL of [`ShaderMap`](graphics.md#shadermap-kt-shadermap) goes where its map goes, on a real GPU.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="planemapgpusmoke-kt--planemapgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PlaneMapGpuSmoke/#L65) |  |
+| <a id="planemapgpusmoke-kt--planemapgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PlaneMapGpuSmoke/#L71) |  |
 
 ## ReactionDiffusionGpuSmoke.kt { #reactiondiffusiongpusmoke-kt }
 
@@ -2421,13 +2421,13 @@ That GPU boids computes the *same force* as a CPU brute force over the same law,
 
 ### ShaderLineCountsSmoke { #shaderlinecountssmoke-kt-shaderlinecountssmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ShaderLineCountsSmoke</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L48)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ShaderLineCountsSmoke</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L52)
 
 Shader line counts against answers worked out some other way: a compute dispatch whose branches are arithmetic on the invocation id, a loop that also adds up its own trips, triangles whose pixels can be counted in the picture, and hidden fragments. The picture must be the same bytes counted and not. Pass `--cost` for the timing table in `dev_docs/SHADER_LINE_COUNTS.md`.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shaderlinecountssmoke-kt--shaderlinecountssmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L64) |  |
+| <a id="shaderlinecountssmoke-kt--shaderlinecountssmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderLineCountsSmoke/#L68) |  |
 
 ## ShaderReloadTransactionSmoke.kt { #shaderreloadtransactionsmoke-kt }
 

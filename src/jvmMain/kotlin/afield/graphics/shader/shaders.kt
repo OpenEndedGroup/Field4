@@ -1992,7 +1992,7 @@ class ShaderFieldAutoController(
     val config: ShaderProbeAutoControlConfig,
     private val apply: (params: DoubleArray, output: ControlOutput, batch: FieldProbeScalarBatch) -> Unit
 ) {
-    private val hookKey = "${config.runloopKeySuffix}:${box.id}"
+    private val hookKey = "${config.runloopKeySuffix}:${box.openKey}"
     private var installed = false
     private var lastSnapshot: FieldProbeSnapshot? = null
 
@@ -2065,7 +2065,7 @@ class ShaderFieldAutoController(
      * Install a `preRun` hook that calls [tick] once per frame, and return `this` for chaining.
      * Idempotent — a second call while already installed does nothing.
      *
-     * The hook is keyed `"${config.runloopKeySuffix}:${box.id}"`, so one box gets one controller per
+     * The hook is keyed by the suffix and the box, so one box gets one controller per
      * suffix. Note that the runloop is *not* remembered: if you install into a non-default runloop you
      * must pass the same one to [stop], or the hook is never removed and keeps ticking.
      */
@@ -2635,6 +2635,8 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
             afield.graphics.closures.closuresIncludeSource(inside, includePath.removePrefix("closures/"))
         else if (includePath.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps"))
             afield.graphics.closures.mapsIncludeSource(inside, includePath.removePrefix("maps/"))
+        else if (includePath.startsWith("pigments/") && !shaderIncludeRoots.containsKey("pigments"))
+            afield.graphics.paint.pigmentsIncludeSource(inside, includePath.removePrefix("pigments/"))
         else if (includePath.startsWith("cloud/") && !shaderIncludeRoots.containsKey("cloud"))
             afield.graphics.volume.cloudIncludeSource(inside, includePath.removePrefix("cloud/"))
         else if (includePath.removeSuffix(".glsl") == afield.graphics.render.TriangleCoverage.INCLUDE_PATH.removeSuffix(".glsl") &&
@@ -2695,8 +2697,8 @@ private fun attachFieldProbe(box: Box, parameters: Parameters) {
 }
 
 /**
- * [current] with [box]'s own storage buffers in front: its probe, statistics, invocation state and scenes
- * of closures. One layer for all four, and a reload replaces it, so lookups stay as short as they began.
+ * [current] with [box]'s own storage buffers in front: its probe, statistics, invocation state, scenes
+ * of closures, maps and pigments. One layer for them all, and a reload replaces it, so lookups stay as short as they began.
  */
 internal fun boxBufferResolver(
     box: Box,
@@ -2713,7 +2715,8 @@ internal fun boxBufferResolver(
             stats != null && name in FIELD_STATS_BUFFER_NAMES -> stats.stats.bufferFor(name, renderer())
             probe != null && name == FIELD_PROBE_BUFFER_NAME -> probe.bufferParameters(renderer())
             else -> afield.graphics.closures.closuresBufferFor(box, name, renderer)
-                ?: afield.graphics.closures.mapsBufferFor(box, name, renderer) ?: original(requested)
+                ?: afield.graphics.closures.mapsBufferFor(box, name, renderer)
+                ?: afield.graphics.paint.pigmentsBufferFor(box, name, renderer) ?: original(requested)
         }
     }
 }
@@ -3451,6 +3454,21 @@ private fun reloadWithoutRenderer(box: Box, what: String): Boolean {
 /** What counts [box]'s shader lines: its own `shaderLineCountsHere()`, else the editor's live line heat, else nothing. */
 private fun lineCountsFor(box: Box): ShaderLineCounts? = box._shaderLineCounts ?: box._watchedLineCounts
 
+/**
+ * What a new [family] module's `lineCounts = ...` means for its box: the box counts with [given], so a reload and live line heat keep
+ * it. Without one, counts an earlier run's module of this family gave are dropped; `shaderLineCountsHere()`'s stay.
+ */
+internal fun adoptModuleLineCounts(box: Box, given: ShaderLineCounts?, family: String) {
+    val current = box._shaderLineCounts
+    if (given == null) {
+        if (current?.givenBy == family) box._shaderLineCounts = null
+    } else if (given !== current && given !== box._watchedLineCounts) {
+        given.document = box.documentKey
+        given.givenBy = family
+        box._shaderLineCounts = given
+    }
+}
+
 /** True when either interface is counted: the counters' buffer is part of the pipeline layout, which only a reload changes. */
 private fun countsLines(vararg stages: Introspection): Boolean = stages.any { it.lineCounts != null }
 
@@ -3459,7 +3477,8 @@ private fun countsLines(vararg stages: Introspection): Boolean = stages.any { it
  *
  * A map's `#include "maps/<name>"` exists once the box that makes the map has run. Until then the shader does not
  * compile, but what the box's own code can set is written in the shader all the same. So the missing map is replaced
- * by one with no steps, whose functions have the same signatures, and the shader is read again. The error from the real
+ * by one with no steps, whose functions have the same signatures, and the shader is read again. The same is done for a
+ * palette's `#include "pigments/<name>"`. The error from the real
  * compile has been shown by then, and [CompileResult.hadError] stays true, so that nobody clears it.
  */
 private fun compileForDeclarations(box: Box, stage: PreparedShaderStage): CompileResult {
@@ -3475,8 +3494,13 @@ private fun compileForDeclarations(box: Box, stage: PreparedShaderStage): Compil
         sourceName = stage.sourceName,
         includeResolver = ShaderIncludeResolver { request ->
             val path = request.requestedPath.trim()
-            val missing = if (path.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps"))
-                afield.graphics.closures.missingMapSource(box, path.removePrefix("maps/")) else null
+            val missing = when {
+                path.startsWith("maps/") && !shaderIncludeRoots.containsKey("maps") ->
+                    afield.graphics.closures.missingMapSource(box, path.removePrefix("maps/"))
+                path.startsWith("pigments/") && !shaderIncludeRoots.containsKey("pigments") ->
+                    afield.graphics.paint.missingPigmentsSource(box, path.removePrefix("pigments/"))
+                else -> null
+            }
             if (missing == null) includes.resolve(request)
             else ShaderIncludeResolution("field/include/$path.glsl", missing).also { stoodIn = true }
         },
@@ -4552,6 +4576,7 @@ fun Box.attachShader(module: ModulePointer, overwriteProperties: Boolean = false
     _vertex = parameters.vertex
     _fragment = parameters.fragment
     _shader = module
+    adoptModuleLineCounts(this, parameters.lineCounts, "graphics")
     registerStackAutoShaderOwner(this, module)
 
     reloadShader(this)
@@ -4844,6 +4869,7 @@ fun Box.attachShader(module: ComputeModulePointer, overwriteProperties: Boolean 
 
     _compute = parameters.compute
     _computeShader = module
+    adoptModuleLineCounts(this, parameters.lineCounts, "compute")
     registerStackAutoShaderOwner(this, module)
 
     reloadComputeShader(this)
@@ -5019,6 +5045,7 @@ fun Box.attachShader(module: MeshModulePointer, overwriteProperties: Boolean = f
     _mesh = parameters.mesh
     _fragment = parameters.fragment
     _meshShader = module
+    adoptModuleLineCounts(this, parameters.lineCounts, "mesh")
     registerStackAutoShaderOwner(this, module)
 
     reloadMeshShader(this)
@@ -5136,6 +5163,7 @@ private fun buildRayTracingInsert(introspections: List<Introspection>): Insert {
  * `NullPointerException` if the box has no ray-tracing module.
  */
 fun reloadRayTracingShader(box: Box): Boolean {
+    if (box._rayTracingShader?.let { rendererIsOpen(it.current.parameters.renderer) } == false) return reloadWithoutRenderer(box, "ray tracing")
     clearShaderErrorsForBaseProperties(box, "raygen", "miss", "closesthit", "anyhit", "intersection", "callable")
     val stages = prepareRayTracingStages(box) ?: return false
     val pointer = box._rayTracingShader!!
@@ -5895,6 +5923,7 @@ fun Box._moduleHere(p: Parameters = parameters {}): ModulePointer {
         throwable?.let { lprintln("error,graphics", it.stackTraceToString()) }
     }
 
+    adoptModuleLineCounts(this, p.lineCounts, "graphics")
     attachFieldProbe(this, p)
     if (p.fragmentIntrospection == null) {
         prepareLinesForCounting("vertex" to ShaderKind.VERTEX_SHADER, "fragment" to ShaderKind.FRAGMENT_SHADER)
@@ -6076,11 +6105,17 @@ private fun Box.textureResolverFor(previousResolver: (Introspected.Texture) -> P
             ?: throw Exception(" can't find anything to build a texture out of from this box to ${textureSpec.name}")
     }
 
+/** What a shader samples when the box that owned its texture has been deleted: nothing, as one transparent pixel. */
+private fun nothingToSample(): HasImageView = LoadedTexture.stubTexture(rgba = floatArrayOf(0f, 0f, 0f, 0f))
+
 /**
  * Field's by-name search for a shader sampler: this box's [customTextureResolver], then anything
  * named [name] in the box, its properties and its parents that can be sampled
  * (`HasImageViewArray`, `HasImageView`, `ImageView`, arrays of those, `LoadedTexture`,
  * `RenderToTexture`, in that order). `null` when nothing matches.
+ *
+ * A texture found in another box is followed ([NeighbourTexture]): run that box again and the shader
+ * samples its new texture from the next frame. Delete it and the shader samples transparent black.
  */
 internal fun Box.findTextureByNameOrNull(name: String): Pair<HasImageViewArray, TextureSampler>? {
     lprintln("debug,graphics", "searching for texture $name")
@@ -6091,8 +6126,14 @@ internal fun Box.findTextureByNameOrNull(name: String): Pair<HasImageViewArray, 
         if (r != null) return fromViews(r, name)
     }
 
-    val r = findWithNameOrNull<HasImageViewArray>(this, name)?.let { provider -> fromViews(provider, name) }
-        ?: findWithNameOrNull<HasImageView>(this, name)?.let { hv -> fromViews(listOf(hv), name) }
+    val r = findWithNameOrNull<HasImageViewArray>(this, name)?.let { provider ->
+        val (views, sampler) = fromViews(provider, name)
+        (NeighbourTexture.following(this, name, provider, ::nothingToSample) ?: views) to sampler
+    }
+        ?: findWithNameOrNull<HasImageView>(this, name)?.let { hv ->
+            val (views, sampler) = fromViews(listOf(hv), name)
+            (NeighbourTexture.following(this, name, hv, ::nothingToSample) ?: views) to sampler
+        }
         ?: findWithNameOrNull<ImageView>(this, name)?.let { view -> fromViews(listOf(view), name) }
         ?: findWithNameOrNull<Array<HasImageView>>(this, name)?.let { arr -> fromViews(arr.toList(), name) }
         ?: findWithNameOrNull<Array<ImageView>>(
@@ -6203,6 +6244,7 @@ fun Box._computeModuleHere(p: Parameters): ComputeModulePointer {
 
     if (p.name == "unnamed module") p.name = "module in box '${name}' (${id})"
 
+    adoptModuleLineCounts(this, p.lineCounts, "compute")
     attachFieldProbe(this, p)
     prepareLinesForCounting("compute" to ShaderKind.COMPUTE_SHADER)
     p.shaderLines = _shaderLines ?: emptyMap()
@@ -6383,6 +6425,7 @@ fun Box._meshModuleHere(p: Parameters = parameters {}): MeshModulePointer {
 
     if (p.name == "unnamed module") p.name = "mesh module in box '${name}' (${id})"
 
+    adoptModuleLineCounts(this, p.lineCounts, "mesh")
     attachFieldProbe(this, p)
     prepareLinesForCounting(
         "task" to ShaderKind.TASK_SHADER, "mesh" to ShaderKind.MESH_SHADER, "fragment" to ShaderKind.FRAGMENT_SHADER)

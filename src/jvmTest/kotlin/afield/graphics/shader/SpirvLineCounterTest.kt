@@ -247,6 +247,23 @@ class SpirvLineCounterTest {
         assertTrue(counts.refusals.getValue("fragment").contains("__LINE__"))
     }
 
+    /** `moduleHere { lineCounts = ... }` was overwritten by the box's own setting, which is usually none. */
+    @Test
+    fun countsNamedByAModuleBecomeItsBoxesUntilARunStopsNamingThem() {
+        val box = afield.document.graph.Box("names-its-own-counts")
+        val own = ShaderLineCounts()
+        adoptModuleLineCounts(box, own, "graphics")
+        assertTrue(box._shaderLineCounts === own)
+        adoptModuleLineCounts(box, null, "compute")
+        assertTrue(box._shaderLineCounts === own, "the box's compute module says nothing about its graphics one")
+        adoptModuleLineCounts(box, null, "graphics")
+        assertEquals(null, box._shaderLineCounts)
+
+        val here = box.shaderLineCountsHere()
+        adoptModuleLineCounts(box, null, "graphics")
+        assertTrue(box._shaderLineCounts === here, "shaderLineCountsHere() lasts until it is called with OFF")
+    }
+
     @Test
     fun labelsFitTheMargin() {
         assertEquals(listOf("9,999", "10.0k", "123k", "2.1M", "4.3G"), listOf(9_999L, 10_000L, 123_456L, 2_073_600L, 4_294_967_296L).map(ShaderLineHeat::compact))

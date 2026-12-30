@@ -4,6 +4,7 @@
 package afield.simulation.agents
 
 import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.targets.putOwned
 import afield.graphics.vulkan.util.AutoDisposer
 import afield.app.protocol.Rect
 import afield.document.context.fromContext
@@ -373,7 +374,7 @@ class ShaderForestFireSystem(
         previewName: String = "${settings.name}-preview",
         previewViewport: Rect? = null
     ): ModulePointer? {
-        renderTarget.preTargets["${settings.name}-simulation"] = this
+        renderTarget.preTargets.putOwned("${settings.name}-simulation", this, renderer)
         return if (withPreview) blitToScreen(target = renderTarget, name = previewName, viewport = previewViewport) else null
     }
 

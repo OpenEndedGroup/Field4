@@ -27,6 +27,8 @@
 package afield.ui.visualization.treemap
 
 import afield.document.graph.Box
+import afield.document.graph.documentScope
+import afield.document.graph.openKey
 import afield.geometry.path.FLine
 import afield.graphics.color.Colormaps
 import afield.graphics.color.wcagContrast
@@ -584,7 +586,7 @@ fun Box.treemap(
     h: Double = 560.0,
     configure: Treemap.() -> Unit = {},
 ): Treemap {
-    val memory = memories.computeIfAbsent("$id/$channel") { TreemapMemory() }
+    val memory = memories.computeIfAbsent("$openKey/$channel") { TreemapMemory() }
     val map = Treemap(this, channel, root, memory)
     map.w = w
     map.h = h
@@ -606,11 +608,11 @@ fun Box.treemap(
 private const val TREEMAP_CHROME_PX = 72.0
 
 internal fun treemapViewerUid(box: Box, channel: String): String =
-    "${afield.graphics.three.threeDocumentScope(box)}_${box.id}_$channel"
+    "${box.documentScope}_${box.id}_$channel"
 
 /** Forget a treemap's focus, selection and rows, so its next draw starts afresh. */
 fun Box.resetTreemap(channel: String = "treemap") {
-    memories.remove("$id/$channel")
+    memories.remove("$openKey/$channel")
 }
 
 // ---- colour --------------------------------------------------------------------------------------------------

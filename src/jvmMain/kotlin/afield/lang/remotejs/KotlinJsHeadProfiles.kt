@@ -434,7 +434,7 @@ private fun reportRemoteResult(box: Box, response: JSONObject): Boolean {
  */
 internal fun kotlinJsEditorLine(box: Box, payload: JSONObject): Int {
     val line = if (payload.has("line")) payload.optInt("line", 0) else 0
-    val map = KotlinJsSourceMap.forBox(box.id) ?: return line
+    val map = KotlinJsSourceMap.forBox(box) ?: return line
     return when {
         payload.optString("kind") == "ERROR" ->
             map.editorLineForStack(payload.optString("stack", ""), target(box))

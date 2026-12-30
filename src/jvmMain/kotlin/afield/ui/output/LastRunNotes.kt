@@ -7,6 +7,7 @@ import afield.data.collections.get
 import afield.data.collections.times
 import afield.data.graph.fragment
 import afield.document.graph.minusAssign
+import afield.document.graph.openKey
 import afield.document.graph.plusAssign
 import afield.document.properties.compareTo
 import afield.document.workspace.file
@@ -104,7 +105,7 @@ object LastRunNotes {
 
     private val records = ConcurrentHashMap<String, List<Entry>>()
 
-    private fun key(box: Box, property: String) = box.id + "\u001f" + property
+    private fun key(box: Box, property: String) = box.openKey + "\u001f" + property
 
     /**
      * Record a run of [code], which sits in [box]'s [property] starting after box line [lineOffset]
@@ -159,7 +160,7 @@ object LastRunNotes {
      * whole interpreter's state reachable for the life of the session (backlog N0928-7).
      */
     internal fun forgetBox(box: Box) {
-        val prefix = box.id + "\u001f"
+        val prefix = box.openKey + "\u001f"
         records.keys.removeIf { it.startsWith(prefix) }
     }
 

@@ -954,6 +954,15 @@ code {
     background: var(--field-panel);
 }
 
+.ai-chat-missing-image {
+    display: inline-block;
+    margin: 6px 0;
+    padding: 6px 10px;
+    border: 1px dashed var(--field-border-strong);
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
 .ai-chat-markdown pre {
     /*background: var(--field-panel-medium);*/
     /*padding: 6px;*/

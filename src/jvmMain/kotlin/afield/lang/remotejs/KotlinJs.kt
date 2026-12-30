@@ -325,7 +325,7 @@ class KotlinJsExecution : BoxExecution {
         }
 
         val lifecycleName = kotlinJsLifecycleName(inside, strand)
-        val key = "${inside.id}\u0000$strand"
+        val key = "${inside.openKey}\u0000$strand"
         launches.remove(key)?.let { previous ->
             previous.cancel()
             previous.selection.profile.stop(inside, previous.selection, listOf(previous.lifecycleName))
@@ -337,7 +337,7 @@ class KotlinJsExecution : BoxExecution {
             inside.currentRunningStates[strand] = RunningState(next, "launch")
             next
         }
-        send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand, "launch")))
+        sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand, "launch")))
 
         lateinit var tracker: KotlinJsLaunchTracker
         tracker = KotlinJsLaunchTracker(
@@ -347,7 +347,7 @@ class KotlinJsExecution : BoxExecution {
             lifecycleName = lifecycleName,
             selection = selection,
             notifyStopped = {
-                send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, "launch")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand, "launch")))
             },
             onFinished = { launches.remove(key, tracker) },
         )
@@ -388,7 +388,7 @@ class KotlinJsExecution : BoxExecution {
         settle: KotlinJsReceipt,
     ) {
         val watermark = ++inside.fragmentGeneration
-        send(Message("is-running").payload(IsRunning(execute.uid, true, watermark, "__fragment__")))
+        sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, watermark, "__fragment__")))
         val boxSource = inside.getPropertyRaw(execute.property) as? String
         val fragmentContext = boxSource?.takeIf(String::isNotBlank)?.let {
             val firstLine = execute.line.coerceAtLeast(0) + 1
@@ -415,7 +415,7 @@ class KotlinJsExecution : BoxExecution {
                 inside.output.errorProxy(e.message ?: "compile error", "code", 0)
                 settle.finish(false, e.message ?: "compile error")
             } finally {
-                send(Message("is-running").payload(IsRunning(execute.uid, false, watermark, "__fragment__")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, watermark, "__fragment__")))
             }
         }
     }

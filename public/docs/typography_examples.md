@@ -730,8 +730,11 @@ Type `~` in the field to grow it, or put the cursor in the middle and press spac
 
 <iframe title="Type in the Vine font" src="../assets/figures/font-vine.html" loading="lazy" sandbox="allow-scripts allow-downloads" style="width:100%;height:355px;display:block;border:0"></iframe>
 
-Field's own `showText` works from outlines and draws each glyph in one colour, so use a type tester to see
-a font's colours.
+Field's own `showText` works from outlines and draws each glyph in one colour. To draw with a font's colours in
+Field, `vine.toFLines("~~~~", size = 72)` gives the text as filled lines that keep them.
+
+A glyph can carry its background as well. In [An Alphabet in Marbled Ink](chain_marbled_alphabet.md) each letter
+brings its piece of marbled paper, and the rules choose the pieces so that they join.
 
 ### A font that adds
 
@@ -870,6 +873,11 @@ For mixed font runs with geometry anchored to the text, see the
 [shallow-3D reading examples](sentence_diagrams.md#from-geometry-to-a-shallow-3d-reading-space).
 
 ## See also
+
+[An Alphabet in Marbled Ink](chain_marbled_alphabet.md) makes a colour font whose letters lie on one unbroken
+sheet of marbled paper.
+
+[Letters That Dance](chain_dancing_letters.md) cuts letters out of card, pins them to a recorded dancer, and makes a font of the result.
 
 [A Word Cut as a Stencil](chain_stencil_bridges.md) works with the islands inside letter outlines.
 

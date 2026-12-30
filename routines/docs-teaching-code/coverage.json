@@ -25,6 +25,36 @@
   ],
   "code": true,
   "files": {
+    "dev_docs/agents/demos/alife_walls/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/certified_envelope/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/chart_clip/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/chart_primitive/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/confluence_grid/AGENTS.md": {
+      "blob": "bd814d32e3585f71cfa061c2d05e2e4ddd7e76c6",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
     "dev_docs/agents/demos/controls_surface/build.yaml": {
       "blob": "2ae4f60ce407871ae7158b80556d4f6ad17e5c24",
       "reviewed": "2026-12-23",
@@ -49,6 +79,18 @@
       "edited": true,
       "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
     },
+    "dev_docs/agents/demos/frame_history_reprojection/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/gpu_probe_bench/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
     "dev_docs/agents/demos/gpu_probe_bench/document.md": {
       "blob": "0656478499de30075a4f4aea28e06ed89bb54263",
       "reviewed": "2026-12-23",
@@ -66,6 +108,66 @@
       "reviewed": "2026-12-23",
       "edited": true,
       "note": "Reviewed the one changed pressure-chain body and its exact copies. Live defaults matched all four sweep rows and all six claims; eight and three sweep pairs, 33x33 tail dispatch, and the regenerated starting place verified."
+    },
+    "dev_docs/agents/demos/interaction_nets_lambda/AGENTS.md": {
+      "blob": "bd814d32e3585f71cfa061c2d05e2e4ddd7e76c6",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/keyframe_key_discovery/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/marf_demo/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/midi_clip/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/path_tracer_instrument/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/path_tracing_emitters/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/path_tracing_medium/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/skinned_characters/AGENTS.md": {
+      "blob": "bd814d32e3585f71cfa061c2d05e2e4ddd7e76c6",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/solidsl_inverse/AGENTS.md": {
+      "blob": "c0b9b374eb4ea26b36f9f94af806c214dba94206",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
+    },
+    "dev_docs/agents/demos/three_handles/AGENTS.md": {
+      "blob": "758c45cf9ca2ac2fab59e4e4417f6c694dc19b97",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Shell launch and screenshot commands attach to the document workspace. Checked path rejection and stored-code semantics."
     },
     "dev_docs/agents/transcripts/actor_relay.yaml": {
       "blob": "4f7259754e73ebe3a313b3d0d747cf38433ee02e",
@@ -86,10 +188,10 @@
       "note": "Reviewed the changed log-law mapping body in all its authored copies. Verified identical default geometry, all edited control initial values, cached slider continuity and reset, and the rebuilt gain slider through the regenerated starting place. Republished four real output channels."
     },
     "dev_docs/agents/transcripts/discrete_energy.yaml": {
-      "blob": "172d25d538996a93886f6eb8447c7a144a40712f",
-      "reviewed": "2026-12-19",
-      "edited": true,
-      "note": "Reviewed all four changed Kotlin bodies. Original and revised default GPU and queens finish identically; edited queens, Sudoku clue, convergence tolerance and check steps verified in Field, including normal compute shader reload. Starting-place sidecars match."
+      "blob": "3705b9b187802e71368d1883b4723c98abbd5642",
+      "reviewed": "2026-12-29",
+      "edited": false,
+      "note": "Checked all three inferred properties through the GPU descent and child comparison. Removing the first clue changed the 5 from fixed to inferred. Both boards finished at zero energy and GPU and CPU assignments agreed at step 40."
     },
     "dev_docs/agents/transcripts/docs_capture/reactive_props_up.yaml": {
       "blob": "481cfb700aea5144fd22537c49876bbc5b3fb618",
@@ -139,6 +241,18 @@
       "edited": true,
       "note": "Reviewed both Kotlin bodies. Compared original and revised renderer output, shortened the trail in the running box, and checked the normal shader reload."
     },
+    "dev_docs/agents/transcripts/shared_kotlin_garden.yaml": {
+      "blob": "935ad5170793e5f432f41b7b02c5d8793c12b92a",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Inferred prop types checked in Field. Garden view showed five pink and seven blue petals. Child inherited the original and edited greetings."
+    },
+    "dev_docs/agents/transcripts/two_box_context.yaml": {
+      "blob": "10015706080b860859b901f5f16726f5a70e8145",
+      "reviewed": "2026-12-30",
+      "edited": false,
+      "note": "Inferred prop types checked in Field. Garden view showed five pink and seven blue petals. Child inherited the original and edited greetings."
+    },
     "public/docs/animation_time_model.md": {
       "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
       "reviewed": "2026-12-12",
@@ -164,10 +278,10 @@
       "note": "Reviewed both changed Kotlin bodies. Original and revised defaults have identical queens board and all 76 Sudoku board events; eight queens and an extra Sudoku clue still solve. Both published captures regenerated byte-for-byte."
     },
     "public/docs/field_probes.md": {
-      "blob": "fdfb678c92c715d62fb469e2a31ec35d902e16b5",
-      "reviewed": "2026-12-23",
+      "blob": "40d7d8d8dae80f9f2b76c26b51b1e8e3d4553016",
+      "reviewed": "2026-12-29",
       "edited": true,
-      "note": "Reviewed both changed API listing bodies against source. Actual fragment recording verified default capacity and explicit 2048 cap, rank, interpolated median and z-score with 0.25 and 0.75 query edits."
+      "note": "Reviewed all eight new transcript-backed fences. Linked the counting API and checked live shader and Kotlin totals at 65536 and 64 inputs, pixel highlighting and ordinary Reload Shader."
     },
     "public/docs/files_and_paths.md": {
       "blob": "6dec1f33323dea2cc1b70de6583d1311a04a2b74",
@@ -176,10 +290,10 @@
       "note": "Reviewed the shelf completion body, checked the original and revised defaults, then reran the edited inventory and verified suggestion rows, documentation and value previews in the real popup."
     },
     "public/docs/funFeatures.md": {
-      "blob": "43aeb1e4da24016d02f9ec7a1569fc06167ce278",
-      "reviewed": "2026-12-28",
-      "edited": false,
-      "note": "Reviewed relay capture timing. Three seconds at 20 fps gives ten hops and two holds per relay. Edited three laps gave 15 hops and three holds each."
+      "blob": "2856161416688cfd48d010f209e171c53790415c",
+      "reviewed": "2026-12-30",
+      "edited": true,
+      "note": "Mars: Julian midnight, inspectable longitude and reference links. Field default 29.5°, 14 March 36.8°, restored 29.5°."
     },
     "public/docs/interpolants_examples.md": {
       "blob": "c49eaac4f68ca1cd116b5fad0d120ac464e74db8",
@@ -228,6 +342,12 @@
       "reviewed": "2026-12-18",
       "edited": true,
       "note": "Reviewed the new wax scene. Original and revised defaults matched pixel for pixel at 31 spp denoised; editing scatterDistance to 0.03 in the same box deepened shading. Recaptured the default and checked three API anchors."
+    },
+    "public/docs/tour_connecting_boxes.md": {
+      "blob": "6617c27d74e6e2a9a1e85a90ca8166c258f5f22b",
+      "reviewed": "2026-12-30",
+      "edited": true,
+      "note": "Checked the shared Flower example and its published screenshot. Linked prop and markdown and explained how to edit the settings and the matching check."
     },
     "public/docs/web.md": {
       "blob": "acf2d70cfff83d7ffb2b7ea4f6483638ef7579e0",

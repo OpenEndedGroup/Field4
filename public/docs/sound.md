@@ -197,6 +197,7 @@ synth voice (no Dirt-Samples found; set FIELD_DIRT_SAMPLES to use real samples)
 * [Faust](faust.md#what-it-sounds-like-at-eight-voices-and-at-one) — a pattern playing a Faust instrument.
 * [FM-1 simulator](fm1.md) — a pattern playing one track of a groovebox, beside its own DX7, 303 and 808 tracks.
 * [Eigendrum](eigendrum.md) — a drum made from any shape you draw, struck by a pattern, a pad or the mouse.
+* [A bowed string](bowed_strings.md) — a violin's strings under a bow you hold, with a slider, a pointer or a pen.
 * [Subharmonic Synthesis](subharmonic_sound.md) — a new tone under a bassline, drums and film dialogue.
 * [A pattern in space](pat_spatial.md) — a pattern rendered binaurally through Steam Audio.
 * [How to make sound in Field](sound_paths.md#one-buffer-three-paths) and
@@ -831,6 +832,20 @@ Where it could go next:
 - **Felt and preparations that touch the strike**: a hammer hitting a screw, felt between hammer and
   string.
 - **Several masses on one string solved together**, for two bolts that pull against each other.
+
+## A bowed string
+
+`BowedStrings` is a violin's four strings under one bow. It takes the same patterns as the piano, or
+you can bow it yourself, with sliders, a pointer or a pen:
+
+```diffstatic {data-lang=kotlin}
+val fiddle = BowedStrings()
+fiddle.play(pat("<[g3 b3 d4 g4] [a4 fs4 d4 a3]>"), cycles = 8, cps = 0.5)
+audio(fiddle, gain = 0.8f)
+```
+
+[A Bowed String You Can Play](bowed_strings.md) shows the string slowed down, and what happens when you
+press too hard.
 
 <a id="what-a-voice-caption-promises"></a>
 

@@ -203,7 +203,7 @@ class AutosaveSubsystemMarkingTest {
         a.output.displayProxy = { _, _ -> }
         a.controlGroup("controls") { slider("gain", min = 0.0, max = 1.0, initialValue = 0.25) { } }
         info.assertMarkedAndSaved("a", "_controlGroupValues")
-        val id = controllerControlsForBox("a").single().id
+        val id = controllerControlsForBox(a).single().id
         updateControllerControlValue(id) { it.copy(value = 0.875) }
         assertTrue("0.875" in info.assertMarkedAndSaved("a", "_controlGroupValues").toString())
     }
@@ -219,7 +219,7 @@ class AutosaveSubsystemMarkingTest {
         a.output.displayProxy = { _, _ -> }
         a.controlGroup("controls") { slider("gain", min = 0.0, max = 1.0, initialValue = 0.25) { } }
         info.assertMarkedAndSaved("a", "_controlGroupValues")
-        val id = controllerControlsForBox("a").single().id
+        val id = controllerControlsForBox(a).single().id
         for (step in 1..5) updateControllerControlValueProgrammatically(id) { it.copy(value = step / 10.0) }
         assertTrue("0.5" in info.assertMarkedAndSaved("a", "_controlGroupValues").toString())
     }

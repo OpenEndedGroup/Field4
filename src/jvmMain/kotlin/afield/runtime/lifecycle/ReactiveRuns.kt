@@ -8,6 +8,7 @@ import afield.data.table.rem
 import afield.data.table.times
 import afield.document.graph.autorun
 import afield.document.graph.nested
+import afield.document.graph.openKey
 import afield.document.graph.preamble
 import afield.runtime.execution.launches
 import afield.ui.notation.with
@@ -139,13 +140,6 @@ object ReactiveRuns {
 
     private fun label(b: Box?): String = b?.let { it.name.ifBlank { it.id } } ?: "?"
 
-    /**
-     * [box] in its document: the uid alone is not unique across open documents (a copied document
-     * keeps its uids), so every per-box record here is keyed by document file and uid.
-     */
-    internal fun docKey(box: Box): String =
-        (if (box.isInsideInitialized()) box.inside.filename else "") + "\u0000" + box.id
-
     // ---------------------------------------------------------------------------------------------
     // Run tracking (called by KotlinExecution.executeInBox)
 
@@ -175,7 +169,7 @@ object ReactiveRuns {
                 st.startSeq = PropertyDependencies.clock.incrementAndGet()
                 st.pulled.clear()
                 st.changes.clear()
-                lastRunStart[docKey(box)] = st.startSeq
+                lastRunStart[box.openKey] = st.startSeq
             }
         }
         event("start ${label(box)} $mode")
@@ -273,7 +267,7 @@ object ReactiveRuns {
                 problems += "'${label(s)}' was already running for another read and did not set '$name' (${ok ?: "timeout"})"
                 continue
             }
-            val key = "${docKey(s)}|$name"
+            val key = "${s.openKey}|$name"
             val st = runs[reader]
             val readerInRun = st != null && synchronized(st) { st.depth > 0 }
             if (readerInRun) {
@@ -309,7 +303,7 @@ object ReactiveRuns {
     fun stamp(): Long = PropertyDependencies.clock.incrementAndGet()
 
     /** True when a pull ran [box] successfully, launched after [stamp]. */
-    fun pulledSince(box: Box, stamp: Long): Boolean = (pulledOk[docKey(box)] ?: 0L) > stamp
+    fun pulledSince(box: Box, stamp: Long): Boolean = (pulledOk[box.openKey] ?: 0L) > stamp
 
     /** Pulls under way, by supplier: completed with the supplier's verdict when its run finishes. */
     private val inFlight = ConcurrentHashMap<Box, CompletableDeferred<Boolean>>()
@@ -326,7 +320,7 @@ object ReactiveRuns {
                 launchNow(s)
             }
             val ok = waitFor(done, reader)
-            if (ok == true) pulledOk[docKey(s)] = launchedAt
+            if (ok == true) pulledOk[s.openKey] = launchedAt
             return ok
         } finally {
             inFlight.remove(s, done)
@@ -470,7 +464,7 @@ object ReactiveRuns {
 
     private val downDeclared: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    private fun downKey(box: Box, name: String) = docKey(box) + "\u0000" + name
+    private fun downKey(box: Box, name: String) = box.openKey + "\u0000" + name
 
     /** [box]'s code declared [name] with `propDown` / `propUpDown`; recorded when the macro expands. */
     fun declaredDown(box: Box, name: String) {
@@ -525,7 +519,7 @@ object ReactiveRuns {
 
     /** Whether any per-box record of [box] is still held; for tests. */
     internal fun remembers(box: Box): Boolean {
-        val k = docKey(box)
+        val k = box.openKey
         return runs.containsKey(box) || lastRunStart.containsKey(k) || pulledOk.containsKey(k) ||
             lastPull.keys.any { it.startsWith("$k|") } || downDeclared.any { it.startsWith(k + "\u0000") }
     }
@@ -536,7 +530,7 @@ object ReactiveRuns {
      * state so its end is still seen.
      */
     fun forgetDown(box: Box) {
-        val key = docKey(box)
+        val key = box.openKey
         runs.computeIfPresent(box) { _, st -> if (synchronized(st) { st.depth > 0 || st.waiters.isNotEmpty() }) st else null }
         lastRunStart.remove(key)
         pulledOk.remove(key)
@@ -755,7 +749,7 @@ object ReactiveRuns {
                     if (e.key.supplier != c.holder.id || e.key.name != c.name) continue
                     val reader = info.boxes[e.key.reader] ?: continue
                     if (reader === c.writer || reader.getPropertyRaw("_tombstone").isTrue()) continue
-                    val seen = maxOf(e.lastSeq, lastRunStart[docKey(reader)] ?: 0L)
+                    val seen = maxOf(e.lastSeq, lastRunStart[reader.openKey] ?: 0L)
                     if (seen >= c.seq) continue
                     out.merge(reader, c.seq, ::minOf)
                 }
@@ -763,7 +757,7 @@ object ReactiveRuns {
             // Readers rerun in the order they last ran (pickNext still puts a reader after any waiting
             // box that feeds it): a set of passes launched in pipeline order, whose modules dispatch in
             // the order they were added, keeps that order. Then by the earliest change each missed.
-            return out.entries.sortedWith(compareBy({ lastRunStart[docKey(it.key)] ?: Long.MAX_VALUE }, { it.value }))
+            return out.entries.sortedWith(compareBy({ lastRunStart[it.key.openKey] ?: Long.MAX_VALUE }, { it.value }))
                 .associate { it.key to it.value }
         }
 

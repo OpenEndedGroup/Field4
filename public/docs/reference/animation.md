@@ -2,7 +2,7 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # Animation
 
-14 source file(s), 243 public symbol(s), 69 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+15 source file(s), 245 public symbol(s), 71 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -282,6 +282,17 @@ A diagnostic two-joint clip, explicitly unrelated to learned motion or simulated
 | <a id="motionexamples-kt--motionexamples--contractclip"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">contractClip</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">MotionClip</span></code>](source/jvmMain/afield/animation/mocap/MotionExamples/#L13) |  |
 | <a id="motionexamples-kt--motionexamples--recordcontractclip"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">recordContractClip</span><span class="p">(</span><span class="n">directory</span><span class="p">:</span> <span class="nc">Path</span><span class="p">)</span></code>](source/jvmMain/afield/animation/mocap/MotionExamples/#L30) |  |
 
+## MotionFacing.kt { #motionfacing-kt }
+
+`src/jvmMain/kotlin/afield/animation/mocap/MotionFacing.kt` — [read the source](source/jvmMain/afield/animation/mocap/MotionFacing/)
+
+### Top-level functions { #motionfacing-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="motionfacing-kt--facing"></a>[<code class="highlight"><span class="k">fun</span> <span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">facing</span><span class="p">(</span><span class="n">left</span><span class="p">:</span> <span class="nc">K</span><span class="p">,</span> <span class="n">right</span><span class="p">:</span> <span class="nc">K</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionFacing/#L35) | Every pose turned about the vertical to face the same way. Afterwards x runs from the `left` side to the `right`, y is still up, z is towards the front or the back, and the point between the two sides is at x and z of 0. |
+| <a id="motionfacing-kt--standing"></a>[<code class="highlight"><span class="k">fun</span> <span class="p">&lt;</span><span class="nc">K</span> <span class="p">:</span> <span class="nc">Any</span><span class="p">&gt;</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="p">.</span><span class="nf">standing</span><span class="p">(</span><span class="n">feet</span><span class="p">:</span> <span class="nc">Collection</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Map</span><span class="p">&lt;</span><span class="nc">K</span><span class="p">,</span> <span class="nc">Vec3</span><span class="p">&gt;</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/mocap/MotionFacing/#L66) | Every pose moved over the floor so that the one of `feet` that is on the ground stays where it is, and the rest of the body moves over it. The ground, the lowest level the feet keep coming back to, is put at y = 0. With both feet down the shift is shared between them. |
+
 ## MotionFootfalls.kt { #motionfootfalls-kt }
 
 `src/jvmMain/kotlin/afield/animation/mocap/MotionFootfalls.kt` — [read the source](source/jvmMain/afield/animation/mocap/MotionFootfalls/)
@@ -302,7 +313,7 @@ One foot landing and holding still.
 
 `src/jvmMain/kotlin/afield/animation/mocap/MotionLoops.kt` — [read the source](source/jvmMain/afield/animation/mocap/MotionLoops/)
 
-**Used in:** [A Dancer in Two Sheets](../chain_paper_dancer.md)
+**Used in:** [Letters That Dance](../chain_dancing_letters.md), [A Dancer in Two Sheets](../chain_paper_dancer.md)
 
 ### Top-level functions { #motionloops-kt-functions }
 

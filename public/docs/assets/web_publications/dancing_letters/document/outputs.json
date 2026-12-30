@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-30T14:20:52.686Z",
+  "documentName": "dancing_letters",
+  "outputs": [
+    {
+      "uid": "dancing_pins",
+      "channel": "pins",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 960,
+      "height": 360,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "dancing_font",
+      "channel": "type here",
+      "open": true,
+      "warnings": [
+        "Frame omitted: frame has not loaded or is from another origin"
+      ],
+      "kinds": [],
+      "width": 680,
+      "height": 350,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "dancing_card",
+      "channel": "a sheet of card",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 960,
+      "height": 305,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "dancing_word",
+      "channel": "dance",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 960,
+      "height": 307,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "dancing_word",
+      "channel": "word",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 322,
+      "path": "outputs/4.html"
+    }
+  ]
+}

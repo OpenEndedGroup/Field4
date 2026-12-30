@@ -113,10 +113,13 @@ nav:
     - A Tracked Body, Measured and Heard: chain_tracked_body.md
     - A Drawn Outline, Repaired and Offset: chain_squircle_offsets.md
     - A Rhino File, Path Traced: chain_rhino_render.md
+    - Shaded Relief, Checked by a Path Tracer: chain_relief_light.md
     - "Kirigami: a Sheet That Opens Into a Shape, Cut and Counted": chain_kirigami_solid.md
     - A Creature's Footfalls, Heard: chain_creature_footfalls.md
     - A Dancer Combs the Ink: chain_danced_marbling.md
+    - An Alphabet in Marbled Ink: chain_marbled_alphabet.md
     - A Dancer in Two Sheets: chain_paper_dancer.md
+    - Letters That Dance: chain_dancing_letters.md
     - The Shape of a Sound: chain_sound_shapes.md
     - A Machine Ties a Knot: chain_machine_knots.md
     # Last in Long Way Round, after the chain pages and grouped: the explainer talks, which chains.md
@@ -128,9 +131,12 @@ nav:
       - Teichmüller Maps: explainer_teichmuller.md
       - Mojo in Six Boxes: explainer_mojo.md
       - Where the Bytes of a GIF Go: explainer_gif.md
+      - Files as Pictures: files_as_pictures.md
       - Machines That Draw: explainer_machines.md
       - When Patterns Meet: explainer_moire.md
+      - A Sentence Is One Number: explainer_dasher.md
       - A Language Model Built by Hand: explainer_transformer.md
+      - Where Is Mars?: explainer_mars.md
   - Working in a Document:
     # First in the section: panning, zooming, Cmd Cmd-and-hold between boxes and the nine bookmark
     # slots, i.e. how you get around a document before you do anything in it. It absorbed the old
@@ -358,6 +364,8 @@ nav:
       - Subharmonic Synthesis: subharmonic_sound.md
       # Modal synthesis from geometry: the modes of a drawn drum head.
       - "Eigendrum: Hear the Shape of a Drum": eigendrum.md
+      # Friction on a string: its body can be one of Eigendrum's outlines.
+      - A Bowed String You Can Play: bowed_strings.md
       - Loris Partial Tracks and Resynthesis: loris.md
       - "Audio Curves: Sound as a Few Controls": audio_curves.md
       - Sonic Pi: sonic_pi.md
@@ -444,6 +452,7 @@ nav:
     - Lua in a Box: lua.md
     - Mojo in a Box: mojo.md
     - PostScript in a Box: postscript.md
+    - Logo in a Box: logo.md
     # The desktop, browser-tab side of RemoteJS, beside the other guest languages. Its WebXR and
     # headset reference (ar_reference.md) stays under Heads & Headsets.
     - Javascript in a Browser Tab: remotejs.md
@@ -532,6 +541,7 @@ nav:
       - Ray Tracing Examples: ray_tracing_examples.md
       - Streaming Diffusion: streaming_diffusion.md
       - Particles, Cloth & Constraints: physics.md
+      - "Driving a Car: Tyres & Route Planning": vehicle_dynamics.md
       - Pressure Membranes: pressure_membranes.md
       # Directly after the hand-written particle systems, because it is the same compute-then-draw
       # shape with the rule replaced by a trained network — a velocity field in tier one, a Deep

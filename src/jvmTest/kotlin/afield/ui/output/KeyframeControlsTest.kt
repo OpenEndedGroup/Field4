@@ -20,7 +20,7 @@ class KeyframeControlsTest {
 
     private fun newBox(): Box = Box("kfdelegates-${System.nanoTime()}").also { it.output.displayProxy = { _, _ -> } }
 
-    private fun live(box: Box) = controllerControlsForBox(box.id).associateBy { it.label }
+    private fun live(box: Box) = controllerControlsForBox(box).associateBy { it.label }
 
     private fun Box.gesture(label: String, change: (ControllerControl) -> ControllerControl) {
         val (_, control) = controlGroupControlsWithKeys(this, "look").first { it.second.label == label }

@@ -8,6 +8,7 @@ import afield.data.table.minus
 import afield.data.table.plus
 import afield.data.table.rem
 import afield.data.table.times
+import afield.document.graph.documentKey
 import afield.runtime.lifecycle.map
 import afield.runtime.lifecycle.plus
 import afield.runtime.lifecycle.rem
@@ -25,7 +26,6 @@ import afield.graphics.vulkan.*
 import afield.media.stream.*
 import afield.media.video.*
 import afield.tools.docs.format
-import afield.ui.output.outputDocument
 import afield.ui.output.templates.filter
 import kotlinx.serialization.json.*
 
@@ -128,7 +128,7 @@ internal class ExecutionTrace(
                 .ifBlank { if (ok) "" else "Execution did not complete, or its launch was cancelled" }.take(32768)
         )
         ExecutionReports.publish(box, result)
-        BoxOutputLog.observeVerdict(result, outputDocument(box))
+        BoxOutputLog.observeVerdict(result, box.documentKey)
         downstream?.invoke(Message("execution-verdict").payload(result))
     }
 

@@ -4219,6 +4219,16 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-box", "@last", "{screenshot}", "--padding", "16", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="figure-tall-panel",
+            description="An automatic panel stops at 80% of the window on the canvas, and opens to its whole picture in a presentation figure's host.",
+            commands=[
+                "new-box --name TallFigureRegression",
+                shell_join(["run", "@last", "--file", str(TOOLS_ROOT / "ui_regressions/figure-tall-panel.kt")]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/figure-tall-panel.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-box", "@last", "{screenshot}", "--padding", "16", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="three-xray",
             description="X-ray renders hidden geometry while preserving nearest-surface picks, saved evidence and idle rendering.",
             commands=[

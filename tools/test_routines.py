@@ -748,7 +748,8 @@ class Factory(Isolated):
         self.assertEqual(codex[-5:], ["--model", "m", "-c", "model_reasoning_effort=xhigh", "-"])
         self.assertNotIn("--ephemeral", codex)
         self.assertEqual(claude[-4:], ["--model", "opus", "--effort", "high"])
-        self.assertEqual(named[-2:], ["--session-id", "s-1"])
+        self.assertIn("--bg", named)
+        self.assertNotIn("--session-id", named)
 
     def test_check_knows_the_recommendation_keys(self):
         write_routine(self.tmp, "good", runner="claude", **{"claude-model": "opus", "effort": "high"})
@@ -820,22 +821,46 @@ class Factory(Isolated):
                 self.assertEqual(routines.run(routine, self.tmp), 0)
         self.assertEqual(seen.read_text(), "mine")
 
-    def test_claude_runs_wait_for_their_background_agents_and_say_when_they_were_stopped(self):
-        seen = self.tmp / "seen"
-        fake = self.tmp / "claude"
-        fake.write_text(f"#!{sys.executable}\nimport os\nopen({str(seen)!r}, 'w').write(os.environ.get('CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS', '-'))\n")
-        fake.chmod(0o755)
+    def test_claude_job_is_joinable_until_done_then_resumable(self):
         write_routine(self.tmp, "alpha", runner="claude")
         routine = routines.find("alpha", self.tmp)
-        # The caller's own value wins (setdefault), so run without one: a session resumed with
-        # CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 ran this suite on 2026-12-03 and saw its own 0.
-        without = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"}
-        with mock.patch("llms.find_executable", return_value=str(fake)), \
-                mock.patch.dict("os.environ", without, clear=True), \
-                mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
+        sid = "12345678-1111-4222-8333-944455556666"
+        row = dict(sessionId=sid, id=sid[:8], kind="background", pid=123)
+        project = self.tmp / "projects" / "test"
+        project.mkdir(parents=True)
+        (project / f"{sid}.jsonl").write_text(json.dumps({"type": "assistant", "message": {
+            "content": [{"type": "text", "text": "result here"}]}}) + "\n")
+        states = iter(["working", "blocked", "done", "done"])
+        def query(*args):
+            state = next(states)
+            if state == "blocked":
+                source = str(next((routines.RUN_LOGS / "alpha").glob("*.log")))
+                with mock.patch("routine_claude.jobs", return_value=[row]):
+                    self.assertEqual(routines.resume_argv(routine, source)[0], ["/bin/claude", "attach", sid[:8]])
+            return [dict(row, state=state)]
+        with mock.patch("llms.find_executable", return_value="/bin/claude"), \
+                mock.patch.object(routines, "CLAUDE_PROJECTS", project.parent), \
+                mock.patch.object(routines, "KeepAwake"), mock.patch("routine_claude.time.sleep"), \
+                mock.patch("routine_claude.jobs", side_effect=query), redirect_stdout(io.StringIO()), \
+                mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout="claude attach 12345678", stderr="")) as call:
             self.assertEqual(routines.run(routine, self.tmp), 0)
-        self.assertEqual(seen.read_text(), routines.claude_background_wait(routine))
-        self.assertNotEqual(seen.read_text(), "-")
+            self.assertEqual(call.call_args.args[0], ["/bin/claude", "stop", sid[:8]])
+            log = next((routines.RUN_LOGS / "alpha").glob("*.log"))
+            self.assertEqual(log.read_text().count("result here"), 1)
+            with mock.patch("routine_claude.jobs", return_value=[]):
+                self.assertEqual(routines.resume_argv(routine, str(log))[0], ["/bin/claude", "--resume", sid])
+
+    def test_claude_timeout_stops_worker_even_before_first_poll(self):
+        import routine_claude
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout="claude attach 12345678", stderr="")) as call:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                routine_claude.supervise(["claude", "--bg"], "prompt", 0, self.tmp,
+                                         {"FIELD_ROUTINE_NAME": "alpha"}, io.StringIO(), self.tmp, mock.Mock())
+            self.assertEqual(call.call_args.args[0], ["claude", "stop", "12345678"])
+
+    def test_old_claude_logs_report_stopped_agents(self):
+        write_routine(self.tmp, "alpha", runner="claude")
+        routine = routines.find("alpha", self.tmp)
         # The line `claude -p` printed on 3 December, when it gave up on self-improve's agents.
         log = ("# routine alpha at 2026-12-03T03:45:42+01:00 in /r\n# runner: claude\n"
                'Background tasks still running 10m after the last turn (subagent "Nightly branch 1 box-of-smoke", '
@@ -857,11 +882,11 @@ class Factory(Isolated):
         slot = routines.local_clock()
         with mock.patch("llms.find_executable", return_value="/x/claude"), \
                 mock.patch.dict("os.environ", without, clear=True), \
-                mock.patch.object(routines, "run_bounded", return_value=0) as spawn, \
+                mock.patch("routine_claude.supervise", return_value=0) as spawn, \
                 mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
             self.assertEqual(routines.run(routine, self.tmp, scheduled_slot=slot), 0)
-        self.assertEqual(spawn.call_args.kwargs["env"]["CLAUDE_CODE_RETRY_WATCHDOG"], "1")
-        self.assertEqual(spawn.call_args.kwargs["timeout"], (1 + routines.USAGE_LIMIT_WAIT_HOURS) * 3600)
+        self.assertEqual(spawn.call_args.args[4]["CLAUDE_CODE_RETRY_WATCHDOG"], "1")
+        self.assertEqual(spawn.call_args.args[2], (1 + routines.USAGE_LIMIT_WAIT_HOURS) * 3600)
 
     def test_codex_limit_reset_reads_both_forms_and_only_a_limit_at_the_end(self):
         now = dt.datetime(2026, 12, 26, 15, 9, tzinfo=dt.timezone.utc)
@@ -1064,14 +1089,22 @@ else:
         log.write_text(claude_head + "work\n# exit 0\n")
         routine = routines.find("alpha", self.tmp)
         with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
-            argv, cwd = routines.resume_argv(routine, str(log))
+            with mock.patch("routine_claude.jobs", return_value=[]):
+                argv, cwd = routines.resume_argv(routine, str(log))
             self.assertEqual(argv, ["/bin/claude", "--resume", sid])
+            with mock.patch("routine_claude.jobs", return_value=[dict(sessionId=sid, pid=1, kind="interactive")]):
+                with self.assertRaisesRegex(SystemExit, "already open"):
+                    routines.resume_argv(routine, str(log))
+            (logs / "last-run.json").write_text(json.dumps({"log": str(log), "session": {"id": sid}}))
+            with mock.patch.object(routines, "_running", return_value=True):
+                with self.assertRaisesRegex(SystemExit, "without live attachment"):
+                    routines.resume_argv(routine, str(log))
             self.assertEqual(cwd, self.tmp)
             for bad in ("/etc/passwd", str(self.tmp / "elsewhere.log")):
                 with self.assertRaises(SystemExit):
                     routines.resume_argv(routine, bad)
             (projects / "-x" / f"{sid}.jsonl").unlink()
-            with self.assertRaisesRegex(SystemExit, "use Hand off"):
+            with mock.patch("routine_claude.jobs", return_value=[]), self.assertRaisesRegex(SystemExit, "use Hand off"):
                 routines.resume_argv(routine, str(log))
 
     def test_a_handoff_brief_says_what_the_run_did_and_starts_its_agent_on_it(self):

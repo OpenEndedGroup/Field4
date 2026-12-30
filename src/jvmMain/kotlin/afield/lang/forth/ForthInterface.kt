@@ -110,7 +110,7 @@ class ForthExecution(val inside: Box) : BoxExecution {
         configureOutputProxies(inside, reply, originSession)
         inside.output.displayProxy = { channel, content ->
             hadVisibleOutput = true
-            send(Message("set-output").payload(Set_output(inside.id, "outputarea", channel, content.toString())))
+            sendToDocument(inside, Message("set-output").payload(Set_output(inside.id, "outputarea", channel, content.toString())))
         }
         forth.onOutput = { text ->
             if (text.isNotBlank()) hadVisibleOutput = true
@@ -162,7 +162,7 @@ class ForthExecution(val inside: Box) : BoxExecution {
         val trace = ExecutionTrace.forEngine(inside, execute, mode, reply)
         inMain {
             val wm = ++inside.fragmentGeneration
-            send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
             val hadVisibleOutput = configureForthOutput(
                 inside = inside,
                 executeLine = execute.line,
@@ -198,7 +198,7 @@ class ForthExecution(val inside: Box) : BoxExecution {
                 ok = diagnostics.isEmpty()
             } finally {
                 trace.finish(ok)
-                send(Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
             }
         }
     }
@@ -250,7 +250,7 @@ class ForthExecution(val inside: Box) : BoxExecution {
                     inside.displayError(diag.message, line = errLine, property = "code")
                 }
                 trace.finish(false, "the box did not define its words without a diagnostic")
-                send(Message("is-running").payload(IsRunning(execute.uid, false, wm, strand)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, strand)))
                 return@inMain
             }
 
@@ -274,7 +274,7 @@ class ForthExecution(val inside: Box) : BoxExecution {
                 val generation = inside.runGeneration.getOrPut(strand) { -1 } + 1
                 inside.runGeneration[strand] = generation
 
-                send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
 
                 val job = inMain {
                     forth.addStrand(strand, strandWord)
@@ -306,12 +306,12 @@ class ForthExecution(val inside: Box) : BoxExecution {
                     } finally {
                         if (inside.currentRunningStates[strand]?.watermark == generation) inside.currentRunningStates.remove(strand)
                         forth.removeStrand(strand)
-                        send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                        sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                     }
                 }
                 strandJobs[strand] = job
             } else {
-                send(Message("is-running").payload(IsRunning(execute.uid, false, wm, strand)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, strand)))
             }
             // The words are defined and the strand, if the last token named one, is running. A
             // box whose last token is not a colon definition is a successful launch that simply

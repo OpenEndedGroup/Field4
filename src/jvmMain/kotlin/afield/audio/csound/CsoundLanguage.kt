@@ -7,6 +7,7 @@ package afield.audio.csound
 
 
 import afield.document.graph.Box
+import afield.document.graph.sendToDocument
 import afield.runtime.execution.BoxExecution
 import afield.runtime.execution.advanceRunGenerations
 import afield.runtime.execution.clearErrorStatus
@@ -105,17 +106,17 @@ class CsoundExecution(val inside: Box) : BoxExecution {
                     runCatching { inside.displayError(p.message, "code", if (p.line > 0) doc.orchestra.firstLine + p.line else execute.line + 1) }
                 }
                 trace.finish(false, "the orchestra did not compile")
-                send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 return@inMain
             } catch (t: Throwable) {
                 inside.displayError(t.message ?: t.javaClass.simpleName, line = execute.line + 1, property = "code")
                 trace.finish(false, "Csound did not start")
-                send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 return@inMain
             }
             clearErrorStatus(inside, trace.reply, originSession)
             running = state
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
             trace.finish(true)
             inMain {
                 try {
@@ -127,7 +128,7 @@ class CsoundExecution(val inside: Box) : BoxExecution {
                     state.csound.poll()
                     if (running === state) running = null
                     state.close()
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 }
             }
         }

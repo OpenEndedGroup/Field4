@@ -88,6 +88,9 @@ lines(outline, fitted, w = 640.0, h = 274.0, fitToSize = true)
 Here every arm turns at its own steady speed. [Machines that draw](explainer_machines.md) uses bars and pivots
 turned by a single crank, and searches for the ones that draw a given curve.
 
+Astronomers used wheels on wheels for two thousand years. [Where is Mars?](explainer_mars.md#a-wheel-on-a-wheel) turns
+Ptolemy's machine beside the real sky and measures how far it misses.
+
 ### A torus drawing machine
 
 Follow the links from the fixed hub to the bright tip. The first arm describes a circle. The

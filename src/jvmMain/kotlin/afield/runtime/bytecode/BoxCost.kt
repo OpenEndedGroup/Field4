@@ -10,6 +10,10 @@ import afield.app.protocol.Message
 import afield.app.protocol.handlers
 import afield.app.protocol.payload
 import afield.app.server.thisSessionInfo
+import afield.document.graph.Box
+import afield.document.graph.documentKeyHere
+import afield.document.graph.openKey
+import afield.document.graph.openKeyOf
 import afield.runtime.lifecycle.RunsAt
 import afield.runtime.lifecycle.installHandlers
 import kotlinx.serialization.json.Json
@@ -182,26 +186,35 @@ object BoxCost {
      */
     @JvmField @Volatile var active: Boolean = false
 
-    /** Measure box [uid] (or stop, [on] false). Takes effect at its next run. */
-    fun measure(uid: String, on: Boolean = true) {
+    /**
+     * Measure box [uid] (or stop, [on] false). Takes effect at its next run. With a [document] (`Box.documentKey`) only
+     * that document's box is meant; without, the box of that id in every open document, which is what box code wants
+     * unless two copies of its document are open.
+     */
+    fun measure(uid: String, on: Boolean = true, document: String? = null) {
+        val key = if (document == null) uid else openKeyOf(document, uid)
         synchronized(this) {
-            measured = if (on) measured + uid else measured - uid
+            // Stopping one document's box also ends a measurement asked for by id alone.
+            measured = if (on) measured + key else measured - key - uid
             if (on) active = true
         }
         lprintln("debug,execution,bytecode", "box cost: ${if (on) "measuring" else "not measuring"} $uid")
     }
 
     /** The ids of every box being measured. */
-    fun measuredBoxes(): Set<String> = measured
+    fun measuredBoxes(): Set<String> = measured.mapTo(LinkedHashSet()) { it.substringAfter('\u0000') }
 
-    /** Whether box [uid] is measured. */
-    fun isMeasured(uid: String): Boolean = uid in measured
+    /** Whether box [uid] is measured, in [document] or, without one, in any. */
+    fun isMeasured(uid: String, document: String? = null): Boolean {
+        val m = measured
+        return uid in m || if (document == null) m.any { it.endsWith("\u0000$uid") } else openKeyOf(document, uid) in m
+    }
 
     /** The pass's gate: whether [origin]'s box is measured. */
     fun isMeasured(origin: SnippetOrigin): Boolean {
         val box = origin.boxId ?: return false
         val m = measured
-        return m.isNotEmpty() && box in m
+        return m.isNotEmpty() && (box in m || origin.boxKey in m)
     }
 
     // ---- the shadow stack ----------------------------------------------------------------------
@@ -356,16 +369,16 @@ object BoxCost {
 
     /**
      * The end of the run [mark] began: frames opened inside it and left open by an exception are
-     * popped and charged up to now, and the run's wall time is added to box [uid]'s total if it is
+     * popped and charged up to now, and the run's wall time is added to [box]'s total if it is
      * measured. A run that ended on another thread (a suspension) reconciles nothing.
      */
-    fun end(mark: Mark?, uid: String? = null) {
+    fun end(mark: Mark?, box: Box? = null) {
         if (mark == null) return
         val now = System.nanoTime()
         val t = Thread.currentThread()
         if (mark.thread === t) (local.get())?.let { s -> if (s === mark.stack || mark.stack == null) s.unwind(mark.depth, now) }
-        if (uid != null && uid in measured) {
-            boxTotals.computeIfAbsent(uid) { BoxTotal() }.add(now - mark.startNs)
+        if (box != null && measured.let { it.isNotEmpty() && (box.id in it || box.openKey in it) }) {
+            boxTotals.computeIfAbsent(box.openKey) { BoxTotal() }.add(now - mark.startNs)
         }
     }
 
@@ -462,8 +475,8 @@ object BoxCost {
         return out
     }
 
-    /** Every measured function, summed over threads, hottest self time first. */
-    fun functions(includeOpen: Boolean = true, box: ((String) -> Boolean)? = null): List<FunctionCost> {
+    /** Every measured function, summed over threads, hottest self time first; of [document] alone when it is given. */
+    fun functions(includeOpen: Boolean = true, document: String? = null, box: ((String) -> Boolean)? = null): List<FunctionCost> {
         val sums = sums(includeOpen)
         class Acc(val boxId: String, val property: String, val label: String, val function: String, val line: Int) {
             var calls = 0L; var self = 0L; var total = 0L; var running = false
@@ -474,6 +487,7 @@ object BoxCost {
             val site = SnippetSites[id] ?: continue
             if (site.kind != BoxCostPass.KIND) continue
             val uid = site.origin.boxId ?: continue
+            if (document != null && site.origin.document != document) continue
             if (box != null && !box(uid)) continue
             val fn = site.detail as? String ?: site.methodName
             val line = site.boxLine()
@@ -484,11 +498,17 @@ object BoxCost {
             .sortedByDescending { it.selfNs }
     }
 
-    /** Box [uid]'s measured runs and their total wall time in ns, since the last [clear]. */
-    fun boxTotal(uid: String): Pair<Long, Long> {
-        val (runs, ns) = boxTotals[uid]?.read() ?: (0L to 0L)
-        val (r0, n0) = baseline.boxes[uid] ?: (0L to 0L)
-        return (runs - r0) to (ns - n0)
+    /**
+     * Box [uid]'s measured runs and their total wall time in ns, since the last [clear]; in [document], or over every
+     * open document's box of that id.
+     */
+    fun boxTotal(uid: String, document: String? = null): Pair<Long, Long> {
+        val keys = if (document != null) listOf(openKeyOf(document, uid)) else boxTotals.keys.filter { it.endsWith("\u0000$uid") }
+        return keys.fold(0L to 0L) { (runs, ns), key ->
+            val (r, n) = boxTotals[key]?.read() ?: (0L to 0L)
+            val (r0, n0) = baseline.boxes[key] ?: (0L to 0L)
+            (runs + r - r0) to (ns + n - n0)
+        }
     }
 
     /** Start every total again from now (open frames keep their start). */
@@ -501,17 +521,20 @@ object BoxCost {
         baseline = Baseline(s.self, s.total, s.calls, boxTotals.mapValues { it.value.read() }, System.nanoTime())
     }
 
-    /** The panel's view: measured boxes (named by [nameOf]) and the functions of [box]-accepted boxes. */
-    fun snapshot(nameOf: (String) -> String? = { null }, box: ((String) -> Boolean)? = null): BoxCostSnapshot {
-        val fns = functions(includeOpen = true, box = box)
+    /** The panel's view: measured boxes (named by [nameOf]) and the functions of [box]-accepted boxes, in [document] when given. */
+    fun snapshot(nameOf: (String) -> String? = { null }, document: String? = null, box: ((String) -> Boolean)? = null): BoxCostSnapshot {
+        val fns = functions(includeOpen = true, document = document, box = box)
         val ids = LinkedHashSet<String>()
-        measured.filterTo(ids) { box == null || box(it) }
+        fun shown(keys: Collection<String>) = keys
+            .filter { document == null || '\u0000' !in it || it.substringBefore('\u0000') == document }
+            .map { it.substringAfter('\u0000') }.filter { box == null || box(it) }
+        ids += shown(measured)
         fns.mapTo(ids) { it.boxId }
-        boxTotals.keys.filterTo(ids) { box == null || box(it) }
+        ids += shown(boxTotals.keys)
         val labels = fns.associate { it.boxId to it.label }
         val boxes = ids.map { uid ->
-            val (runs, ns) = boxTotal(uid)
-            BoxCostBox(uid, nameOf(uid) ?: labels[uid] ?: uid, uid in measured, runs, ns / 1e6)
+            val (runs, ns) = boxTotal(uid, document)
+            BoxCostBox(uid, nameOf(uid) ?: labels[uid] ?: uid, isMeasured(uid, document), runs, ns / 1e6)
         }
         return BoxCostSnapshot(
             elapsedMs = (System.nanoTime() - baseline.atNs) / 1e6,
@@ -581,14 +604,14 @@ fun installBoxCostHandlers() {
         val response = try {
             val req = message.payload?.let { Json.decodeFromJsonElement<BoxCostRequest>(it) } ?: BoxCostRequest()
             when (req.action) {
-                "measure" -> { require(req.uid.isNotBlank()) { "No box to measure" }; BoxCost.measure(req.uid, true) }
-                "unmeasure" -> BoxCost.measure(req.uid, false)
+                "measure" -> { require(req.uid.isNotBlank()) { "No box to measure" }; BoxCost.measure(req.uid, true, documentKeyHere(req.uid)) }
+                "unmeasure" -> BoxCost.measure(req.uid, false, documentKeyHere(req.uid))
                 "clear" -> BoxCost.clear()
                 "snapshot" -> Unit
                 else -> throw IllegalArgumentException("Unknown box-cost action: ${req.action}")
             }
             val boxes = thisSessionInfo.get()?.boxes
-            BoxCost.snapshot(nameOf = { boxes?.get(it)?.name }, box = boxes?.let { b -> { uid: String -> b.containsKey(uid) } })
+            BoxCost.snapshot(nameOf = { boxes?.get(it)?.name }, document = thisSessionInfo.get()?.filename, box = boxes?.let { b -> { uid: String -> b.containsKey(uid) } })
         } catch (e: Exception) {
             BoxCostSnapshot(ok = false, error = e.message ?: "box cost failed")
         }

@@ -2,6 +2,7 @@
 
 package afield.app.server
 
+import afield.document.graph.openKey
 import afield.math.statistics.sortedQuantile
 import afield.math.statistics.QuantileMethod
 import afield.document.text.TEXT_FRAME_REVIEW
@@ -318,6 +319,7 @@ import afield.lang.python.PythonSettingsRequest
 import afield.app.server.refreshFileProxyBoxes
 import afield.app.server.refuseUnlessSameSiteDocsClient
 import afield.app.server.installFieldAudioProxyRoutes
+import afield.app.server.installByteViewerRoutes
 import afield.app.server.installSignalViewerRoutes
 import afield.app.server.installDocsAnnotationRoutes
 import afield.app.server.installTerminalRoutes
@@ -704,11 +706,16 @@ class SessionInformation(
     var visibleLayers: MutableSet<String> = mutableSetOf("default")
     var activeLayer: String? = null
 
+    private val fileWatchLock = Any()
     private var _fileWatchManager: FileWatchManager? = null
 
+    /**
+     * What watches this document's folder, started when first asked for. There is one: a second, made when two saves
+     * asked together, is told of no save, so it takes each for an outside edit and puts the file back over later changes.
+     */
     val fileWatchManager: FileWatchManager
-        get() {
-            return _fileWatchManager ?: FileWatchManager(this).also {
+        get() = synchronized(fileWatchLock) {
+            _fileWatchManager ?: FileWatchManager(this).also {
                 it.start()
                 _fileWatchManager = it
             }
@@ -778,8 +785,10 @@ class SessionInformation(
     fun cleanup() {
         afield.document.workspace.KitRuntime.deactivate(this)
         if (File(filename, afield.document.workspace.KitInstances.RECORD).isFile) autorunTriggered = false
-        _fileWatchManager?.stop()
-        _fileWatchManager = null
+        synchronized(fileWatchLock) {
+            _fileWatchManager?.stop()
+            _fileWatchManager = null
+        }
         retireBoxes(boxes.values.toList(), "session-cleanup")
         // A closed document leaves no reactive bookkeeping behind: write its dependency record
         // (so the next open still remembers it), then drop the in-memory copies.
@@ -2880,7 +2889,7 @@ class Server {
                 val boxes = (info.boxes.values + info.root).distinctBy { it.id }
                     .filterNot { it.getPropertyRaw("_tombstone").isTrue() }
                 val messages = boxes.flatMap { box ->
-                    box.output.retainedAreas.snapshot(box.id) + controllerControlsForBox(box.id).map {
+                    box.output.retainedAreas.snapshot(box.id) + controllerControlsForBox(box).map {
                         Message("control-value-update").payload(it)
                     }
                 } + listOfNotNull(
@@ -3430,9 +3439,9 @@ class Server {
             handlers["line-note"] = mutableSetOf({ message, reply ->
                 val request = Json.decodeFromJsonElement<LineNoteRequest>(message.payload!!)
                 val box = box(request.uid, createIfMissing = false)
-                lineNoteRequests[box.id] = request
+                lineNoteRequests[box.openKey] = request
                 lineNoteWorker.execute {
-                    if (lineNoteRequests[box.id] !== request) {
+                    if (lineNoteRequests[box.openKey] !== request) {
                         reply(Message("line-note").payload(LineNoteReply(request.uid, request.property, request.line)))
                         return@execute
                     }
@@ -4564,6 +4573,7 @@ class Server {
 
                         installFieldAudioProxyRoutes()
                         installSignalViewerRoutes()
+                        installByteViewerRoutes()
                         installDocsAnnotationRoutes()
                         installDocumentGuideRoutes()
                         installTextFrameAssetRoutes()

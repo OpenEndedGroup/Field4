@@ -166,6 +166,28 @@ class LineHeatPassTest {
         assertFalse(LineHeatPass.wants(origin(uid)))
     }
 
+    /** A copied document's boxes have the same ids; with both copies open their counts were added together. */
+    @Test
+    fun aCopyOfTheDocumentIsCountedApart() {
+        val uid = freshBox()
+        val text = BoxBytecodeTestSupport.testSource(path)
+        fun from(document: String) = SnippetOrigin(uid, "code", "'heat' ($uid)", text, shapes.classLoader, document = document) { text }
+        val key = Any()
+        LineHeat.watch(key, uid, document = "/original")
+        try {
+            assertTrue(LineHeatPass.wants(from("/original")))
+            assertFalse(LineHeatPass.wants(from("/copy")), "nobody watches the copy's box")
+            val (original, copy) = load(uid, from("/original")) to load(uid, from("/copy"))
+            LineHeat.publish() // making the object runs its constructor's line
+            call(copy, "loop", 10)
+            assertTrue(LineHeat.publish().none { it.first === key }, "the copy's run reached this editor")
+            call(original, "loop", 3)
+            val update = LineHeat.publish().single { it.first === key }.second
+            assertEquals(3, update.lines.single { it.line == lineOf("loop-body") }.delta)
+            assertEquals(uid, update.uid, "the page knows the box by its id alone")
+        } finally { LineHeat.unwatch(key) }
+    }
+
     @Test
     fun thePublisherSendsDeltasOnBoxLinesAndRestartsWhenTheTextChanges() {
         val uid = freshBox()

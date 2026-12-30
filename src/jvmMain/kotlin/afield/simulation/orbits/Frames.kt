@@ -41,9 +41,53 @@ object Frames {
     const val EARTH_RADIUS_KM = 6378.137
     private const val WGS84_F = 1.0 / 298.257223563
 
-    /** Julian date at 0h UTC of a calendar day (Gregorian, valid 1900–2100). */
+    /** Julian date at 0h UTC of a day in our calendar, the Gregorian one (valid 1900–2100; see [oldStyle] for older dates). */
     fun julianDate(year: Int, month: Int, day: Int): Double =
         367.0 * year - floor(7.0 * (year + floor((month + 9) / 12.0)) * 0.25) + floor(275.0 * month / 9.0) + day + 1721013.5
+
+    /**
+     * Julian date at 0h of a day in the Julian calendar, the one in use everywhere before October 1582 and by Protestant
+     * Europe, Tycho Brahe included, for a century after.
+     */
+    fun oldStyle(year: Int, month: Int, day: Int): Double {
+        val y = if (month <= 2) year - 1 else year
+        val m = if (month <= 2) month + 12 else month
+        return floor(365.25 * (y + 4716)) + floor(30.6001 * (m + 1)) + day - 1524.5
+    }
+
+    /** The day [julian] falls on: in the Julian calendar if [oldStyle], which is the default before 15 October 1582, else in ours. */
+    fun calendarDate(julian: Double, oldStyle: Boolean = julian < 2299160.5): CalendarDate {
+        val z = floor(julian + 0.5)
+        val century = floor((z - 1867216.25) / 36524.25)
+        val b = (if (oldStyle) z else z + 1 + century - floor(century / 4)) + 1524
+        val c = floor((b - 122.1) / 365.25)
+        val d = floor(365.25 * c)
+        val e = floor((b - d) / 30.6001)
+        val month = (if (e < 14) e - 1 else e - 13).toInt()
+        return CalendarDate((if (month > 2) c - 4716 else c - 4715).toInt(), month, (b - d - floor(30.6001 * e)).toInt())
+    }
+
+    /**
+     * How far a clock kept by the turning Earth has fallen behind an even one at [julian], in seconds: add it to a time read
+     * from the sky to get the time planets are computed for. About 70 s now, 2 minutes in 1590 and 2.6 hours in AD 130.
+     * Espenak and Meeus's polynomials to 1600, with straight lines between a few of their values after that.
+     */
+    fun deltaT(julian: Double): Double {
+        val year = 2000 + (julian - 2451544.5) / 365.25
+        fun poly(x: Double, vararg c: Double) = c.foldRight(0.0) { a, sum -> a + x * sum }
+        if (year < -500 || year > 2050) return -20 + 32 * ((year - 1820) / 100).let { it * it }
+        if (year < 500) return poly(year / 100, 10583.6, -1014.41, 33.78311, -5.952053, -0.1798452, 0.022174192, 0.0090316521)
+        if (year < 1600) return poly((year - 1000) / 100, 1574.2, -556.01, 71.23472, 0.319781, -0.8503463, -0.005050998, 0.0083572073)
+        val i = MODERN_DELTA_T.indexOfLast { it.first <= year }
+        val (y0, s0) = MODERN_DELTA_T[i]
+        val (y1, s1) = MODERN_DELTA_T[i + 1]
+        return s0 + (s1 - s0) * (year - y0) / (y1 - y0)
+    }
+
+    private val MODERN_DELTA_T = listOf(
+        1600.0 to 120.0, 1650.0 to 50.0, 1700.0 to 9.0, 1750.0 to 13.0, 1800.0 to 14.0, 1850.0 to 7.0, 1900.0 to -3.0, 1950.0 to 29.0,
+        1975.0 to 45.0, 2000.0 to 64.0, 2025.0 to 69.0, 2051.0 to 93.0,
+    )
 
     /** The Julian date of [time]. */
     fun julianOf(time: Instant): Double = J2000_UNIX_JD + (time.epochSecond + time.nano * 1e-9) / 86400.0

@@ -1,5 +1,6 @@
 package afield.media.stream
 
+import afield.document.graph.openKey
 import afield.graphics.vulkan.targets.HasRenderToTexture
 import afield.app.protocol.Handled
 import afield.app.protocol.Message
@@ -151,7 +152,7 @@ class ElectronRTTView(
         renderer.renderList.others[name] = this
         // One view per box: a re-run replaces the box's previous view, and the box's delete or its
         // document's close releases the last one (a keyed registration, so a stop keeps it drawing).
-        RunScope.executingBox()?.let { box -> byBox.put(box.id, this)?.close() }
+        RunScope.executingBox()?.let { box -> byBox.put(box.openKey, this)?.close() }
         RunScope.current()?.own(this, ReleasePolicy.KEYED)
     }
 

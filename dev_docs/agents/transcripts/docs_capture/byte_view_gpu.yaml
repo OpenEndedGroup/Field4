@@ -1,0 +1,89 @@
+name: byte_view_gpu
+description: >
+  Setup for `public/docs/files_as_pictures.md`, "Watch memory": a renderer, and beneath it a compute shader whose
+  output buffer is shown with showBytes and read again every ten frames.
+operations:
+  - create:
+      box: agent_graphics_context
+      name: renderer
+      frame:
+        x: 40.0
+        y: 40.0
+        w: 300.0
+        h: 100.0
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field")
+              Renderer(window)
+          }
+
+          println("agent graphics renderer ready")
+          start(renderer::run)
+  - launch:
+      box: agent_graphics_context
+      property: code
+      type: code
+      strand: renderer
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+
+        Options.enableHDR = false
+        Options.profiling = false
+
+        once.renderer {
+            window = Window("Field")
+            Renderer(window)
+        }
+
+        println("agent graphics renderer ready")
+        start(renderer::run)
+  - wait:
+      frames: 3
+  - create:
+      box: gpu
+      name: gpu
+      frame: { x: 40.0, y: 240.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          val across = 480
+          val down = 270
+
+          val module = computeModuleHere { ssboSizer = { across * down * 4 } }
+          val run = ComputeMesh()
+          run.x = across / 16
+          run.y = 1
+          run.z = down
+          module += "mainInvocation" to run
+          renderer += "marble" to module
+
+          val view = showBytes(FloatArray(across * down), width = across * 4, panelWidth = 1120, height = 540, title = "what the shader wrote")
+          var frame = 0
+          eachFrame { if (++frame % 10 == 0) view.update(module.OutputBuffer) }
+        compute: |
+          #version 450
+          layout(local_size_x = 16, local_size_y = 1, local_size_z = 1) in;
+
+          // 480 x 270 floats, row after row.
+          layout(set = 0, binding = 0) buffer OutputBuffer { float value[]; };
+
+          void main() {
+              ivec2 at = ivec2(gl_GlobalInvocationID.xz);
+              vec2 p = vec2(at) / 90.0;
+              for (int i = 1; i < 6; i++) p += sin(p.yx * 1.7 + vec2(i, i * 1.3)) / float(i);
+              value[at.y * 480 + at.x] = sin(p.x * 3.0) * cos(p.y * 2.0);
+          }
+  - connect: { parent: agent_graphics_context, child: gpu }
+  - launch: { box: gpu }
+  - wait: { frames: 60 }

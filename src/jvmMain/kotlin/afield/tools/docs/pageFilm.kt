@@ -22,6 +22,7 @@ import afield.app.protocol.AgentPageFilmResponse
 import afield.app.protocol.AgentProgress
 import afield.app.server.SessionInformation
 import afield.app.server.buildPlaywrightDocumentUrl
+import afield.app.server.documents
 import afield.app.server.ensureSharedPlaywrightBrowser
 import afield.app.server.playwrightDispatcher
 import afield.data.formats.sha256Hex
@@ -69,7 +70,7 @@ suspend fun filmPage(
     if (effective.width !in 64..7680 || effective.height !in 64..4320) return@withContext failed("a film is 64x64 to 7680x4320 pixels")
     if (!effective.pixelRatio.isFinite() || effective.pixelRatio !in 0.5..4.0) return@withContext failed("pixelRatio must be 0.5 to 4")
     val url = try { resolveFilmUrl(effective.url, session) } catch (e: IllegalArgumentException) { return@withContext failed(e.message!!) }
-    runCatching { film(ensureSharedPlaywrightBrowser().first, effective.copy(url = url), timeline, progress) }.getOrElse {
+    runCatching { film(ensureSharedPlaywrightBrowser().first, effective.copy(url = url), timeline, session, progress) }.getOrElse {
         lprintln("warning,video", "Page film of $url failed: ${it.message}")
         failed(it.message ?: it::class.simpleName ?: "page film failed")
     }
@@ -154,7 +155,7 @@ internal fun filmManifest(request: AgentPageFilm, frames: Int): JsonMap = buildJ
 internal fun manifestDifferences(was: JsonMap, now: JsonMap): List<String> =
     listOf("fps", "width", "height", "pixelRatio", "frames", "timeline", "frameScript").filter { was[it] != now[it] }
 
-private fun film(browser: Browser, request: AgentPageFilm, timeline: FilmTimeline?, progress: (AgentProgress) -> Unit): AgentPageFilmResponse {
+private fun film(browser: Browser, request: AgentPageFilm, timeline: FilmTimeline?, session: SessionInformation?, progress: (AgentProgress) -> Unit): AgentPageFilmResponse {
     val output = Path.of(request.path).toAbsolutePath()
     output.parent?.let { Files.createDirectories(it) }
     val frames = canvasFlightFrameCount(request.durationSec, request.fps)
@@ -212,7 +213,9 @@ private fun film(browser: Browser, request: AgentPageFilm, timeline: FilmTimelin
         fun time(i: Int) = canvasFlightFrameTime(i, frames, request.fps, request.durationSec)
         fun drags(previousT: Double?, t: Double) {
             for (a in timeline?.serverActions(previousT, t).orEmpty()) {
-                if (!afield.ui.visualization.dragLines(a.box, a.channel, a.phase, a.x, a.y, a.handle))
+                // The request's own document; a film of some other address has only the box's id to go by.
+                val box = session?.boxes?.get(a.box) ?: documents.values.firstNotNullOfOrNull { it.boxes[a.box] }
+                if (box == null || !afield.ui.visualization.dragLines(box, a.channel, a.phase, a.x, a.y, a.handle))
                     error("the timeline drags the \"${a.channel}\" drawing of box ${a.box}, which takes no drags (its lines(...) has no onDrag)")
             }
         }

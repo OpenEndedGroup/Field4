@@ -1,0 +1,305 @@
+name: logo_demo
+description: |
+  **Logo in a box.** A Kotlin root whose children are Logo (see public/docs/logo.md). Launch a box to
+  watch its turtle draw at walking pace, or run it to have the drawing at once. The two Kotlin boxes
+  under the canvas root lend a Logo box a color and take a Logo box's drawing.
+docs:
+  - page: logo.md
+    why: "Explains Logo boxes."
+operations:
+  - create:
+      box: logo_root
+      name: "logo · children of this box are Logo"
+      frame: { x: 40.0, y: 40.0, w: 380.0, h: 80.0 }
+      properties:
+        mainLanguage: logo
+        isLogoRoot: true
+        code: |
+          // This root stays Kotlin; its `mainLanguage` makes the boxes under it Logo.
+          println("Logo root: launch the boxes below")
+  - create:
+      box: logo_root2
+      name: "logo · more turtles, and Kotlin"
+      frame: { x: 40.0, y: 900.0, w: 380.0, h: 80.0 }
+      properties:
+        mainLanguage: logo
+        isLogoRoot: true
+        code: |
+          // A second Kotlin root, so each row of Logo boxes hangs from its own.
+          println("Logo root: launch the boxes below")
+  - create:
+      box: logo_flower
+      name: "flower"
+      frame: { x: 40.0, y: 220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to petal :size
+            repeat 2 [
+              repeat 60 [fd :size rt 1]
+              rt 120
+            ]
+          end
+
+          to flower :size
+            repeat 12 [
+              setpc hue 30 * repcount
+              petal :size
+              rt 30
+            ]
+          end
+
+          setspeed 500
+          flower 2.5
+  - create:
+      box: logo_words
+      name: "words, lists and scope"
+      frame: { x: 500.0, y: 40.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to plural :word
+            output word :word "s
+          end
+          print plural "wug
+
+          to increment :var
+            make :var (thing :var) + 1
+          end
+          make "x 5
+          increment "x
+          print :x
+
+          to myadd :a :b
+            local "zero
+            make "zero 0
+            changezero 3
+            output :a + :b + :zero
+          end
+
+          to changezero :n
+            make "zero :n
+          end
+          print myadd 3 4
+  - create:
+      box: logo_tree
+      name: "a tree, and what it is thinking"
+      frame: { x: 500.0, y: 220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to tree :size
+            if :size < 12 [stop]
+            fd :size
+            lt 28 tree :size * 0.72
+            rt 56 tree :size * 0.72
+            lt 28 bk :size
+          end
+
+          showstack
+          setpc "forest
+          setspeed 400
+          pu setpos [0 -140] pd
+          tree 80
+  - create:
+      box: logo_dragon
+      name: "dragon"
+      frame: { x: 980.0, y: 220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to dragon :level :turn
+            if :level = 0 [fd 6 stop]
+            dragon :level - 1 90
+            rt :turn
+            dragon :level - 1 -90
+          end
+
+          showstack
+          setpc "orange
+          setspeed 2000
+          dragon 10 90
+  - create:
+      box: logo_spiral
+      name: "a spiral that never ends"
+      frame: { x: 500.0, y: 1220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to spiral :length
+            setpc hue :length
+            fd :length
+            rt 89
+            spiral :length + 1
+          end
+
+          setspeed 3000
+          spiral 1
+  - create:
+      box: logo_chase
+      name: "four turtles, each after the next"
+      frame: { x: 40.0, y: 1220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to chase :who
+            if (distance :who) < 6 [say "|got you!| stop]
+            seth towards :who
+            fd 2
+            chase :who
+          end
+
+          setscreen 300 300
+          tell [0 1 2 3]
+          each [
+            pu
+            rt 90 * who fd 140 rt 90 fd 140
+            pd
+            setpc hue 90 * who
+          ]
+          setspeed 80
+          each [launch [chase modulo who + 1 4]]
+  - create:
+      box: logo_fox
+      name: "a fox and three rabbits"
+      frame: { x: 2020.0, y: 1220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to nearest :these
+            local "best
+            make "best first :these
+            foreach bf :these [if (distance ?) < (distance :best) [make "best ?]]
+            output :best
+          end
+
+          to hunt
+            local "prey
+            make "prey nearest [1 2 3]
+            turnto towards :prey 6
+            say ifelse (distance :prey) < 60 ["yum] ["||]
+            fd 3
+            hunt
+          end
+
+          to graze
+            ifelse (said 0) = "yum [run_away] [say "|| rt (random 31) - 15 fd 1]
+            graze
+          end
+
+          to run_away
+            say ifelse (distance 0) < 60 ["eek!] ["||]
+            turnto (towards 0) + 180 10
+            fd 3
+          end
+
+          to turnto :heading :most
+            local "by
+            make "by (modulo :heading - heading + 180 360) - 180
+            if :by > :most [make "by :most]
+            if :by < -:most [make "by -:most]
+            rt :by
+          end
+
+          setscreen 600 300
+          wrap
+          tell [0 1 2 3]
+          pu
+          each [setpos list (random 600) - 300 (random 300) - 150 rt random 360]
+          tell [1 2 3] setpc "white setspeed 130
+          each [launch [graze]]
+          tell 0 setpc "orange setspeed 150
+          launch [hunt]
+  - create:
+      box: logo_slider
+      name: "a tree on a slider"
+      frame: { x: 980.0, y: 1220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          slider "angle 0 120 25
+          slider "shrink 0.5 0.75 0.7
+
+          to tree :size
+            if :size < 6 [stop]
+            setpensize :size / 14 + 0.5
+            fd :size
+            lt :angle tree :size * :shrink
+            rt 2 * :angle tree :size * :shrink
+            lt :angle
+            pu bk :size pd
+          end
+
+          ht
+          setpc "salmon
+          pu setpos [0 -120] pd
+          setspeed 2000
+          tree 80
+  - create:
+      box: kt_color
+      name: "a color, from Kotlin"
+      frame: { x: 1540.0, y: 1000.0, w: 220.0, h: 80.0 }
+      properties:
+        code: |
+          prop(ink) = vec(1.0, 0.4, 0.2, 1.0)
+          prop(pace) = 200.0
+
+          loop {
+              val t = AnimationClock.nowSeconds()
+              ink = vec(0.6 + 0.4 * sin(t * 2), 0.6 + 0.4 * sin(t * 2 + 2), 0.6 + 0.4 * sin(t * 2 + 4), 1.0)
+              pace = 220.0 + 180.0 * sin(t * 1.3)
+              delay(16)
+          }
+  - create:
+      box: logo_lent
+      name: "a turtle that borrows them"
+      frame: { x: 1540.0, y: 1220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to star
+            setpc boxprop "ink
+            setspeed 40 + boxprop "pace
+            fd 150
+            rt 145
+            star
+          end
+
+          setpensize 2
+          star
+  - create:
+      box: kt_edit
+      name: "the dragon, taken by Kotlin"
+      frame: { x: 1540.0, y: 220.0, w: 220.0, h: 80.0 }
+      properties:
+        code: |
+          val dragon = named("dragon")
+          if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code!!)
+
+          // One FLine of 1,025 points, cut into overlapping strands.
+          val curve = dragon.logoLines.first()
+          val points = curve.nodes.map { it.to }
+          lines(
+              points.windowed(40, 8).mapIndexed { i, run ->
+                  fline {
+                      run.forEachIndexed { k, p -> if (k == 0) moveTo(p) else lineTo(p) }
+                      color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
+                      thickness = 1.0 + 4.0 * i / 124.0
+                  }
+              },
+              w = 400.0,
+              h = 300.0,
+              fitToSize = true,
+              sizePanel = true,
+              framing = LinesFraming.fixed(-75.0, -150.0, 312.0, 234.0),
+          )
+  - connect: { parent: logo_root, child: logo_flower }
+  - connect: { parent: logo_root, child: logo_words }
+  - connect: { parent: logo_root, child: logo_tree }
+  - connect: { parent: logo_root, child: logo_dragon }
+  - connect: { parent: logo_root2, child: logo_spiral }
+  - connect: { parent: logo_root2, child: logo_chase }
+  - connect: { parent: logo_root2, child: logo_fox }
+  - connect: { parent: logo_root2, child: logo_slider }
+  - connect: { parent: logo_root2, child: logo_lent }
+  - connect: { parent: kt_color, child: logo_lent }

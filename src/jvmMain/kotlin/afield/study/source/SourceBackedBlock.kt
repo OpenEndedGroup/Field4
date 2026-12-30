@@ -142,7 +142,7 @@ class SourceBackedBlock<out T>(
     internal suspend fun prepareForBinding() {
         if (isPrepared) return
         val box = requireSourceBox()
-        if (BoxBodyRun.isRunning(boxId)) {
+        if (BoxBodyRun.isRunning(box)) {
             hydratedBlock = hydrateOnSideEngine(box)
             return
         }
@@ -175,7 +175,7 @@ class SourceBackedBlock<out T>(
     private fun hydrate(): () -> Any? {
         val box = requireSourceBox()
         // While this box's body is running, its own engine would run the body again; compile on a side engine instead.
-        if (BoxBodyRun.isRunning(boxId)) return hydrateOnSideEngine(box)
+        if (BoxBodyRun.isRunning(box)) return hydrateOnSideEngine(box)
         return guardHydration(box) { hydrateInBox(box) }
     }
 

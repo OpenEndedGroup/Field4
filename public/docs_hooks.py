@@ -6122,12 +6122,16 @@ def runner_subprocess_timeout(*, options: RunnerOptions, is_video: bool) -> floa
     The browser attach and the renderer launch have floors of their own, above a tight fence's
     `timeout`. This has to allow for them: with only the fence's 10s plus the grace,
     `afield_four_graphics.md` was killed at 30s, well inside the 90s its renderer was promised.
+
+    A fence's fixed `wait` is a sleep after the run, so it is added too. Without it, `wait="30"` left
+    a box 35 s to start and run; on a busy machine onnx.md and paint_canvas.md were killed asleep, with
+    their pictures already up (2026-12-29).
     """
     base = video_capture_timeout(options) if is_video else options.timeout
     base = max(base, PLAYWRIGHT_ATTACH_FLOOR_SEC)
     if options.graphics_context:
         base = max(base, graphics_launch_timeout(options))
-    budget = base + RUNNER_SUBPROCESS_GRACE_SEC
+    budget = base + options.wait + options.source_box_wait + RUNNER_SUBPROCESS_GRACE_SEC
     if not PLAYWRIGHT_READY_MARKER.exists():
         budget = max(budget, PLAYWRIGHT_FIRST_RUN_HEADROOM_SEC + RUNNER_SUBPROCESS_GRACE_SEC)
     return budget

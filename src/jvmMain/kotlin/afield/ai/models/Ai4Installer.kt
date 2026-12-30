@@ -1166,7 +1166,7 @@ fun installAi4() {
         if (request.stopWaiting) {
             val stopped = awaits.cancel(info, target)
             // Panels showing the waiting row open get the saved transcript, where it is closed.
-            send(Message("set-output").payload(Set_output(target.id, "outputarea", "ai-chat", AiBoxConversation.read(target))))
+            sendToDocument(target, Message("set-output").payload(Set_output(target.id, "outputarea", "ai-chat", AiBoxConversation.read(target))))
             val n = stopped?.jobs?.size ?: 0
             reply(Message("ai-chat-history").payload(AiBoxChatReply(request.uid, AiBoxConversation.read(target),
                 message = if (stopped == null) "_This chat is not waiting for any builds._"
@@ -1202,7 +1202,7 @@ fun installAi4() {
                     // something else changed it since; then its onConflict decides, and the reply says so.
                     val restore = AgentExtensionRegistry.restoreBranchStates(target, moved.branchStates, expectedStates)
                     AiSessionTree.noteStates(target, restore.effective)
-                    send(Message("set-output").payload(Set_output(target.id, "outputarea", "ai-chat", moved.markdown)))
+                    sendToDocument(target, Message("set-output").payload(Set_output(target.id, "outputarea", "ai-chat", moved.markdown)))
                     val origins = moved.abandoned.mapNotNull { AiSessionTree.opOf(it)?.third?.takeIf { o -> o.isNotBlank() } }.toSet()
                     AiBoxChatReply(request.uid, moved.markdown, userText = moved.userText,
                         message = restore.notes.joinToString("\n\n"),
@@ -1221,7 +1221,7 @@ fun installAi4() {
             threadByKey.keys.removeIf { it.startsWith(key) }
             chatThreadByKey.keys.removeIf { it.startsWith(key) }
             agentMemoryByKey.keys.removeIf { it.startsWith(key) }
-            send(Message("set-output").payload(Set_output(target.id, "outputarea", "ai-chat", "")))
+            sendToDocument(target, Message("set-output").payload(Set_output(target.id, "outputarea", "ai-chat", "")))
         }
         // A running turn's panels are ahead of the saved transcript: answer with what they show, and its number.
         val streaming = panelStreams[key]?.snapshot()

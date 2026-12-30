@@ -1726,6 +1726,9 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Preprocess Field docs runner fences, then build with Zensical.",
     )
+    parser.add_argument("--nightly-outputs", choices=("ci", "publications"),
+                        help="Move fresh verification captures (ci) or web publications to build/ "
+                             "after a successful nightly site build.")
     parser.add_argument("--public-dir", default="public", help="Path to the public docs project.")
     parser.add_argument(
         "--clean",
@@ -2007,6 +2010,11 @@ def main() -> int:
     full = os.environ.get("FIELD_DOCS_RUNNER_MODE", "incremental") == "always" and not args.page and not args.output
     label = "Zensical docs build (full recapture)" if full else "Zensical docs build"
     with verification_lock(repo_root, label=label, progress=lambda message: print(message, flush=True)):
+        if args.nightly_outputs:
+            import nightly_docs_outputs
+            if args.skip_build or Path(args.public_dir).resolve() != repo_root / "public":
+                raise ValueError("--nightly-outputs requires a site build in this checkout's public directory")
+            return nightly_docs_outputs.build(repo_root, args.nightly_outputs, lambda: run(args))
         return run(args)
 
 

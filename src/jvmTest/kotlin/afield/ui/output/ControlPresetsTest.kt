@@ -71,7 +71,7 @@ class ControlPresetsTest {
         }
     }
 
-    private fun live(box: Box) = controllerControlsForBox(box.id).associateBy { it.label }
+    private fun live(box: Box) = controllerControlsForBox(box).associateBy { it.label }
 
     @Test
     fun keyframedSliderUnitsSurviveRecallWithoutRescalingValues() {

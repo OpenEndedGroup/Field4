@@ -333,6 +333,17 @@ and `four dances` the same search in four recordings.
 [Open ↗](offline.html?file=assets/agent_transcripts/paper_dancer/metadata.edn) ·
 [Walkthrough](chain_paper_dancer.md)
 
+### dancing_letters
+
+**Letters that dance.** Four CPU-only boxes. In `a word that dances`, type a word: each letter is a sheet of card with pins through it, and the pins follow the
+hands, feet, head and hips of a recorded dancer. Drag a pin and the letter stretches after your hand. `a letter of card` shows the triangles and
+`joints and pins` which joint holds which corner. `a font that dances` writes `dancing-card.ttf`, in which every letter you type is one pose further on.
+
+![Seven dark stick figures dancing, each over a letter H that moves its corners the same way](assets/chain_dancing_letters/pins.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/dancing_letters/metadata.edn) ·
+[Walkthrough](chain_dancing_letters.md)
+
 ### plane_maps
 
 **Lines and pictures through maps of the plane.** Six CPU-only boxes: a line and a circle bent by a function; one grid
@@ -379,6 +390,20 @@ the note. See `Piano` in [Synthesis](reference/synthesis.md) and the
 [piano tour](sound.md#a-physically-modelled-piano).
 
 [Open →](offline.html?file=assets/agent_transcripts/physical_piano/metadata.edn)
+
+### bowed_strings
+
+A violin's four strings under a bow you can hold. Launch `hold the bow` for sliders on its speed, force
+and place, with the string drawn beside them in slow motion, or `draw a stroke` for a pad where your
+pointer or pen is the bow. `phrase` plays a tune. `under the bow` shows the string stick and slip, and
+`where it plays` maps the forces and places that give a note rather than a scratch. `sympathy`,
+`harmonics` and `hot rosin` ring the strings you don't bow, rest a light finger on one, and let the
+rosin melt. In `your own body`, change the outline and hear it as the instrument.
+See [A Bowed String You Can Play](bowed_strings.md).
+
+![Coloured dots over bow force and position: a wide blue region where the string gives its note, orange above it where it scratches, violet at the lower left where it thins, and two white lines close to the borders](assets/bowed_strings/wedge.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/bowed_strings/metadata.edn)
 
 ### muse_sequencer
 
@@ -1837,6 +1862,18 @@ step. *Letters that sort themselves* sets four anagrams as the same six letters.
 
 [Open →](offline.html?file=assets/agent_transcripts/fonts_that_compute/metadata.edn)
 
+### marbled_alphabet
+
+Seven boxes from [An Alphabet in Marbled Ink](chain_marbled_alphabet.md), which combs letters in a marbling bath and
+makes fonts of them. *A first sheet* is the smallest version, and *Six letters pulled apart* shows its pieces. *A night
+sheet* is the font at the top of the page and saves it as `night-marble.ttf`. *Four other papers* has a field to type in
+for each, and *Every word in another ink* changes colour at a space. *Back in the bath* sets a text and draws swirls and
+drops through it. *Cut it out* turns a combed word into a solid. The boxes are independent, so start with any of them.
+
+![Pale yellow letters swaying on one unbroken sheet of dark marbled paper](assets/chain_marbled_alphabet/night.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/marbled_alphabet/metadata.edn)
+
 ### typography_worked_example
 
 [Typography as geometry](typography_examples.md) as eight boxes, none of
@@ -2126,6 +2163,24 @@ each arm's best-so-far curve and the trails of its median seed. Box 2 repeats th
 
 [Open →](offline.html?file=assets/agent_transcripts/braitenberg_brain_search/metadata.edn)
 
+### vehicle_dynamics
+
+**A car to drive, on Pacejka tyres, and a route for it.** The figures of [Driving a car: tyre forces and planning a route](vehicle_dynamics.md)
+as eleven boxes. The first four draw the Magic Formula with a slider for each of B, C, D and E, the
+lateral force at four loads, the friction ellipse under combined slip, and the engine's torque and
+power with a slider per point; box 7 draws the slip-ratio curve. Box 5 plots the slip angles
+through a scripted run that grips, then drifts, with the rear slip angle held near 30° past an 8.2° peak by countersteer. Box 6 is the car
+itself, seen from above with a friction ellipse per tyre, played by the script or driven with hold
+buttons. Boxes 8 to 10 plan in flat output space with [`planFlat`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/geometry/path/planning/FlatPlanning.kt):
+one steering at four durations beside its cost, a plan through three walls, and a replanning box with
+r and ρ sliders. Box 11 is launched: the car follows a plan with
+[`PathFollower`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/simulation/vehicles/PathFollower.kt)
+and reports how far it strays. All eleven run on the CPU.
+
+![Front slip angle, rear slip angle and drift angle over twelve seconds; the rear slip angle climbs through the peak at five seconds and stays near 30 degrees](assets/vehicle_dynamics/slip_trace.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/vehicle_dynamics/metadata.edn)
+
 ### statistics_examples
 
 [Measuring dependence between two signals](statistics_examples.md)
@@ -2253,6 +2308,21 @@ See [JPEG XL art](jxl_art.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/jxl_art/metadata.edn)
 
+### explainer_dasher
+
+**A talk about arithmetic coding, with Dasher to steer.** One box, `deck`, is a presentation about the number every sentence has. Type a
+sentence in `dasher_interval` and watch the line from 0 to 1 close in on it; `dasher_price` counts the digits it needs. `dasher_whole_book` packs twenty
+thousand letters into one number and unpacks them, and `dasher_any_number` reads the digits of pi as writing. `dasher_dasher` is Dasher, David
+Ward and David MacKay's way of writing by steering: hold the button and point at the letter you want. `dasher_poster` sets what you wrote in type.
+`dasher_tunes` and `dasher_pen` steer through notes and through the turns of a pen. `dasher_library` is the letter model they ask; it reads *Moby-Dick*, the
+document's own code, or yours. `dasher_whisper` lets a language model on your own machine guess the words, if you have
+Ollama; run it by hand. The sound in `dasher_tunes` is off until you tick it. No renderer needed. Run `deck` in Field's Electron app. The page is
+[A sentence is one number](explainer_dasher.md).
+
+![Dasher in the middle of a sentence: coloured boxes of letters stacked in the order of the alphabet, with the letters that may follow them inside](assets/explainer_dasher/own.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_dasher/metadata.edn)
+
 ### explainer_gif
 
 **Where the bytes of a GIF go, as nine boxes.** Paper lanterns rise through a dusk sky, and each box
@@ -2265,6 +2335,17 @@ page is [Where the bytes of a GIF go](explainer_gif.md).
 ![Paper lanterns beside the same film as bits for each pixel](assets/explainer_gif/hero.gif)
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_gif/metadata.edn)
+
+### files_as_pictures
+
+**Any file as a picture, as nine boxes.** Drag the edge of `files_snap` until a picture with no header lines up. Drag down the bytes of
+`files_mystery`, and on past the bottom, to see what its records draw. Drag across the JPEG in `files_break` to damage it there. `files_looks` shows one file
+eight ways, `files_formats`, `files_edits` and `files_filters` break a painting as a BMP, PNG, JPEG and GIF, `files_memory` watches a
+simulation's array while it runs, and `files_sound` breaks a drum loop. No renderer needed. The page is [Files as pictures](files_as_pictures.md).
+
+![One painting broken underneath each of a PNG's five filters](assets/files_as_pictures/filters.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/files_as_pictures/metadata.edn)
 
 ### explainer_machines
 
@@ -2279,6 +2360,20 @@ machines of flat plates and pins, stacked so that nothing collides, and lay the 
 ![Eight pale shapes, from an ellipse to a star, each with the closest curve a small machine can draw over it in pink](assets/explainer_machines/gallery.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_machines/metadata.edn)
+
+### explainer_mars
+
+**A talk on where Mars will be, with eleven figures.** One box, `deck`, is a presentation that goes from Ptolemy's wheels to
+Kepler's ellipse. Each answer is a machine beside the real sky, with fifteen years of its misses in a strip you can drag along. `mars_loops` shows five times
+that Mars turned back. `mars_ptolemy`, `mars_copernicus` and `mars_kepler` are the machines; change a wheel and it is set again as well as it can be.
+`mars_swap` puts Ptolemy's two wheels in the other order, and `mars_fifteen` lets go of the Earth. `mars_own` tries the two books' own numbers. `mars_triangles`
+surveys the Earth's path from four of Tycho Brahe's nights, and `mars_orbit` does the same for Mars. `mars_moons` compares every machine with the width of the Moon,
+and `mars_tonight` shows Mars where you are. No renderer needed. Run `deck` in Field's Electron app. The page is
+[Where is Mars?](explainer_mars.md).
+
+![The slide "Fifteen years": prose on the left, and on the right two circles round the Sun beside a strip of stars](assets/explainer_mars/slides/fifteen.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_mars/metadata.edn)
 
 ### explainer_moire
 
@@ -4544,6 +4639,21 @@ on its own. [PostScript in a Box](postscript.md) has the walkthrough.
 
 [Open →](offline.html?file=assets/agent_transcripts/postscript_demo/metadata.edn)
 
+### logo_demo
+
+**Logo in a box.** Two Kotlin roots whose `mainLanguage` makes the boxes under them Logo: launch one to
+watch its turtle draw, or run it for the whole drawing at once. **words, lists and scope** prints `wugs`,
+`6` and `10`. **flower**, **a tree, and what it is thinking** and **dragon** draw with recursion, the last two
+with their calls and variables in a `program` panel, and **a spiral that never ends** goes on until it is stopped. **four turtles, each
+after the next** meet in the middle; **a fox and three rabbits** chase and flee round a sheet that wraps.
+**a tree on a slider** redraws as its two sliders move. Two Kotlin boxes join in: one takes the dragon's line as an `FLine`
+and cuts it into strands, and one lends a turtle its color and speed. [Logo in a Box](logo.md) has the
+walkthrough.
+
+![The dragon curve drawn by the Kotlin box in overlapping strands, thin and dim red at one end, thick and yellow at the other](assets/logo/dragon-kotlin.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/logo_demo/metadata.edn)
+
 ### orca_hello
 
 [ORCA](orca.md) in a box output, playing a melody and a bass line through a `PatSynthBank`. Run the
@@ -5169,6 +5279,15 @@ one line of dark ink, "after another map" for a combed one with sliders, and "a 
 Walkthrough: [drawing with the map](optimal_transport.md#drawing-with-the-map) and
 [the shader](imaging_examples.md#a-picture-as-a-map-in-a-shader)
 
+### pins_in_a_picture
+
+**A painting on a sheet of card, held by three pins.** Vermeer's *Girl with a Pearl Earring* leans from side to side because one pin in her turban moves, and the
+rest of the sheet follows. Gold lines traced from the painting go with it. Drag a pin, click anywhere else on the painting to put in another, and
+right-click one to take it out. Run "a film" to put a dancer of 1896 on the sheet instead. Needs a GPU.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/pins_in_a_picture/metadata.edn) ·
+Walkthrough: [a sheet held by pins](imaging_examples.md#a-sheet-held-by-pins)
+
 ### keyframe_shader_mix
 
 **A box's fragment shader as a code key, blended on the GPU.** Two keys hold orange stripes and a
@@ -5690,6 +5809,21 @@ with a broad brush and a fine one. Requires Vulkan and [native paint](watercolor
 ![Three views of one current, from separate marks to mixed pigment](assets/implicit_painting/compare.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/implicit_painting/metadata.edn)
+
+### pigment_shaders
+
+**Two simulations drawn in paint, on black or on paper**, by shaders that include
+[Field's paint pigments](watercolor.md#paint-in-a-shader). Launch **press**, run **palette** and
+**paper**, then launch **ink** and **ink sheet** for two paints carried by moving water, or **slime** and
+**slime sheet** for three kinds of slime mould whose trails mix. While either is running, press **on black** or
+**on paper** in **palette** to change what they paint on. The other buttons there change the
+pigments, the colour picker makes one of your own, and the sliders change how strong the paint is and
+how much of it gathers in the paper's hollows. The two watercolour palettes need the paper: they
+[all but vanish on black](watercolor.md#on-black). Requires Vulkan and [native paint](watercolor.md).
+
+![Winding, branching lines of turquoise, yellow and coral paint on black. They run beside one another in loops, and are green where turquoise and yellow cross](assets/watercolor/shader-slime.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pigment_shaders/metadata.edn)
 
 ### aperture_playground
 
@@ -6365,6 +6499,16 @@ dodecahedron's own faces, edges and vertices. See
 [the walkthrough](chain_polytope_render.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/polytope_path_trace_lineage/metadata.edn)
+
+### relief_light_crosscheck
+
+A Corsican mountain tile lit two ways: by `Relief`'s skyline marches, and by the GPU path tracer
+running a visibility probe on the same terrain as a mesh, one traced pixel per map sample. The boxes
+compare cast shadows with the traced sun and ambient occlusion with the traced sky. They show
+difference maps and sweep the sun and occlusion settings. See
+[the walkthrough](chain_relief_light.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/relief_light_crosscheck/metadata.edn)
 
 ### rhino_path_trace
 

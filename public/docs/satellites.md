@@ -460,6 +460,8 @@ frames {
   (`Sun.position`) to the satellites box's vertex shader and dim the points inside the Earth's shadow
   cylinder, the test `Frames.isSunlit` makes, and the globe shows which satellites are catching the
   light at dusk.
+- **Planets.** The same package has the six planets you can see without a telescope, and the stars behind them:
+  `Planet.MARS.fromEarth(julian)`. [Where is Mars?](explainer_mars.md) is built from it.
 - **How bright.** `visiblePasses` says when a satellite can be seen, not how easily. A brightness
   estimate needs a standard magnitude per object (published for the brighter ones) and the
   phase angle between sun, satellite and observer, which `Sun.position` and `look` already give.

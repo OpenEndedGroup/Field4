@@ -3,7 +3,7 @@
 Field aims to be full of unexpectedly fun features that help you interact with code. This page is going to be a long list of things that delight, things that you didn't think you'd need, and things that help when you are puzzled.
 
 You don't have to read it straight through. Start with running and displaying things, or jump to
-[AI support](#ai-support), [drawing on the canvas](#drawing-on-the-canvas), or
+[Vulkan graphics](#vulkan-graphics), [AI support](#ai-support), [drawing on the canvas](#drawing-on-the-canvas), or
 [making bigger things](#making-bigger-things). If you want something to run before you look
 around, [Your First Five Minutes](first_steps.md) begins with a moving drawing.
 The next stop on the Tour is [Frames and the Animation Loop](animation_time_model.md), where a box
@@ -167,6 +167,18 @@ logs()
 
 [Visualizers](visualizers.md#trees-and-columns) has more on `tree` and `column`.
 
+## Any file, as a picture
+
+`showBytes("some/file")` draws a file as a picture, one pixel a byte. Drag the blue edge to change how many go in a row, and when you reach
+the length of the file's records they line up:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 860px);">
+	<source src="assets/files_as_pictures/snap.mp4" type="video/mp4">
+</video>
+
+Drag across the picture and your box is given the bytes, to read as numbers and draw, or to break. It works on an array or a buffer on the GPU as well as a file.
+[Files as pictures](files_as_pictures.md) finds a painting in an unexplained file and then damages it.
+
 ## 'printing' (editable) geometry
 
 Field has _extensive_ support for generating 2D and 3D geometry and adding this to the canvas, essentially by `display`ing bundles of `FLine` objects. You can see [fline_examples](fline_examples.md) for a lot more information. But here's a taste:
@@ -230,17 +242,8 @@ editor. That's how the [pattern in the video](visualizers.md#patterns-played-out
 highlights notes as they play. You can also put [glyphs above a string](visualizers.md#glyphs-above-a-string-bop)
 or add [sparklines](visualizers.md#sparklines), histograms and piano rolls.
 
-The editor can also count how often each line of a shader runs. Open the shader, press ++f1++ and choose **Toggle Live
-Line Heat**: each line ends with the number of times the last frame reached it, and the busiest are red in the margin.
-Here an edit makes every ray take shorter steps, so that many give up before they reach a stone:
-
-<video controls autoplay loop muted playsinline style="width: min(100%, 900px);">
-	<source src="assets/tour_gpu_graphics/lines-that-ran.mp4" type="video/mp4">
-</video>
-
-[Which lines ran](field_probes.md#which-lines-ran) has the details. The same command works on a box's
-[Kotlin](visualizers.md#which-lines-ran).
-
+You can even [ask which pixels ran a line of shader code](#vulkan-graphics). For a count of how
+often each line of [Kotlin](visualizers.md#which-lines-ran) ran, press ++f1++ and choose **Toggle Live Line Heat**.
 
 ## Other output-area-related things
 
@@ -305,6 +308,73 @@ p.finish()
 A bar appears only for work that takes longer than about two seconds, and removes itself shortly after the work finishes. Some long-running library routines show one without you asking.
 
 Turn them all off with `ProgressBars.enabled = false`, or tune `ProgressBars.showDelayMillis` (the grace period) and `ProgressBars.lingerMillis` (how long a completed bar sticks around).
+
+# Vulkan graphics
+
+Field’s Vulkan renderer draws in a native window or [right inside a box](tour_gpu_graphics.md#drawing-into-the-box-itself).
+How much of this stone circle can you make disappear by changing one number?
+
+[Open the stones](agent_transcripts.md#shader_line_counts) and switch the editor on **the stones**
+to `fragment`. This little GLSL program runs on the GPU for every pixel. It walks a ray towards
+the stones, taking big steps across empty space and tiny ones as it gets close. After 45 steps
+it gives up. Change `0.8` to `0.2` in `t += 0.8 * d` and press ++alt+enter++. Field replaces
+the shader while the scene keeps turning.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 900px);">
+	<source src="assets/tour_gpu_graphics/lines-that-ran.mp4" type="video/mp4">
+</video>
+
+Now the steps are a quarter as long. How many rays ran out of steps? Press ++f1++ and choose
+**Toggle Live Line Heat**. Look at the count beside `return GAVE_UP` as you put the number
+back to `0.8` and press ++alt+enter++ again.
+
+Better still, *which* rays gave up? Put the cursor on `return GAVE_UP`, press ++f1++ and choose
+**Light Pixels Reaching This Line**. Even with the original step size, rays that just skim a
+stone can spend all 45 steps creeping past its edge. Try moving the **steps** slider.
+
+![The pixels that ran out of steps trace the edges of the stones and their reflections in orange.](assets/field_probes/line-pixels.png)
+
+## From a slider to a shader
+
+Switch back to `code` and look for `view.steps = { steps }`. That one line hands the slider
+value to the GPU every frame. Where did the Kotlin property `view.steps` come from? Look for
+`int steps` in the shader. Field reads the compiled shader and generates the Kotlin property
+from that declaration. The same trick works for geometry. Declare a
+vertex input called `pos` and you can [fill it with `pos.add(...)`](afield_four_graphics.md#hello-triangle-first-attempt)
+in Kotlin.
+
+## What happens if you turn off pressure?
+
+[Open Box of Smoke](agent_transcripts.md#box_of_smoke). Here the GPU also does the physics.
+A little jet of hot smoke sways from side to side near the floor. Watch the top of the plume
+roll over, then drag **pressure sweeps** from 40 down to zero. With nothing pushing back,
+the smoke piles up. Turn the pressure back up and set **view** to 4 to see the pressure
+itself.
+
+<img src="assets/afield_four_graphics/box-of-smoke.png" width="420" alt="A yellow jet feeds a curling plume of grey smoke that spreads out against the ceiling.">
+
+You can [edit the way the smoke moves](afield_four_graphics.md#box-of-smoke) in the box's
+`fragment` tab. To build a scene of your own, open **Welcome → Starting points → canonical_graphics**
+and launch **window**. The boxes beneath it share that Vulkan renderer. Try
+[computing particle positions in one box and drawing them in another](afield_four_graphics.md#compute-particles-then-draw-them),
+or [feed each frame back into the next](afield_four_graphics.md#ping-pong-render-to-texture)
+to leave trails.
+
+## Paint with slime mould
+
+[Open Pigment Shaders](agent_transcripts.md#pigment_shaders), launch **press**, run **palette** and
+**paper**, then launch **slime** and **slime sheet**. Nearly a million crawlers in three colonies
+leave trails of turquoise, yellow and coral gouache on black. Where two colonies meet, their paint
+mixes. While they are crawling, press **on paper** in the **palette** box, then
+**watercolour: ultramarine, cadmium, rose**, or pick a pigment of your own.
+
+<img src="assets/watercolor/shader-slime.png" width="420" alt="Winding, branching lines of turquoise, yellow and coral paint on black. They run beside one another in loops, and are green where turquoise and yellow cross">
+
+```diffstatic {data-lang=glsl}
+#include "pigments/paint"
+```
+
+That line gives [any shader these pigments](watercolor.md#paint-in-a-shader).
 
 # AI support
 
@@ -414,6 +484,18 @@ Primarily for teaching purposes, a bizarrely useful live-coding dialect of Forth
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/somenano.mp4" type="video/mp4">
 </video>
+
+## Logo
+
+`repeat 4 [fd 100 rt 90]` works here. A box can hold [Logo](logo.md): launch it and the turtle walks at its own
+speed, with the calls it is in and what each variable holds listed below. Change the procedure
+while it draws and the turtle carries on with the new one.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/logo/live.mp4" type="video/mp4">
+</video>
+
+The line it leaves is an `FLine`, so a Kotlin box can pick it up and draw with it.
 
 ## Spreadsheets!
 
@@ -532,6 +614,23 @@ Here's a talk made that way. [A language model built by hand](explainer_transfor
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/explainer_transformer/copy.mp4" type="video/mp4">
+</video>
+
+[Where is Mars?](explainer_mars.md) is a talk for a class, about how people worked out what Mars does. Here are fifteen years of it with the Earth held still, and then with the Sun held still. Every figure asks the real sky, and you can too. Change the day and run the box again to see how far Mars has moved.
+
+[Frames](reference/simulation.md#frames-kt-frames) gives you midnight on Tycho Brahe’s date with [oldStyle](reference/simulation.md#frames-kt--frames--oldstyle). Ask the [planet](reference/simulation.md#planets-kt-planet) where it was [from Earth](reference/simulation.md#planets-kt--planet--fromearth) and read its longitude along the J2000 ecliptic.
+
+```diffstatic {data-lang=kotlin}
+import afield.simulation.orbits.*
+
+// Midnight at the start of 4 March in Tycho's Julian calendar.
+val night = Frames.oldStyle(1590, 3, 4)
+val longitude = Planet.MARS.fromEarth(night).longitudeDeg
+println("Mars was at ${longitude.f1}° along the zodiac")
+```
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/explainer_mars/fifteen.mp4" type="video/mp4">
 </video>
 
 Start with the **Presentations** kit on Welcome. [Presenting with Field](presentation_studio.md#start-a-presentation) walks through making a talk, styling it and teaching from the live material.
@@ -753,7 +852,25 @@ Fonts are small programs, if you let them be. `makeFont` takes glyphs you draw i
 
 ![A typing field headed Vine with three curling green stems of different lengths, each with leaves along it and a red flower at the end](assets/typography_examples/font_vine.png)
 
-[Making a font](typography_examples.md#making-a-font) builds all of them.
+[Making a font](typography_examples.md#making-a-font) builds all of them. And in [An Alphabet in Marbled Ink](chain_marbled_alphabet.md) every letter
+brings its own piece of marbled paper, so the sheet grows as you type:
+
+![Pale yellow letters swaying on dark marbled paper, the pattern unbroken from letter to letter and line to line](assets/chain_marbled_alphabet/night.png)
+
+## Letters that dance
+
+An H already has two arms and two legs. [Letters That Dance](chain_dancing_letters.md) cuts letters out of card and pins their corners to the hands and feet of a recorded dancer. Type any word and it gets up, or grab a letter by the foot:
+
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="The word RHYTHM in six colours of card, each letter stuck through with small white pins, dancing on a sandy floor" src="assets/chain_dancing_letters/rhythm.mp4"></video>
+
+The heart of it is two calls. `PlanarMesh.outline(letter, h = 5.0)` cuts any closed shape into triangles, and a `PinnedMesh` bends them after a few pins:
+
+```diffstatic {data-lang=kotlin}
+val sheet = PinnedMesh(mesh, pins.keys).rigid(pins)
+val bent = letter.through(sheet)
+```
+
+There's a font of it too. In that one, holding down the full stop plays the dance.
 
 # Keyframes and timelines
 
@@ -803,6 +920,21 @@ val dv: Double = k.evaluateDerivativeAt(0.5)
 ```
 
 Edited keyframes are stored inside the box — the `defaults` argument is just there in case the box is new. [The keyframe editor](keyframe_editor.md) has the rest: every gesture, the five key types, overlays, and a starting point to open.
+
+## Writing by steering
+
+You can write without a keyboard. Hold the mouse button and point at the letter you want; the view flies towards it, and the letters likely to come next open out inside it. Fly back the other way and the letters come off again.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/explainer_dasher/dasher.mp4" type="video/mp4">
+</video>
+
+```diffstatic {data-lang=kotlin}
+val letters = ContextModel.ofText(mobyDick(), letters = ContextModel.PLAIN)
+val page = dasher(letters) { markdown("said", "# ${it.text}") }
+```
+
+This is Dasher, which David Ward and David MacKay made from an idea about packing files. What you steer to is a value your boxes can use, and it doesn't have to be letters: it can be notes, or the turns of a pen. [A sentence is one number](explainer_dasher.md) explains why it works, and lets you steer a tune and a drawing.
 
 ## Time sliders & Custom UI
 
@@ -879,6 +1011,18 @@ name = "t"
 
 autorun = true
 ```
+
+### A pad that is a violin bow
+
+A control can be stranger than a slider. Give `BowedStrings` a `gesture` pad and your pointer is a bow:
+sideways is the stroke, higher is harder, and a pen's pressure digs in. Press too hard and it scratches.
+All the while you can watch the string, slowed down until the corner running round it is easy to follow:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/bowed_strings/corner.mp4" type="video/mp4">
+</video>
+
+[A Bowed String You Can Play](bowed_strings.md) has the pad, the sound of it, and what goes on under the hair.
 
 ## Custom Marking Menus
 

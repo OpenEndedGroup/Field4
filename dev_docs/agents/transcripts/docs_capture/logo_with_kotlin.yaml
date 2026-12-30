@@ -1,0 +1,93 @@
+name: logo_with_kotlin
+description: |
+  Setup for the two captures in `logo.md`, "Logo and the rest of the document": the dragon and the
+  Kotlin box that takes its line, and the Kotlin box that lends a turtle its color and speed.
+operations:
+  - create:
+      box: logo_root
+      name: "logo · children of this box are Logo"
+      frame: { x: 40.0, y: 40.0, w: 380.0, h: 80.0 }
+      properties:
+        mainLanguage: logo
+        isLogoRoot: true
+        code: |
+          // This root stays Kotlin; its `mainLanguage` makes the boxes under it Logo.
+          println("Logo root: launch the boxes below")
+  - create:
+      box: logo_dragon
+      name: "dragon"
+      frame: { x: 40.0, y: 220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to dragon :level :turn
+            if :level = 0 [fd 6 stop]
+            dragon :level - 1 90
+            rt :turn
+            dragon :level - 1 -90
+          end
+
+          showstack
+          setpc "orange
+          setspeed 2000
+          dragon 10 90
+  - create:
+      box: kt_edit
+      name: "the dragon, taken by Kotlin"
+      frame: { x: 600.0, y: 220.0, w: 220.0, h: 80.0 }
+      properties:
+        code: |
+          val dragon = named("dragon")
+          if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code!!)
+
+          // One FLine of 1,025 points, cut into overlapping strands.
+          val curve = dragon.logoLines.first()
+          val points = curve.nodes.map { it.to }
+          lines(points.windowed(40, 8).mapIndexed { i, run ->
+            fline {
+              run.forEachIndexed { k, p -> if (k == 0) moveTo(p) else lineTo(p) }
+              color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
+              thickness = 1.0 + 4.0 * i / 124.0
+            }
+          }, w = 400.0, h = 300.0, fitToSize = true, sizePanel = true, framing = LinesFraming.fixed(-75.0, -150.0, 312.0, 234.0))
+  - create:
+      box: kt_color
+      name: "a color, from Kotlin"
+      frame: { x: 1160.0, y: 40.0, w: 220.0, h: 80.0 }
+      properties:
+        code: |
+          prop(ink) = vec(1.0, 0.4, 0.2, 1.0)
+          prop(pace) = 200.0
+
+          loop {
+            val t = AnimationClock.nowSeconds()
+            ink = vec(0.6 + 0.4 * sin(t * 2), 0.6 + 0.4 * sin(t * 2 + 2), 0.6 + 0.4 * sin(t * 2 + 4), 1.0)
+            pace = 220.0 + 180.0 * sin(t * 1.3)
+            delay(16)
+          }
+  - create:
+      box: logo_lent
+      name: "a turtle that borrows them"
+      frame: { x: 1160.0, y: 220.0, w: 220.0, h: 80.0 }
+      properties:
+        code_language: Logo
+        code: |
+          to star
+            setpc boxprop "ink
+            setspeed 40 + boxprop "pace
+            fd 150
+            rt 145
+            star
+          end
+
+          setpensize 2
+          star
+  - connect: { parent: logo_root, child: logo_dragon }
+  - connect: { parent: logo_root, child: logo_lent }
+  - connect: { parent: kt_color, child: logo_lent }
+  - wait: { frames: 30 }
+  - launch: { box: kt_color }
+  - launch: { box: kt_edit }
+  - launch: { box: logo_lent }
+  - await: {}
+  - wait: { frames: 30 }

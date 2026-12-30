@@ -19,7 +19,8 @@ one does not wait. Within the lock the order is fixed: sidecars first, then `met
 | File | Holds | Backups kept | Read by the loader |
 | --- | --- | --- | --- |
 | `metadata.edn` | every persistent property of every box, plus an inline copy of each sidecar | unlimited | yes — this is the file that is parsed |
-| `<box>_<property>_.<ext>` | one sidecar-backed property, verbatim | 10 | yes, and it beats the inline copy |
+| `<box>_<property>_.<ext>` | one sidecar-backed property, verbatim except for [a chat's pictures](#the-pictures-in-an-ai4-chat) | 10 | yes, and it beats the inline copy |
+| `ai4_blobs/<hash>.<ext>` | the pictures in the document's AI4 chats, each once | none; never deleted | yes, for the chats that name them |
 | `document.md` | a Markdown rendering of the same boxes | none | no |
 | `transcript.edn` | the flight recorder: what ran, and when | 10 | no |
 | `history_metrics.edn` | per-version line counts for the history panel | 10 | no |
@@ -32,7 +33,7 @@ a version or restore one.
 
 The three backup policies are three calls to one function in the save body of `saving.kt`, with
 different arguments: sidecars go through
-`src/jvmMain/kotlin/afield/document/persistence/saving.kt:462#val cd = checkDifference(target, value.inline, maxBackups = 10)`,
+`src/jvmMain/kotlin/afield/document/persistence/saving.kt:462#val cd = checkDifference(target, value.inline, maxBackups = 10, atomic = true)`,
 `metadata.edn` through
 `src/jvmMain/kotlin/afield/document/persistence/saving.kt:488#metadataChanged = checkDifference(metadataPath, ednText)`
 with no `maxBackups` at all, and `document.md` through
@@ -119,11 +120,12 @@ line decides which copy a load uses:
 ```diffstatic {data-lang=kotlin}
 is FileInline -> {
     val file = File(directory, value.path)
-    if (!preferInlineFiles && file.exists()) sidecarOrNewerInline(file, value, directory) else value.inline
+    if (!preferInlineFiles && file.exists()) sidecarOrNewerInline(file, value, directory)
+    else sidecarText(value.path, value.inline, directory)
 }
 ```
 
-`src/jvmMain/kotlin/afield/document/persistence/saving.kt:1546#if (!preferInlineFiles && file.exists()) sidecarOrNewerInline(file, value, directory) else value.inline`.
+`src/jvmMain/kotlin/afield/document/persistence/saving.kt:1546#if (!preferInlineFiles && file.exists()) sidecarOrNewerInline(file, value, directory)`.
 So **if the loose sidecar file exists, its contents win**, with one exception: when `metadata.edn`
 was written more than two seconds after the sidecar and its inline copy differs from it, the inline
 copy is loaded instead
@@ -148,6 +150,52 @@ If you have edited sidecars and want `metadata.edn`'s inline copies brought back
 without opening the document,
 `src/jvmMain/kotlin/afield/document/persistence/saving.kt:1436#fun refreshInlineFilesFromDisk(directory: String, allowInlineOnly: Boolean = false): List<String>`
 does exactly that and nothing else.
+
+## The pictures in an AI4 chat
+
+A box's AI4 chat is a sidecar too, `<box>_ai4_chat_history_.md`. Each time the agent looks at an
+output, the picture joins the chat, and a long chat can hold a hundred megabytes of them. A save
+writes each picture once, as an ordinary PNG or JPEG in the document's `ai4_blobs` folder, and the
+chat names it where it was shown:
+
+```diffstatic {data-lang=text}
+![tool image](ai4img:2e830bad36f29af5.jpeg)
+```
+
+The chat's backups, `document.md` and `<box>_ai4_session_.jsonl` hold the same short references. In
+one real document with 67 pictures, a save after a chat message wrote 272 MB before this and
+1.8 MB after, and took 0.3 to 0.9 seconds instead of 2 to 5.5.
+
+In Field, opening the document puts the pictures back into the chat.
+Copying a box, saving a template file and exporting a document carry the pictures themselves, so
+those work without the folder.
+
+**Keep `ai4_blobs` with the document.** If you copy a document by hand, copy the whole folder.
+A picture whose file is missing or damaged is shown in the chat as "Picture missing or damaged",
+with the name of the file. Field keeps the reference when it saves, so if you put the file back and
+reopen the document, the picture returns. Field never deletes anything from the folder, because
+backups and rewound turns still name those files.
+
+A picture that Field cannot store there, for example because the disk is full, stays inside the
+chat's own file, and the next save tries again.
+
+A document from an older Field opens as it was. Its chat is converted the next time you change the
+document and it is saved; the backups it already has are not touched, and the older chat files
+among them are replaced as usual, ten saves later. Going the other way, **a Field from before
+30 December 2026 shows broken images** where the pictures were in a newer document. It saves the
+references back as they are, so the pictures return in a newer Field. Two things do change if you
+work in the older one:
+
+- If you add to the chat there, the turns before that point become one block, and you can no longer
+  rewind to a turn inside it. The earlier turns are kept as a separate branch.
+- A box that you copy there into another document, save as a template or export takes the
+  references without the pictures.
+
+Another Markdown viewer shows the pictures in `document.md` and in the chat's file as broken images
+too, because only Field reads `ai4img:` references. The files in `ai4_blobs` open anywhere.
+
+[`AiImageBlobs`](reference/ai4.md#aiimageblobs-kt-aiimageblobs) does the conversion, and its
+documentation says when it refuses to make one.
 
 ## Editing the directory under a running Field
 
@@ -183,8 +231,9 @@ not decode it either.
 Field recognises its own writes by content: a watch event is discarded only while the file still
 hashes to what Field wrote
 (`src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt:282#internal fun isInternalSaveEvent(file: File): Boolean`),
-so an edit made moments after a save is seen. The watcher registers the document directory itself and no
-subdirectory
+so an edit made moments after a save is seen. A sidecar is announced to the watcher before it is
+written, so a large file that takes seconds to write is not mistaken for someone else's edit.
+The watcher registers the document directory itself and no subdirectory
 (`src/jvmMain/kotlin/afield/document/persistence/FileWatchManager.kt:175#val key = path.register(`), so nothing under
 `files/` is watched at all.
 
@@ -217,8 +266,9 @@ workspace can both be reading it. `File.safeSave` has an opt-in `atomic` mode th
 file in the same directory and renames it into place
 (`src/jvmMain/kotlin/afield/document/persistence/saving.kt:1845#Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)`),
 taking a *copy* rather than a rename for the backup so the original never briefly disappears. All
-five transcript writes pass `atomic = true`. Document saves do not: `metadata.edn`, the sidecars and
-`document.md` go through the plain `writeText` branch.
+five transcript writes pass `atomic = true`, and so do the sidecars, so an editor or Field's own
+watcher never reads half of one. `metadata.edn` and `document.md` go through the plain `writeText`
+branch.
 
 `transcript.edn` is the flight recorder, and it is per Field process rather than cumulative. It is
 loaded fresh on every launch and previous contents are never read back
@@ -328,6 +378,7 @@ the live `metadata.edn` appended as the newest version
 of `metadata.edn` per changed save, and that is the only artifact in the directory with no bound on
 how much it can accumulate.
 
-## See also
+## Where to go next
 
+[Reading Saved AI4 Chats](ai4_chat_archive.md) reads a document's chats back as a tree, from these files.
 [Field’s server surface](server_surface.md) lists the interfaces that read and edit the live document.

@@ -368,7 +368,7 @@ private fun controllerControls(targetDocument: String, pinnedUid: String?): Cont
     val selection = controllerSelectionFor(targetDocument, candidates, pinnedUid)
     val selectedUid = selection?.selectedUids?.lastOrNull { info.boxes.containsKey(it) }
     val selectedBox = selectedUid?.let { info.boxes[it] }
-    val controls = selectedUid?.let { controllerControlsForBox(it) } ?: emptyList()
+    val controls = selectedBox?.let(::controllerControlsForBox) ?: emptyList()
     return ControllerControlsResponse(
         document = info.documentName,
         selectedUid = selectedUid,
@@ -397,7 +397,7 @@ private fun controllerOutputs(targetDocument: String, pinnedUid: String?): Contr
         selectedUid = selectedUid,
         selectedName = selectedBox?.getPropertyRaw("name") as? String ?: selectedUid.orEmpty(),
         outputs = outputs,
-        controls = selectedUid?.let { controllerControlsForBox(it) } ?: emptyList()
+        controls = selectedBox?.let(::controllerControlsForBox) ?: emptyList()
     )
 }
 

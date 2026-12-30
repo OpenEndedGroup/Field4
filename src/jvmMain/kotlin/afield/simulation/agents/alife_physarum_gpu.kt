@@ -6,6 +6,7 @@ package afield.simulation.agents
 import afield.app.protocol.Rect
 import afield.document.context.fromContext
 import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.targets.putOwned
 import afield.graphics.vulkan.util.AutoDisposer
 import afield.document.graph.Box
 import afield.graphics.render.Mesh
@@ -381,7 +382,7 @@ class ShaderPhysarumSystem(
         previewViewport: Rect? = null,
         palette: List<Vec4> = TrailField.DEFAULT_PALETTE
     ): ModulePointer? {
-        renderTarget.preTargets["${settings.name}-simulation"] = this
+        renderTarget.preTargets.putOwned("${settings.name}-simulation", this, renderer)
         return if (withPreview) trail.previewInto(renderTarget, "${settings.name}-preview", previewViewport,
             exposure = { settings.exposure }, palette = palette) else null
     }

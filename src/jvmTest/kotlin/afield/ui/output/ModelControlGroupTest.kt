@@ -22,7 +22,7 @@ class ModelControlGroupTest {
         }
         assertEquals(0, callbacks)
         assertSame(rule, group.capture()["cooling"])
-        val control = controllerControlsForBox(box.id).single { it.label == "cooling" }
+        val control = controllerControlsForBox(box).single { it.label == "cooling" }
         assertEquals(.1, control.value)
         getSliderCallback(control.id)!!(.4)
         assertEquals(1, callbacks)
@@ -41,7 +41,7 @@ class ModelControlGroupTest {
             stringInput("rule", initialValue = "current source") { callbacks++ }
         }
         assertEquals(0, callbacks)
-        val records = controllerControlsForBox(box.id).associateBy { it.label }
+        val records = controllerControlsForBox(box).associateBy { it.label }
         assertEquals(false, records.getValue("enabled").checked)
         assertEquals("current source", records.getValue("rule").text)
         var restored = ""
@@ -56,7 +56,7 @@ class ModelControlGroupTest {
         box.controlGroup("rules", restoreValues = false) {
             multilineText("source", initialValue = source, rows = 5) {}
         }
-        assertEquals(source, controllerControlsForBox(box.id).single().text)
+        assertEquals(source, controllerControlsForBox(box).single().text)
         kotlin.test.assertTrue(html.contains("<textarea"))
         kotlin.test.assertTrue(html.contains("rows=\"5\""))
         kotlin.test.assertTrue(html.contains("&amp;lt;wave&gt;"))

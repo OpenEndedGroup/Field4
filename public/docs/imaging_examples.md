@@ -19,6 +19,7 @@ neural models over the same RGBA bytes an `Img` can produce. For body pose, hand
 webcam or a film, [Computer vision in Python](python_cv.md) runs OpenCV and mediapipe in a Python box.
 To go the other way and make an `Img` from a few dozen bytes, [JPEG XL art](jxl_art.md) decodes
 the decision trees JPEG XL uses to predict pixels.
+[Files as pictures](files_as_pictures.md) shows the bytes themselves, of any file, and breaks picture files on purpose.
 
 To turn a list of `Img`s into a small animation, use `toGif`. [Where the bytes of a GIF go](explainer_gif.md)
 shows how it chooses its colours.
@@ -327,6 +328,50 @@ the image to the `ScalarField2D` that Field's existing marching-squares extracto
 ([contours](fline_examples.md)) already marches, so a distance transform or a blurred response
 becomes a smooth curve with no glue code.
 
+### Skeletons: a stroke down the middle of each blob
+
+`thin()` wears every blob in a mask down from its boundary (Zhang–Suen thinning) until a line one
+pixel wide is left down its middle. Connectivity and holes survive, so a bar becomes its midline and
+a ring stays a ring. `toSkeletonFLines(...)` traces that line into `FLine`s: one per branch, with
+branches meeting at a shared point where three or more strokes join, and a ring coming back closed.
+Where `toContourFLines` draws around a shape, this draws through it.
+
+A toothed boundary grows a short whisker off the skeleton at every tooth. `pruneSpurs` removes any end branch
+shorter than that many pixels, repeating until none is left:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/skeleton.png" wait="1.5" capture="box" open-outputs="true" padding="20"}
+:::static
+// A ring, a "Y" and a bar whose outlines carry sharp teeth.
+// Each tooth pulls a short whisker off the skeleton.
+fun teeth(t: Double, period: Double) = 7.0 * abs((t / period) % 1.0 * 2 - 1)
+val mask =
+    Img.generate(260, 180) { x, y ->
+        val r = hypot(x - 60.0, y - 70.0)
+        val angle = atan2(y - 70.0, x - 60.0) + PI
+        val ring = r in 24.0..(36.0 + teeth(angle, PI / 7))
+        val stem = abs(x - 170) <= 6 + teeth(y.toDouble(), 14.0) && y in 90..160
+        val armL = abs((x - 170) - (y - 90)) <= 9 && y in 30..90 && x <= 172
+        val armR = abs((x - 170) + (y - 90)) <= 9 && y in 30..90 && x >= 168
+        val bar = abs(y - 150) <= 5 + teeth(x.toDouble(), 16.0) && x in 20..110
+        if (ring || stem || armL || armR || bar) 1f else 0f
+    }.threshold(0.5f)
+
+val raw = mask.toSkeletonFLines()
+val pruned = mask.toSkeletonFLines(pruneSpurs = 12)
+
+showImgGrid(
+    "mask" to mask,
+    "toSkeletonFLines()" to mask.toRGB().drawFLines(raw, thickness = 2.0),
+    "pruneSpurs = 12" to mask.toRGB().drawFLines(pruned, thickness = 2.0),
+    columns = 3,
+    cellSide = 260,
+)
+println("${raw.size} branches unpruned, ${pruned.size} after pruneSpurs = 12")
+println("closed: ${pruned.count { it.nodes.last() is FLine.Close }}")
+```
+
+![](assets/imaging_examples/skeleton.png)
+
 ## Multiscale
 
 `gaussianPyramid(levels)` halves each octave (blurring first, so it does not alias);
@@ -521,8 +566,8 @@ spiral = mapHere("spiral") {
 The film is drawn into a `RenderToTexture` with mipmaps first, and the slope picks the right one for every copy, however small. The slope is
 the formula's own derivative, so there are no seams where the map jumps from one screen to the next.
 
-Affine maps, homographies, drops, combs, waves, swirls, ring tines, hand-drawn strokes and pictures' maps all work in a shader, joined with `then` or
-turned round with `reversed()`. Why each closure costs no compile is in [Closures on the GPU](closures_on_the_gpu.md).
+Affine maps, homographies, drops, combs, waves, swirls, ring tines, hand-drawn strokes, pictures' maps and
+[meshes](#a-sheet-held-by-pins) all work in a shader, joined with `then` or turned round with `reversed()`. Why each closure costs no compile is in [Closures on the GPU](closures_on_the_gpu.md).
 
 ### A picture as a map in a shader
 
@@ -557,6 +602,67 @@ float ink = width / gap * crowd; // how much of this pixel is under a line
 Open [`lines_into_pictures`](offline.html?file=assets/agent_transcripts/lines_into_pictures/metadata.edn) and drag in the window to pull a stick through
 the lines. A picture's map is a grid of numbers, two for each pixel. It is sent to the graphics card when the picture changes and not again,
 however much `t` or the comb moves.
+
+### A sheet held by pins
+
+`teichmullerMap` [above](#pictures-through-any-map) has to be told where the whole edge of the picture goes. A
+[`PinnedMesh`](reference/math.md#meshmap-kt-pinnedmesh) needs only a few places. It treats the picture as a sheet of card with pins through it. When a pin moves, the rest
+of the sheet turns and bends to follow, and each part of it stays as near its own shape and size as the pins allow:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/plane_maps/pins.png" capture="box" scale="2" open-outputs="true" wait="3.0" timeout="300" embed=true padding="12" name="plane-maps-pins" alt="Vermeer's Girl with a Pearl Earring on a sheet that has been bent: the bottom corners are where they were, her head leans to the right, and the straight edges of the painting have become curves"}
+import afield.geometry.conformal.*
+import afield.media.image.*
+
+// the picture is 544 across and 640 down, with a triangle about every 16
+val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg")
+val mesh = PlanarMesh.outline([0.0, 544.0, 544.0, 0.0], [0.0, 0.0, 640.0, 640.0], h = 16.0)
+
+// two pins stay where they are, one in her turban moves to the right, and one in her chin moves back
+val pins =
+    mesh.pin(vec(60, 610)) +
+        mesh.pin(vec(500, 610)) +
+        mesh.pin(vec(300, 90), vec(400, 120)) +
+        mesh.pin(vec(150, 420), vec(110, 440))
+val sheet = PinnedMesh(mesh, pins.keys).rigid(pins, rounds = 60)
+
+val lies = Rect(0.0, 0.0, 544.0, 640.0)
+val window = Rect(-60.0, -50.0, 720.0, 720.0)
+showImg(girl.through(sheet, lies, window, outWidth = 720, outHeight = 720), maxSide = 720)
+```
+
+`pin(from, to)` holds the few corners of the mesh around `from`. `rigid` gives a [`MeshMap`](reference/math.md#meshmap-kt-meshmap), which is a plane map like the others, so
+it bends lines, runs backwards, and works in a shader.
+
+It is also quick enough to solve again in every frame. The slow part of the work depends on the mesh and on which corners are held, and
+`PinnedMesh` does that once. Each call to `rigid` starts from where the sheet was last time, so a few rounds a frame keep up with a pin that is moving:
+
+```diffstatic {data-lang=kotlin}
+val shoulders = mesh.pin(vec(60, 610)) + mesh.pin(vec(500, 610))
+val turban = vec(300, 90)
+val sheet = PinnedMesh(mesh, (shoulders + mesh.pin(turban)).keys)
+
+prop<ShaderMap>(bend)
+bend = mapHere("bend") {
+    val seconds = renderer.frameCounter / 60.0
+    val at = turban + vec(95 * sin(seconds * 1.1), 34 * sin(seconds * 2.2))
+    sheet.rigid(shoulders + mesh.pin(turban, at), rounds = 4)
+}
+```
+
+The shader is the one [above](#the-same-map-in-a-shader), with `bend_pull` in place of `warp_pull`. For each pixel it finds the triangle that has come to lie
+there. The gold lines are carried through the same map in Kotlin:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" video="assets/plane_maps/pins.mp4" wait="4" duration="12" video-width="720" embed=true hidden=true timeout="240" name="plane-maps-pins-shader" alt="Vermeer's Girl with a Pearl Earring on a sheet of card held by three pins. The pin in her turban swings from side to side, and her head leans one way and then the other; the edges of the painting bend, and the gold lines traced round her face stay on it" macro-file="../../dev_docs/agents/transcripts/pins_in_a_picture.yaml" capture-box="pin_painting"}
+// Built and launched from dev_docs/agents/transcripts/pins_in_a_picture.yaml.
+```
+
+Open [`pins_in_a_picture`](offline.html?file=assets/agent_transcripts/pins_in_a_picture/metadata.edn) and drag the pins. Click anywhere else on the painting to put in another, and
+right-click a pin to take it out. "a film" puts a dancer on the sheet in place of the painting.
+
+A sheet doesn't have to be a rectangle. `PlanarMesh.outline(line, h)` cuts the inside of any filled line into triangles, holes and all. [Letters That Dance](chain_dancing_letters.md)
+does that to letters, and gives the pins to a dancer.
+
+If you know where the corners of a mesh should go, from a simulation or a formula, `MeshMap(mesh, u, v)` makes the map directly.
 
 ## Content-aware resizing — seam carving and calligraphic cutting
 
@@ -1070,6 +1176,9 @@ Group local evidence into shapes. The morphology here runs on a mask before you 
 | `fun Img.blackHat(radius: Int = 3, shape: StructuringElement = StructuringElement.SQUARE): Img` | `close(image) - image`: dark detail smaller than the element. [API](reference/imaging.md#imaging-features-kt). |
 | `fun Img.connectedComponents(connectivity: Int = 8): ComponentLabelling` | Two-pass connected-component labelling of a binary mask (samples > 0.5 are foreground), with per-blob area, bounding box and centroid. [API](reference/imaging.md#imaging-features-kt). |
 | `fun Img.distanceTransform(): Img` | Euclidean distance transform of a binary mask: each foreground pixel's value becomes its distance (in pixels) to the nearest background pixel. [API](reference/imaging.md#imaging-features-kt). |
+| `fun Img.thin(): Img` | The one-pixel-wide skeleton of a binary mask (samples > 0.5 are foreground), by Zhang–Suen thinning. [API](reference/imaging.md#imaging-features-kt). |
+| `fun Img.traceSkeleton(minLength: Int = 2, pruneSpurs: Int = 0): List<List<Vec2>>` | Trace a one-pixel skeleton (from `Img.thin`) into polylines. [API](reference/imaging.md#imaging-features-kt). |
+| `fun zhangSuenThin(mask: BooleanArray, w: Int, h: Int)` | Zhang–Suen thinning of a raw `w x h` mask, in place: `mask` is peeled two sub-passes at a time until only a one-pixel-wide, 8-connected skeleton is left. [API](reference/imaging.md#imaging-features-kt). |
 | `fun Img.traceContours(minPerimeter: Int = 8): List<List<Vec2>>` | Trace the outline of every blob in a binary mask as a closed pixel-boundary polygon (Moore-neighbour tracing). Complements `connectedComponents`' statistics with actual geometry — feed the result to `contoursToFLines` in `imaging_field.kt` to draw it. [API](reference/imaging.md#imaging-features-kt). |
 
 </div>
@@ -1109,6 +1218,7 @@ Turn analysis results into Field geometry or output panels.
 | Entry point | Behavior |
 | --- | --- |
 | `fun Img.toContourFLines(minPerimeter: Int = 8, simplifyTolerance: Double = 1.0, z: Number = 0): List<FLine>` | Trace this binary mask's blob outlines and hand them back as `FLine`s — the one-call path from "I thresholded an image" to "I have drawable geometry". [API](reference/imaging.md#imaging-field-kt). |
+| `fun Img.toSkeletonFLines(pruneSpurs: Int = 0, minLength: Int = 2, simplifyTolerance: Double = 1.0, z: Number = 0): List<FLine>` | Thin this binary mask to its skeleton and hand the centre lines back as `FLine`s — the stroke counterpart of `toContourFLines`: a thick bar becomes one line down its middle rather than an outline around it. [API](reference/imaging.md#imaging-field-kt). |
 | `fun contoursToFLines(contours: List<List<Vec2>>, closed: Boolean = true, z: Number = 0): List<FLine>` | Convert many point lists (e.g. from `Img.traceContours`) to one `FLine` each. [API](reference/imaging.md#imaging-field-kt). |
 | `fun cornersToFLines(corners: List<Corner>, size: Double = 4.0, box: Boolean = false, z: Number = 0): List<FLine>` | Draw each corner as a small cross (or box) `FLine` at its location, sized by `size`. [API](reference/imaging.md#imaging-field-kt). |
 | `fun linesToFLines(lines: List<HoughLine>, w: Int, h: Int, z: Number = 0): List<FLine>` | Clip each [`HoughLine`](reference/imaging.md#imaging-features-kt-houghline) to a `w x h` image rectangle and return the visible segments as `FLine`s. [API](reference/imaging.md#imaging-field-kt). |

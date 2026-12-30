@@ -1,5 +1,10 @@
 package afield.examples.four
 
+import afield.geometry.conformal.MeshMap
+import afield.geometry.conformal.PinnedMesh
+import afield.geometry.conformal.PlanarMesh
+import afield.geometry.conformal.harmonicMap
+import afield.geometry.conformal.teichmullerMap
 import afield.geometry.marbling.Comb
 import afield.geometry.marbling.Drop
 import afield.geometry.marbling.MarblingSequence
@@ -31,6 +36,7 @@ import afield.media.image.toLinear
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
@@ -68,7 +74,7 @@ object PlaneMapGpuSmoke {
         val renderer = Renderer(window)
         var failures = 0
         try {
-            for (case in mapCases() + portraits()) failures += check(renderer, window, case)
+            for (case in mapCases() + portraits() + sheets()) failures += check(renderer, window, case)
         } finally {
             renderer.cleanup()
             window.cleanup()
@@ -113,6 +119,15 @@ object PlaneMapGpuSmoke {
             }
             probe.settle(output)
             check(uploaded.get()) { "the shader never asked for the map's buffer" }
+            if (case.before.isNotEmpty()) {
+                // other maps first, a frame or two each, so that each image has held several of them
+                for ((i, map) in (case.before + case.map).withIndex()) {
+                    scene.use { map }
+                    repeat(1 + i % 2) { renderer.render() }
+                }
+                repeat(6) { renderer.render() }
+                probe.settle(output)
+            }
             val got = probe.read(output)
             var worst = 0.0
             var worstDistance = 0.0
@@ -123,22 +138,17 @@ object PlaneMapGpuSmoke {
             for (i in 0 until POINTS) {
                 val x = points[2 * i].toDouble()
                 val y = points[2 * i + 1].toDouble()
-                val a = MapPoint(x, y, 1.0, 0.0).also { back.push(it) }
-                val b = MapPoint(x, y, 0.0, 1.0).also { back.push(it) }
-                val finds = a.x.isFinite() && a.y.isFinite()
+                val finds = back.finds(x, y)
                 if (!finds) none++
                 if (finds != (got[OUT * i] == 1f)) {
                     differ++
                     continue
                 }
                 if (!finds) continue
-                val stretch = max(1.0, max(hypot(a.dx, a.dy), hypot(b.dx, b.dy)))
-                val size = max(abs(case.from) + case.size, max(abs(a.x), abs(a.y)))
-                val off = hypot(got[OUT * i + 1] - a.x, got[OUT * i + 2] - a.y)
-                worst = max(worst, off / (size * stretch) * (1 shl 24))
-                if (stretch < 10) worstDistance = max(worstDistance, off / case.size)
-                val slopes = doubleArrayOf(a.dx, a.dy, b.dx, b.dy)
-                for (j in 0..3) slope = max(slope, abs(got[OUT * i + 3 + j] - slopes[j]) / (stretch * stretch))
+                val here = case.compare(back, x, y, DoubleArray(6) { got[OUT * i + 1 + it].toDouble() })
+                worst = max(worst, here.ulps)
+                if (here.stretch < 10) worstDistance = max(worstDistance, here.distance)
+                slope = max(slope, here.slope)
             }
             println("| ${case.name} | ${scene.steps} | %.1f | %.1e | %.1e | $none | $differ |".format(worst, worstDistance, slope))
             // An error of one part in 2^24 at each step, stretched as much as the map stretches there.
@@ -150,8 +160,44 @@ object PlaneMapGpuSmoke {
         }
 }
 
-/** Maps a shader can run, over the square from 0 to [size], with the numbers a page would use. */
-internal class MapCase(val name: String, val map: PlaneMap, val size: Double, val from: Double = 0.0)
+/**
+ * Maps a shader can run, over the square from 0 to [size], with the numbers a page would use.
+ *
+ * @property before maps that the same buffer holds first, for a few frames, before [map] takes their place.
+ */
+internal class MapCase(val name: String, val map: PlaneMap, val size: Double, val from: Double = 0.0, val before: List<PlaneMap> = emptyList()) {
+    /** How far an answer in 32-bit floats is from the one in doubles: see [compare]. */
+    class Error(val ulps: Double, val distance: Double, val slope: Double, val stretch: Double)
+
+    /**
+     * Compare [got], a place and the two columns of its slope, with where [way], which is [map] or [map] backwards, takes ([x], [y]).
+     *
+     * An error in p of one part in 2^24 is stretched as much as the map stretches there. Beside an edge of a mesh rounding may choose
+     * the triangle on the other side, which has a slope of its own, and beside a fold a place of its own. So where the two answers are
+     * far apart, the places three roundings away are asked as well, and the nearest answer counts.
+     */
+    fun compare(way: PlaneMap, x: Double, y: Double, got: DoubleArray): Error {
+        fun at(x: Double, y: Double): Error? {
+            val a = MapPoint(x, y, 1.0, 0.0).also { way.push(it) }
+            val b = MapPoint(x, y, 0.0, 1.0).also { way.push(it) }
+            if (!(a.x.isFinite() && a.y.isFinite())) return null
+            val stretch = max(1.0, max(hypot(a.dx, a.dy), hypot(b.dx, b.dy)))
+            val size = max(abs(from) + this.size, max(abs(a.x), abs(a.y)))
+            val off = hypot(got[0] - a.x, got[1] - a.y)
+            val slopes = doubleArrayOf(a.dx, a.dy, b.dx, b.dy)
+            return Error(off / (size * stretch) * (1 shl 24), off / this.size, (0..3).maxOf { abs(got[2 + it] - slopes[it]) } / (stretch * stretch), stretch)
+        }
+        val here = at(x, y)!!
+        if (!onMesh || (here.ulps < 10 && here.slope < 1e-2)) return here
+        val h = 3 * (abs(from) + size) / (1 shl 24)
+        return (listOf(here) + (0..7).mapNotNull { at(x + h * cos(it * PI / 4), y + h * sin(it * PI / 4)) }).minBy { it.ulps / 10 + it.slope / 1e-2 }
+    }
+
+    private val onMesh = "mesh" in name
+}
+
+/** Whether anything is at ([x], [y]). */
+internal fun PlaneMap.finds(x: Double, y: Double) = MapPoint(x, y).let { push(it); it.x.isFinite() && it.y.isFinite() }
 
 internal fun mapCases(): List<MapCase> {
     val table = Homography(doubleArrayOf(0.9, 0.2, 14.0, -0.05, 0.7, 30.0, 0.0002, 0.0011, 1.0))
@@ -188,6 +234,10 @@ internal fun mapCases(): List<MapCase> {
         MapCase("comb, swirl, table", Comb(vec(12, 40), 24.0) then Swirl(vec(200, 180), 3.0, 80.0) then table, 400.0),
         MapCase("the last, reversed", (Comb(vec(12, 40), 24.0) then Swirl(vec(200, 180), 3.0, 80.0) then table).reversed(), 400.0),
         MapCase("ripple, then a drop", ripple then Drop(vec(190, 210), 60.0), 400.0),
+        MapCase("a mesh", harmonicSheet(), 400.0),
+        MapCase("a mesh, reversed", harmonicSheet().reversed(), 400.0),
+        MapCase("a folded mesh", foldedSheet(), 400.0),
+        MapCase("comb, a mesh, table", Comb(vec(12, 40), 24.0) then harmonicSheet() then table, 400.0),
         MapCase("a bath of ${bath.steps.size} steps", MarblingSequence(bath.steps), 400.0),
     )
 }
@@ -199,6 +249,51 @@ private fun portraits(): List<MapCase> {
         MapCase("a photograph", girl, 400.0),
         MapCase("a photograph, half-way", girl.partWay(0.5), 400.0),
         MapCase("a photograph, reversed", girl.reversed(), 400.0),
+    )
+}
+
+/** A square of 360 inside the 400, with its edge held and one place inside it moved. */
+private fun harmonicSheet(): MeshMap {
+    val mesh = PlanarMesh.grid(9, x0 = 20.0, y0 = 15.0, size = 360.0)
+    return harmonicMap(mesh, mesh.boundaryIdentity() + (mesh.nearest(140.0, 180.0) to doubleArrayOf(210.0, 240.0)))
+}
+
+/** The same with one vertex pulled across its neighbours, so that three places land on the same one. */
+private fun foldedSheet(): MeshMap {
+    val mesh = PlanarMesh.grid(8, x0 = 20.0, y0 = 15.0, size = 360.0)
+    val pulled = mesh.nearest(150.0, 200.0)
+    return MeshMap(mesh, mesh.x.copyOf().also { it[pulled] += 130.0 }, mesh.y.copyOf().also { it[pulled] += 20.0 })
+}
+
+/** Meshes of a useful size, too long for the interpreter as well. */
+private fun sheets(): List<MapCase> {
+    val card = PlanarMesh.outline(doubleArrayOf(20.0, 380.0, 380.0, 20.0), doubleArrayOf(20.0, 20.0, 380.0, 380.0), 8.0)
+    val held = card.near(60.0, 60.0, 20.0) + card.near(340.0, 60.0, 20.0)
+    val pulled = card.near(200.0, 330.0, 20.0)
+    val bent = PinnedMesh(card, held + pulled).rigid(
+        held.associateWith { doubleArrayOf(card.x[it], card.y[it]) } + pulled.associateWith { doubleArrayOf(card.x[it] + 70, card.y[it] - 30) }, rounds = 50,
+    )
+    // the picture in imaging_examples.md
+    val unit = PlanarMesh.grid(60)
+    fun move(x: Double, y: Double, toX: Double, toY: Double) = unit.nearest(x, y) to doubleArrayOf(toX, toY)
+    val smile = teichmullerMap(
+        unit, unit.boundaryIdentity() + mapOf(move(0.17, 0.555, 0.16, 0.535), move(0.33, 0.60, 0.355, 0.562), move(0.69, 0.62, 0.69, 0.70)),
+    )
+    val fine = PlanarMesh.grid(200, size = 400.0)
+    val portrait = picture()
+    val waves = MeshMap(
+        fine, DoubleArray(fine.vertexCount) { fine.x[it] + 9 * sin(fine.y[it] / 17) }, DoubleArray(fine.vertexCount) { fine.y[it] + 7 * sin(fine.x[it] / 13) },
+    )
+    return listOf(
+        MapCase("a bent mesh of ${card.triangleCount} triangles", bent, 400.0),
+        MapCase("a bent mesh, reversed", bent.reversed(), 400.0),
+        MapCase("a smile, a mesh of ${unit.triangleCount} triangles", smile, 1.0),
+        MapCase("the smile's mesh, reversed", smile.reversed(), 1.0),
+        MapCase("a mesh of ${fine.triangleCount} triangles", waves, 400.0),
+        MapCase(
+            "a mesh, after others and a picture", foldedSheet() then harmonicSheet() then portrait, 400.0,
+            before = listOf(bent, harmonicSheet() then bent, portrait, portrait then bent, bent then portrait, waves, portrait then harmonicSheet()),
+        ),
     )
 }
 

@@ -2,6 +2,7 @@
 
 package afield.geometry.spectral
 
+import afield.geometry.mesh.MeshSolver
 import afield.geometry.mesh.MeshTopology
 import afield.geometry.mesh.TriMesh
 import afield.geometry.mesh.barycentricVertexAreas
@@ -11,12 +12,6 @@ import afield.geometry.mesh.cotangentWeights
 import afield.geometry.mesh.signedVolume
 import afield.geometry.mesh.topology
 import afield.math.linalg.Vec3
-import org.ejml.data.DMatrixRMaj
-import org.ejml.data.DMatrixSparseCSC
-import org.ejml.interfaces.linsol.LinearSolverSparse
-import org.ejml.sparse.FillReducing
-import org.ejml.sparse.csc.CommonOps_DSCC
-import org.ejml.sparse.csc.factory.LinearSolverFactory_DSCC
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -204,60 +199,6 @@ private fun normalizeRows(p: DoubleArray) {
     }
 }
 
-/**
- * Sparse Cholesky on systems with a mesh's connectivity. Numbering the vertices outward from one of
- * them (reverse Cuthill–McKee) keeps the factor narrow, where a scan's own order would fill it in.
- */
-private class MeshSolver(topology: MeshTopology) {
-    private val order: IntArray
-    private val rank: IntArray
-
-    init {
-        val n = topology.mesh.vertexCount
-        val neighbours = Array(n) { topology.neighbors(it) }
-        val seen = BooleanArray(n)
-        val visited = ArrayList<Int>(n)
-        // The far end of one sweep starts the second, which makes the bands narrower.
-        var start = 0
-        repeat(2) {
-            seen.fill(false)
-            visited.clear()
-            visited += start
-            seen[start] = true
-            var head = 0
-            while (head < visited.size) {
-                for (v in neighbours[visited[head++]].sortedBy { neighbours[it].size }) if (!seen[v]) {
-                    seen[v] = true
-                    visited += v
-                }
-            }
-            start = visited.last()
-        }
-        order = visited.asReversed().toIntArray()
-        rank = IntArray(n).also { for (i in order.indices) it[order[i]] = i }
-    }
-
-    /** Replace the system. False if it is not positive definite. */
-    fun factor(matrix: DMatrixSparseCSC): Boolean {
-        val permuted = DMatrixSparseCSC(matrix.numRows, matrix.numCols, matrix.nz_length)
-        CommonOps_DSCC.permute(rank, matrix, order, permuted)
-        permuted.sortIndices(null)
-        solver = LinearSolverFactory_DSCC.cholesky(FillReducing.NONE)
-        return solver!!.setA(permuted)
-    }
-
-    private var solver: LinearSolverSparse<DMatrixSparseCSC, DMatrixRMaj>? = null
-
-    /** Solve for x, y and z at once, with [right] and the answer interleaved. */
-    fun solve3(right: DoubleArray): DoubleArray {
-        val b = DMatrixRMaj(order.size, 3)
-        val x = DMatrixRMaj(order.size, 3)
-        for (i in order.indices) for (k in 0..2) b.data[3 * i + k] = right[3 * order[i] + k]
-        checkNotNull(solver).solve(b, x)
-        return DoubleArray(right.size) { x.data[3 * rank[it / 3] + it % 3] }
-    }
-}
-
 private fun flowToSphere(mesh: TriMesh, topology: MeshTopology, areas: DoubleArray): DoubleArray {
     val p = DoubleArray(mesh.positions.size) { mesh.positions[it].toDouble() }
     var mass = areas.copyOf()
@@ -275,7 +216,7 @@ private fun flowToSphere(mesh: TriMesh, topology: MeshTopology, areas: DoubleArr
         check(solver.factor(topology.cotangentLaplacianMatrix(weights, mass, massScale = 1.0, lScale = 0.05))) {
             "The flow toward the sphere lost its positive definite system"
         }
-        solver.solve3(DoubleArray(p.size) { p[it] * mass[it / 3] }).copyInto(p)
+        solver.solve(DoubleArray(p.size) { p[it] * mass[it / 3] }, 3).copyInto(p)
         mass = vertexAreas(p, mesh)
     }
     val total = mass.sum()
@@ -304,7 +245,7 @@ private fun embedInPlane(mesh: TriMesh, topology: MeshTopology): DoubleArray {
     val solver = MeshSolver(topology)
     val weights = DoubleArray(topology.edgeCount) { 1.0 }
     check(solver.factor(topology.cotangentLaplacianMatrix(weights, fixed = rim.toSet()))) { "The flat embedding did not factor" }
-    val p = solver.solve3(right)
+    val p = solver.solve(right, 3)
     val middle = DoubleArray(2) { k -> (0 until mesh.vertexCount).map { p[3 * it + k] }.sorted()[mesh.vertexCount / 2] }
     val radii = (0 until mesh.vertexCount).map { hypot(p[3 * it] - middle[0], p[3 * it + 1] - middle[1]) }.sorted()
     val scale = 1 / radii[mesh.vertexCount / 2]
@@ -548,7 +489,7 @@ private class SphereRelaxation(private val mesh: TriMesh, private val topology: 
             alpha[i] = dot(s, q) / dot(s, y)
             for (k in q.indices) q[k] -= alpha[i] * y[k]
         }
-        val r = solver.solve3(q)
+        val r = solver.solve(q, 3)
         for (i in steps.indices) {
             val (s, y) = steps[i]
             val beta = dot(y, r) / dot(s, y)

@@ -12,6 +12,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+import conversation_demo as demo
 import field_backdoor as fb
 from PIL import Image
 
@@ -53,10 +54,10 @@ class CaptureSession:
         await self.field.open_document(name, scratch=False, must_exist=True, keep_running=True, timeout=60)
 
     async def check_restored_chat(self, document: str, box: str, chat_file: str) -> None:
-        """Open [document] and require the chat Field restores for [box] to be the saved sidecar."""
+        """Open [document] and require the chat Field restores for [box] to be the saved one, pictures and all."""
         await self.open(document)
         reply = await self.field.call_for_single_reply("ai-chat-history", {"uid": box}, timeout=30)
-        saved = (self.workspace / document / chat_file).read_text()
+        saved = demo.read_chat(self.workspace / document / chat_file)
         assert reply["payload"]["history"] == saved, "The restored chat differs from the saved sidecar"
         print("restored chat matches its sidecar:", len(saved), "characters", flush=True)
 

@@ -245,6 +245,7 @@ internal class PaintNative private constructor(private val file: () -> String, p
     private val aqPigmentH by fn("field_paint_aq_pigment", I, A, A)
     private val aqPigmentNamesH by fn("field_paint_aq_pigment_names", A)
     private val aqPigmentMakeH by fn("field_paint_aq_pigment_make", I, F, F, F, F, F, F, F, F, F, A)
+    private val kmLayersH by fn("field_paint_km_layers", I, A, A, I, A)
 
     // ---- the segmented brush (dynamic.rs) ----
     private val dbrushNewH by fn("field_paint_dbrush_new", A, A, I, F, A, I, I, L)
@@ -753,6 +754,15 @@ internal class PaintNative private constructor(private val file: () -> String, p
             check(aqPigmentMakeH.invokeExact(r, g, b, strength, opacity, density, diameter, stain, lift, out) as Int, "making a pigment")
             out.toArray(F)
         }
+
+    /** The engine's own Kubelka–Munk layers, four floats of [optics] and three of [grounds] each: what [ShaderPigments] is checked against. */
+    fun kmLayers(optics: FloatArray, grounds: FloatArray): FloatArray = Arena.ofConfined().use { a ->
+        val n = optics.size / 4
+        require(grounds.size == 3 * n && optics.size == 4 * n)
+        val out = a.allocate(F, 3L * n)
+        check(kmLayersH.invokeExact(a.allocateFrom(F, *optics), a.allocateFrom(F, *grounds), n, out) as Int, "laying layers")
+        out.toArray(F)
+    }
 
     // ---- the segmented brush ----
 

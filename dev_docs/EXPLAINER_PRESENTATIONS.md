@@ -338,6 +338,10 @@ a cue moves a control). Nothing here changes the deck format.
 - **Animations** that redraw `lines(...)` in `loop { }` keep the first frame's framing by default
   (`LinesFraming.Auto`); give `LinesFraming.fixed(x, y, w, h)` when the extent is known. No
   invisible framing lines.
+- **A figure that moves its own control** has a `play` checkbox. Taking hold of the slider unticks it, and a step that uses the
+  slider declares `control("x", "play", false)` before it, so the figure does not start while the presenter is still
+  talking and a cue does not have to fight it (`mars_swap` in `explainer_mars.yaml`). Keep control labels to a word or two: the
+  figure view cuts off long ones.
 - **Sound** never starts by itself. A figure that sounds has a `sound` checkbox (or hold buttons)
   and gain 0 until the reader or a cue (`control("x", "sound", true)`) turns it on. Every step that
   shows a sounding figure and should be silent declares `control("x", "sound", false)`, so Back is

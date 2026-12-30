@@ -1,5 +1,6 @@
 package afield.runtime.bytecode
 
+import afield.document.graph.openKeyOf
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 
@@ -37,12 +38,17 @@ class SnippetOrigin(
     val sourceText: String?,
     classLoader: ClassLoader?,
     owner: afield.document.graph.Box? = null,
+    /** The open document [boxId] is in (`Box.documentKey`): a copy of a document has boxes of the same ids. */
+    val document: String = "",
     // Last, so callers keep passing it as a trailing lambda.
     private val currentCode: () -> String? = { null },
 ) {
     // Weak: the engine's loader must not outlive its box because a site or class record names it.
     private val loaderRef = classLoader?.let { WeakReference(it) }
     private val ownerRef = owner?.let { WeakReference(it) }
+
+    /** The box among every open document, for a registry's key; null for detached snippets. */
+    internal val boxKey: String? = boxId?.let { openKeyOf(document, it) }
 
     /** The box [label] names, while it is alive; null for detached snippets. */
     val owner: afield.document.graph.Box? get() = ownerRef?.get()

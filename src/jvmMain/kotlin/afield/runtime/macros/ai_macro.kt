@@ -183,11 +183,11 @@ object AiMacroBridge {
         }
     }
 
-    fun getOrCreateThread(boxId: String, contextCode: String): LlmThreadState {
+    fun getOrCreateThread(box: Box, contextCode: String): LlmThreadState {
         val bridge = currentBridge()
-        return threadStates.getOrPut(boxId) {
+        return threadStates.getOrPut(box.openKey) {
             bridge.startThread(
-                fileKey = "attic:$boxId",
+                fileKey = "attic:${box.id}",
                 fileText = contextCode,
                 instructions = """
 You are a code-generation assistant embedded in Field4, a Kotlin live-coding environment.
@@ -206,8 +206,8 @@ Rules:
         }
     }
 
-    fun clearThread(boxId: String) {
-        threadStates.remove(boxId)
+    fun clearThread(box: Box) {
+        threadStates.remove(box.openKey)
     }
 }
 
@@ -313,7 +313,7 @@ fun Box.macro_ai(args: List<String>, containingFunction: ContainingFunction?): I
         // Generate code from AI
         safeNotify("ai($funcName): calling AI${if (attempt > 1) " (retry $attempt/$maxAttempts)" else ""}...")
         val candidate = try {
-            val thread = AiMacroBridge.getOrCreateThread(this.id, contextForThread)
+            val thread = AiMacroBridge.getOrCreateThread(this, contextForThread)
 
             // Build definitions from this box's KotlinInterface context
             val box = this
@@ -530,7 +530,7 @@ fun Box.resolvePatternRewriteAi(req: PatternRewrite.AiRequest) {
     if (PatternRewrite.atticHasAiBlock(attic, req.key)) return   // cache hit — no model call
 
     val generated = try {
-        val thread = AiMacroBridge.getOrCreateThread(this.id, this.code.orEmpty())
+        val thread = AiMacroBridge.getOrCreateThread(this, this.code.orEmpty())
         val ctx = ToolExecutionContext(listDefinitions = { ListDefinitionsResult(definitions = emptyList()) })
         val prompt = buildString {
             appendLine(req.prompt)

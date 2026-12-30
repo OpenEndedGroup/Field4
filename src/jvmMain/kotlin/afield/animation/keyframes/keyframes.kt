@@ -34,6 +34,7 @@ import afield.audio.synth.*
 import afield.data.table.get
 import afield.document.graph.Box
 import afield.document.graph.box
+import afield.document.graph.documentKey
 import afield.graphics.vulkan.*
 import afield.media.stream.*
 import afield.media.video.*
@@ -775,7 +776,7 @@ fun installKeyframeHandler() {
 private fun Box.keyframesImpl(channel: String?, name: String, defaultKeyframesJson: String): KeyframeEvaluator {
     // Per document as well as per box: box ids repeat across documents (a starting point opened twice,
     // a copied document), and two documents must not share one editor.
-    val document = if (isInsideInitialized()) inside.filename else ""
+    val document = documentKey
     val uid = this.id + "_" + name + if (document.isEmpty()) "" else "_" + Integer.toHexString(document.hashCode())
     // Use a channel that includes the name so multiple keyframes on the same
     // channel don't overwrite each other's iframes.

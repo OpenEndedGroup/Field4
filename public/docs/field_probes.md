@@ -583,14 +583,14 @@ The box's `code` works out the same answer in Kotlin, where `numbers` is 65,536.
 // The loop in the same box's code.
 ```
 
-The shader has no counters of its own. Earlier in `code`, before the box makes its module, `shaderLineCountsHere()`
-switches counting on. Each frame then runs 1,024 groups of 64 invocations, one for each number:
+The shader has no counters of its own. Earlier in `code`, before the box makes its module, [`shaderLineCountsHere()`](reference/graphics.md#shaderlinecounts-kt--shaderlinecountshere)
+returns a [`ShaderLineCounts`](reference/graphics.md#shaderlinecounts-kt-shaderlinecounts) for that box. Each frame then runs 1,024 groups of 64 invocations, one for each number:
 
 ```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/shader_line_counts.yaml" box="slc_sum" until="// the same, one"}
 // The start of the same box's code.
 ```
 
-`counts.count(line, "compute")` is how many times the last frame reached a line. The end of `code` finds each line by its
+[`counts.count(line, "compute")`](reference/graphics.md#shaderlinecounts-kt--shaderlinecounts--count) is how many times the last frame reached a line. The end of `code` finds each line by its
 text and puts both answers in a table:
 
 ```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/shader_line_counts.yaml" box="slc_sum" from="fun reached"}
@@ -603,8 +603,8 @@ The first row is the halving line beside `halved`, and the second is the triplin
 // The transcript's "a sum you can check" box.
 ```
 
-`counts.lines("fragment")` has every line of a stage with its count, `counts.runs("fragment")` is how many pixels ran it,
-and `shaderLineCountsHere(highlights = true)` with `counts.highlight(line)` lights pixels.
+[`counts.lines("fragment")`](reference/graphics.md#shaderlinecounts-kt--shaderlinecounts--lines) has every line of a stage with its count, [`counts.runs("fragment")`](reference/graphics.md#shaderlinecounts-kt--shaderlinecounts--runs) is how many pixels ran it,
+and `shaderLineCountsHere(highlights = true)` with [`counts.highlight(line)`](reference/graphics.md#shaderlinecounts-kt--shaderlinecounts--highlight) lights pixels.
 `shaderLineCountsHere(LineCounting.HIT_OR_MISS)` records only whether a line was reached, and
 `shaderLineCountsHere(LineCounting.OFF)` stops counting the next time the box makes its module.
 

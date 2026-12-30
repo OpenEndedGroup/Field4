@@ -11,9 +11,19 @@
   ],
   "code": false,
   "files": {
+    "public/docs/afield_four_graphics.md": {
+      "blob": "6f81c2b87835237b7dfe32c2731bc75ebf22a3de",
+      "reviewed": "2026-12-29",
+      "edited": false
+    },
     "public/docs/agent_transcripts.md": {
-      "blob": "200238962760ee28df012877163e93618456da00",
-      "reviewed": "2026-12-28",
+      "blob": "8bf20ce46e89d281cc7cb14c0cdf5817aaa14efd",
+      "reviewed": "2026-12-30",
+      "edited": true
+    },
+    "public/docs/ai4_chat_archive.md": {
+      "blob": "479e60b28513408c7bb1f8914d749f75d2614c1e",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/ai4_painting.md": {
@@ -26,9 +36,19 @@
       "reviewed": "2026-12-27",
       "edited": false
     },
+    "public/docs/aiFeatures.md": {
+      "blob": "5a9b7db9c1f47177c3bc57d354201a084209672f",
+      "reviewed": "2026-12-30",
+      "edited": true
+    },
     "public/docs/ai_doc_polish.md": {
       "blob": "236016402bfb6e17aed8185511d7a80eb5993d03",
       "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/alife_examples.md": {
+      "blob": "b77830aa82abd48f4e117ea09abc307875e1b6a7",
+      "reviewed": "2026-12-29",
       "edited": false
     },
     "public/docs/animation_time_model.md": {
@@ -36,14 +56,24 @@
       "reviewed": "2026-12-27",
       "edited": false
     },
+    "public/docs/ascii_shape.md": {
+      "blob": "63a06af95196d4bfb4a5c7c67ebb43511b101777",
+      "reviewed": "2026-12-29",
+      "edited": false
+    },
     "public/docs/audio_render_analysis.md": {
       "blob": "ee4055b056d8fce73ab2342de2e52ef4cb7b8dd6",
       "reviewed": "2026-12-27",
       "edited": false
     },
+    "public/docs/body_tracking.md": {
+      "blob": "0a3e390fd5c3c848f7e0c7155ecbf79714771687",
+      "reviewed": "2026-12-29",
+      "edited": false
+    },
     "public/docs/box_output.md": {
-      "blob": "5e2450beca80f229822624b3912c0b8fa1de4317",
-      "reviewed": "2026-12-28",
+      "blob": "d50f5e1ca6ef4a8280b8a22ee0c4a60c2d2496ff",
+      "reviewed": "2026-12-29",
       "edited": false
     },
     "public/docs/chain_ca_sound.md": {
@@ -56,14 +86,39 @@
       "reviewed": "2026-12-28",
       "edited": false
     },
+    "public/docs/chain_danced_marbling.md": {
+      "blob": "ca8f6889bfbcadd61d675ca2838d1f779493babe",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
     "public/docs/chain_fn_sound_roundtrip.md": {
       "blob": "7570c72b228fa7d9875b09c0f25f394b9f5d2fb1",
       "reviewed": "2026-12-28",
       "edited": false
     },
+    "public/docs/chain_implicit_painting.md": {
+      "blob": "3394db835550a216edcb7e50d1bb2afa6eba601a",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
     "public/docs/chain_lambda_sound.md": {
       "blob": "c7c03f85303fd65d4fb1814ae0c6bba335b897e6",
       "reviewed": "2026-12-28",
+      "edited": false
+    },
+    "public/docs/chain_machine_knots.md": {
+      "blob": "40cd1e9c110ffb5122d410ebf60b8a89533e9caa",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
+    "public/docs/chain_marbled_alphabet.md": {
+      "blob": "1a7fcdf6a1affb0667a7446a68ac4b00ee10d096",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
+    "public/docs/chain_paper_dancer.md": {
+      "blob": "63a5842f5917396cf89412f5beb5748664809fbe",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/chain_pattern_particles.md": {
@@ -76,20 +131,35 @@
       "reviewed": "2026-12-28",
       "edited": false
     },
+    "public/docs/chain_relief_light.md": {
+      "blob": "f44b54678478dc97914c014159837199326b8692",
+      "reviewed": "2026-12-30",
+      "edited": true
+    },
     "public/docs/chain_tracked_body.md": {
       "blob": "ad128fb5f617e75bcb7d64ebacdde5e6bb78fd62",
       "reviewed": "2026-12-28",
       "edited": false
     },
     "public/docs/chains.md": {
-      "blob": "e51b3b0650e6e3f65544d68cf4d1ca1a66b0a9d0",
-      "reviewed": "2026-12-28",
+      "blob": "465d7eb60e9fd0c2c5cc6a322adfa06eada621b2",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/changelog.md": {
-      "blob": "e94657a337d139f75b6b92ccc3e20a89f556a9e3",
-      "reviewed": "2026-12-28",
+      "blob": "dda98e7662e6cef8fdbd22873eb617895e9f15d3",
+      "reviewed": "2026-12-29",
       "edited": false
+    },
+    "public/docs/document_history.md": {
+      "blob": "f0db5ba15567b44b49b9b80fe3f89833778e07ab",
+      "reviewed": "2026-12-30",
+      "edited": false
+    },
+    "public/docs/document_on_disk.md": {
+      "blob": "d401b318d6f430846f6ffa4badf7aa52c4519ace",
+      "reviewed": "2026-12-30",
+      "edited": true
     },
     "public/docs/drawing_and_notation.md": {
       "blob": "68c401cd37f040c63e58de79be126818c15bebbf",
@@ -117,13 +187,18 @@
       "edited": false
     },
     "public/docs/physics.md": {
-      "blob": "3aa8403ae7421e5ceaa052649da4eeea79454f70",
-      "reviewed": "2026-12-28",
+      "blob": "07d8e6b519811726d386745f561041fbb1bacc05",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/pusht_planning.md": {
       "blob": "279a138e4f044330366fcf8ca31707f4be98d2fb",
       "reviewed": "2026-12-24",
+      "edited": false
+    },
+    "public/docs/routines.md": {
+      "blob": "687d037e40d6c173e6d2c7e7c997b1361c555d4f",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/solid_notation.md": {
@@ -132,8 +207,8 @@
       "edited": false
     },
     "public/docs/spectral_geometry.md": {
-      "blob": "005895be99d8decf9cb5981f0cc277365bc4c090",
-      "reviewed": "2026-12-27",
+      "blob": "06587e33ab04d76f39ba92b5314b266e15ff8ac9",
+      "reviewed": "2026-12-30",
       "edited": false
     },
     "public/docs/stipple_transport.md": {

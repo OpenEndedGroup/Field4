@@ -143,7 +143,7 @@ class CompileErrorSuggestionsOffRunloopTest {
 
     @Test
     fun rowsForARunTheBoxHasReplacedAreDropped() {
-        val played = playRunloop("suggest-stale") { box -> noteRunVerdictOutput(box.id) }
+        val played = playRunloop("suggest-stale") { box -> noteRunVerdictOutput(box) }
 
         assertEquals(listOf("error"), played.outputs.map { it.kind })
     }

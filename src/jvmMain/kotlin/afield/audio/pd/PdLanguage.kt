@@ -2,6 +2,7 @@
 package afield.audio.pd
 
 import afield.document.graph.Box
+import afield.document.graph.sendToDocument
 import afield.runtime.execution.BoxExecution
 import afield.runtime.execution.advanceRunGenerations
 import afield.runtime.execution.clearErrorStatus
@@ -92,12 +93,12 @@ class PdExecution(val inside: Box) : BoxExecution {
             } catch (t: Throwable) {
                 inside.displayError(t.message ?: t.javaClass.simpleName, line = execute.line, property = "code")
                 trace.finish(false, "the patch did not open")
-                send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 return@inMain
             }
             if (state.patch.problems.none { it.line >= 0 }) clearErrorStatus(inside, trace.reply, originSession)
             running = state
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
             trace.finish(true)
 
             inMain {
@@ -110,7 +111,7 @@ class PdExecution(val inside: Box) : BoxExecution {
                     state.pd.poll()
                     if (running === state) running = null
                     state.close()
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 }
             }
         }

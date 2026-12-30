@@ -408,3 +408,21 @@ pub extern "C" fn field_paint_marangoni(c: *mut Studio, n_m: f32, seed: u64) -> 
         Ok(0)
     })
 }
+
+/// Kubelka–Munk layers as the sheet's own renderer lays them: `n` of them, each `[K r, K g, K b, S]`
+/// (already times its amount) in `optics` over the linear colour in `grounds`, into `out` (3 each).
+/// What `afield.graphics.paint.ShaderPigments` is checked against.
+#[unsafe(no_mangle)]
+pub extern "C" fn field_paint_km_layers(optics: *const f32, grounds: *const f32, n: i32, out: *mut f32) -> i32 {
+    guard(-1, || {
+        let n = n.max(0) as usize;
+        let (ks, g) = unsafe { (std::slice::from_raw_parts(optics, 4 * n), std::slice::from_raw_parts(grounds, 3 * n)) };
+        let out = unsafe { std::slice::from_raw_parts_mut(out, 3 * n) };
+        for i in 0..n {
+            for c in 0..3 {
+                out[3 * i + c] = paint::field::aqueous::km_layer(ks[4 * i + c], ks[4 * i + 3], g[3 * i + c]);
+            }
+        }
+        Ok(0)
+    })
+}

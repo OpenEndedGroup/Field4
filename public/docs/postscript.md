@@ -159,6 +159,7 @@ stroke
   post, which this interpreter follows for the language.
 - The [PostScript Language Reference](https://www.adobe.com/jp/print/postscript/pdfs/PLRM.pdf),
   Adobe's third edition, for what each operator does on a real printer.
+- [Logo in a Box](logo.md), where turtles do the drawing and Kotlin can take their lines.
 - [Forth Examples](forth_examples.md), Field's other stack language, which runs every frame and
   plays steps.
 - [Lua in a Box](lua.md), whose `lines(...)` draws into the same kind of panel.

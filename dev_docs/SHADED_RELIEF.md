@@ -59,3 +59,26 @@ Times, warm, on 10 cores in a box, with machine load varying:
 - Zoom 10 whole island (802x1691): lambert 2 ms, shadows 194 ms, AO 1.6 s, image 11-71 ms, new sun ~1.1 s.
 - Zoom 11 is 4x the samples. The 3D box's first light pass hit the 30 s runloop watchdog at load 82 on 10 cores, so the box sets watchdog = 180 and relights on a thread.
 - The 2D sun slider works on a zoom 11 window of the north-west instead of the whole island.
+
+## Checked against the path tracer (2026-12-07)
+
+`ReliefLightCheck.kt` swaps the GPU path tracer's integrator (`reliefLightIntegrator`) for a
+visibility probe: one ray straight down per grid sample on the `reliefBlock` mesh (so pixel = sample,
+no camera), then a shadow ray to a uniform point of the same sun disc and uniform-solid-angle and
+cosine sky rays. `tracedLight` / `compareLight` / `lightDifferenceImage` score it. Page:
+`public/docs/chain_relief_light.md`; transcript `relief_light_crosscheck`; CPU test
+`ReliefLightCheckTest` (continuous cone shadow, closed-form ridge skyline).
+
+Measured on a zoom-12 Monte Cinto tile, 583 x 553, `trueZScale(3.0)`, 1024 rays a sample:
+
+- Shadows: 99.6% same side of 0.5, mean |Δ| 0.005, bias +0.003, for suns 10°–45° and 0°–8° wide
+  (8° worst, 0.0085: `Relief`'s penumbra is linear in skyline angle, the trace is disc *area*).
+  The residue is one-sample threads at shadow edges (march from t = 1, bilinear vs triangles).
+- Ambient occlusion: the bias is the radius cutoff, not the 16 directions. aoRadius 30 (the
+  default): +0.089; 80 (the atlas): +0.037; 400: +0.001, 99.8% within 0.05. 64 directions only
+  move 0.0063 to 0.0049. Candidate follow-up: a larger default `aoRadius`, or one scaled to the map.
+- `1 − sin(horizon)` averaged over azimuth is exactly the uniform-solid-angle sky fraction, so the
+  traced `sky` channel is the like-for-like quantity; `cosineSky` is the diffuse one, for reference.
+- Gotchas for box code: the boxes must be `launch`ed (a `frames {}` loop never runs under `run`);
+  inside `frames {}` a top-level `val h` lost to another `h` in scope (type mismatch), so the sweep
+  names its sizes `cols`/`rowsOfMap`; a box reading a sibling's `prop<>` must be its child.

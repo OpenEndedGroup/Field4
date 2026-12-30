@@ -461,7 +461,7 @@ class KeyframerTest {
             "look.tint" to Vector4f(0.1f, 0.2f, 0.3f, 0.4f),
             "look.label" to "storm"
         ))()
-        val controls = controllerControlsForBox(box.id).associateBy { it.label }
+        val controls = controllerControlsForBox(box).associateBy { it.label }
         assertEquals(1.25f, gain)
         assertEquals(0.75, mix)
         assertTrue(enabled)
@@ -490,7 +490,7 @@ class KeyframerTest {
         box.controlGroup("transport") {
             scrub = slider("Scrub", 0.0, 1.0, 0.01, 0.2) { callbackCalls++ }
         }
-        fun visibleValue() = controllerControlsForBox(box.id).single { it.label == "Scrub" }.value
+        fun visibleValue() = controllerControlsForBox(box).single { it.label == "Scrub" }.value
         fun rememberedValue(): Any? {
             @Suppress("UNCHECKED_CAST")
             val cached = box.properties["_controlGroupValues"] as Map<String, Map<String, Any?>>

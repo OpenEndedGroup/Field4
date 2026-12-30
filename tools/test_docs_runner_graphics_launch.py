@@ -19,6 +19,7 @@ graphics-context page may sit below the floor for its bring-up, whatever it decl
 import re
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "public"))
@@ -34,14 +35,16 @@ TIGHTEST_GRAPHICS_PAGE = DOCS_ROOT / "afield_four_graphics.md"
 
 
 class _Options:
-    """Just the one attribute `graphics_launch_timeout` reads.
+    """Just the attributes the two timeout functions read.
 
     `RunnerOptions` is a large frozen dataclass with no defaults; constructing it here would
     couple this test to every unrelated field added to it later.
     """
 
-    def __init__(self, timeout: float, graphics_context: bool = True):
+    def __init__(self, timeout: float, graphics_context: bool = True, wait: float = 0.0):
         self.timeout = timeout
+        self.wait = wait
+        self.source_box_wait = 0.0
         self.graphics_context = graphics_context
 
 
@@ -91,6 +94,15 @@ class CaptureProcessBudgetTests(unittest.TestCase):
     def test_a_tight_plain_fence_outlives_its_browser_attach(self):
         outer = docs_hooks.runner_subprocess_timeout(options=_Options(10.0, graphics_context=False), is_video=False)
         self.assertGreater(outer, field_backdoor.PLAYWRIGHT_ATTACH_FLOOR)
+
+    def test_a_fixed_wait_does_not_spend_the_run_budget(self):
+        """onnx.md: 45 s to run, then `wait="30"`. The process was killed at 65 s, during the sleep."""
+        limit = lambda wait: docs_hooks.runner_subprocess_timeout(
+            options=_Options(45.0, graphics_context=False, wait=wait), is_video=False)
+        # A checkout that has not attached a browser yet gets extra room, which would hide the difference.
+        with mock.patch.object(docs_hooks, "PLAYWRIGHT_READY_MARKER", Path(__file__)):
+            self.assertGreaterEqual(limit(30.0), 45.0 + 30.0 + docs_hooks.RUNNER_SUBPROCESS_GRACE_SEC)
+            self.assertEqual(limit(30.0) - limit(0.0), 30.0)
 
     def test_the_runner_and_the_backdoor_agree_on_the_attach_floor(self):
         self.assertEqual(docs_hooks.PLAYWRIGHT_ATTACH_FLOOR_SEC, field_backdoor.PLAYWRIGHT_ATTACH_FLOOR)

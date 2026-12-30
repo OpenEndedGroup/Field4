@@ -19,7 +19,8 @@ The tab polls twice a second while it is shown: per box, its runs and their wall
 its calls, self time and total time, and its box line (a button that opens the editor there). A
 function with a frame open now (a `while` in the box body, a function the Runloop is stuck in) is
 marked running and its time so far is included. **Clear totals** starts every figure again from now.
-Box code can also call `afield.runtime.bytecode.BoxCost.measure(id)` itself.
+Box code can also call `afield.runtime.bytecode.BoxCost.measure(id)` itself. That measures the box of that id in every open
+document; the tab measures only its own document's ([`../workspace/BOX_IDENTITY.md`](../workspace/BOX_IDENTITY.md)).
 
 Measuring is per box and in memory: it is not saved with the document, and stopping it removes the
 probes at the box's next run.
@@ -77,7 +78,7 @@ because a frame carries nothing but its site; the time lands on the wrong activa
 function. A suspend function's state machine returns at each suspension and is re-entered on resume,
 so each resumed segment is a call; only running time is counted.
 
-**Run boundaries.** `BoxCost.begin()`/`end(mark, uid)` around `evaluator.eval` in both
+**Run boundaries.** `BoxCost.begin()`/`end(mark, box)` around `evaluator.eval` in both
 `KotlinInterface2.evaluate` overloads and around every box coroutine resume
 (`CoroutineProfiles.resume`), and `BoxCost.resetThread()` after each top-level Runloop tick. `end`
 pops whatever was opened inside the boundary and left open, and adds the boundary's wall time to the

@@ -853,16 +853,10 @@ def agent_argv(choice: dict, *, scheduled: bool, session_id: str | None = None) 
     import llms  # noqa: PLC0415
     registration = {"cli": choice["runner"], "model": choice["model"], "effort": choice["effort"],
                     "args": choice.get("args", [])}
-    # A routine's claude runs in auto mode, under the user's own auto-mode rules, with every tool:
-    # the same contract as the interactive sessions its playbook was written and proven in, as codex
-    # runs with the full access it has there. 2026-12-04: under acceptEdits and a fixed tool list,
-    # Monitor was denied and sleep-based waits were blocked, so three long runs lost their way of
-    # waiting on a build on the night everything was slow. The lander's fixer keeps
-    # llms.headless_argv's narrower list. Codex keeps its session without an id (not --ephemeral),
-    # so "Continue" can open it again (`codex resume <id>`; the id is in the banner the run's log
-    # begins with); claude and pi are given the id.
-    return llms.headless_argv(registration, edits=True, session_id=session_id if choice["runner"] in ("claude", "pi") else None,
-                              claude_permission="auto")
+    if choice["runner"] == "claude":
+        argv = llms.interactive_argv(registration)
+        return [argv[0], "--bg", "--permission-mode", "auto", *argv[1:]] if argv else None
+    return llms.headless_argv(registration, edits=True, session_id=session_id if choice["runner"] == "pi" else None)
 
 
 def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: str | None = None,
@@ -1273,16 +1267,12 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
     choice = runner_choice(routine, entry, runner, model, effort)
     agent = choice["runner"]
     if agent == "claude":
-        # `claude -p` waits only 10 minutes after its last turn for the background agents it
-        # started, then stops them and exits 0. A routine that fans out and waits for its agents'
-        # notifications needs it to wait as long as the run may last.
-        env.setdefault("CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS", claude_background_wait(routine))
         wait_out_usage_limits(env)
     session_id = None
     if routine.kind == "command":
         argv = shlex.split(routine.get("command"))
     else:
-        session_id = str(uuid.uuid4()) if agent in ("claude", "pi") else None
+        session_id = str(uuid.uuid4()) if agent == "pi" else None
         argv = agent_argv(choice, scheduled=scheduled_slot is not None, session_id=session_id)
         if argv is None and scheduled_slot is None:
             print(f"no agent installed for {agent!r} (registration {choice['registration']!r}: tools/llms.py, or Field's LLMs page)", file=sys.stderr)
@@ -1382,9 +1372,16 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                         launched_at = dt.datetime.now().timestamp()
                         if routine.kind == "agent" and agent == "codex":
                             code = run_codex_through_limits(argv, log, timeout=timeout, **command)
-                        else:
-                            if timeout is not None and routine.kind == "agent" and agent == "claude":
+                        elif agent == "claude":
+                            import routine_claude
+                            def remember(sid, job):
+                                state["session"] = {"agent": agent, "id": sid, "job": job}
+                                record()
+                            if timeout is not None:
                                 timeout += usage_limit_allowance(routine) * 3600
+                            code = routine_claude.supervise(argv, stdin, timeout, checkout, env, out,
+                                                            CLAUDE_PROJECTS, remember)
+                        else:
                             code = run_bounded(argv, timeout=timeout, **command)
                 except KeyboardInterrupt:
                     out.write("\n# routine interrupted\n")
@@ -1392,7 +1389,7 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                 except subprocess.TimeoutExpired:
                     out.write(f"\n# exceeded runtime-hours ({routine.runtime_hours:g})\n")
                     code = 124
-                except (OSError, ValueError) as exc:
+                except (OSError, ValueError, subprocess.CalledProcessError) as exc:
                     out.write(f"\n# launch failed: {exc}\n")
                     code = 2
                 if launched_at is not None and code != 0:
@@ -1521,14 +1518,6 @@ def run_codex_through_limits(argv: list[str], log: Path, *, timeout: float | Non
         offset = log.stat().st_size
         argv = [*first[:-1], "resume", session["id"], "-"]
         command["input"] = CODEX_CONTINUE
-
-
-def claude_background_wait(routine: Routine) -> str:
-    """CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS for a run: its runtime-hours, or 0 (no limit) when it
-    has none, plus what it may spend waiting for a usage limit. The runner itself still ends a
-    scheduled run after the same time."""
-    hours = routine.runtime_hours + usage_limit_allowance(routine)
-    return str(int(hours * 3_600_000)) if math.isfinite(hours) and hours > 0 else "0"
 
 
 def stopped_background(text: str) -> str | None:
@@ -2170,14 +2159,35 @@ def resume_argv(routine: Routine, source: str) -> tuple[list[str], Path]:
     session = run_session(path.open(encoding="utf-8", errors="replace").read(4000))
     if session is None:
         raise SystemExit(f"{routine.name}: that run recorded no agent session (runs before 2026-12-03 did not); use Hand off")
-    if not session["resumable"]:
-        raise SystemExit(f"{routine.name}: {session['agent']} no longer has session {session['id']}; use Hand off")
     exe = field_agent.find_executable(session["agent"])
     if exe is None:
         raise SystemExit(f"{session['agent']} is not installed on this machine")
     cwd = Path(session["cwd"] or primary_checkout(HERE))
     if not cwd.is_dir():
         raise SystemExit(f"the run's folder {cwd} is gone, and its session belongs to it; use Hand off")
+    if session["agent"] == "claude":
+        live = False
+        if _running(routine.name):
+            last = json.loads((path.parent / "last-run.json").read_text())
+            if Path(last["log"]).resolve() == path:
+                live = True
+                current = last.get("session", {})
+                if not current.get("job") or current.get("id") != session["id"]:
+                    raise SystemExit("This run started without live attachment. Continue once it finishes.")
+        import routine_claude
+        try:
+            rows = routine_claude.jobs(exe, cwd, agent_env())
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            raise SystemExit(f"Cannot check for a live Claude session: {exc}") from None
+        for row in rows:
+            if row.get("sessionId") == session["id"] and row.get("pid"):
+                if row.get("kind") == "background":
+                    return [exe, "attach", row["id"]], cwd
+                raise SystemExit("This conversation is already open in another Claude process.")
+        if live:
+            raise SystemExit("Claude is changing state. Refresh the run and try again.")
+    if not session["resumable"]:
+        raise SystemExit(f"{routine.name}: {session['agent']} no longer has session {session['id']}; use Hand off")
     argv = {"claude": [exe, "--resume", session["id"]], "pi": [exe, "--session", session["id"]]}.get(
         session["agent"], [exe, "resume", session["id"]])
     return argv, cwd
@@ -2815,7 +2825,10 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"argv": argv, "cwd": str(cwd)}))
             return 0
         what = "its own session again" if args.mode == "resume" else "a fresh session, briefed on it"
-        record_pickup(routine, args.source, f"{args.mode} in a terminal")
+        if argv[1:2] == ["attach"]:
+            what = "the live session (Ctrl+Z detaches)"
+        else:
+            record_pickup(routine, args.source, f"{args.mode} in a terminal")
         return exec_in_terminal(argv, cwd, f"{routine.name}: opening {what}, in {cwd}\n")
     if args.mode == "picked-up":
         note = record_pickup(find(args.name, repo), args.source, args.by)

@@ -526,7 +526,7 @@ So the night does not end with a report. It ends with something the human can op
 branch, the closeout must record, and the orchestrator must have actually run:
 
 1. **A URL, if the branch touches public docs.** Build the page and serve it:
-   `uv run --group docs python tools/build_zensical_docs.py --page ⟨page⟩` then
+   `uv run --group docs python tools/build_zensical_docs.py --page ⟨page⟩ --nightly-outputs publications` then
    `python3 $REPO/tools/preview_server.py start ⟨WT⟩/public/field4 --owner ⟨branch⟩`, which picks a
    free port, prints the URL as JSON and records the server, and give the exact
    `http://127.0.0.1:⟨port⟩/⟨page⟩/` link. Confirm the page and each asset return 200 before quoting it.

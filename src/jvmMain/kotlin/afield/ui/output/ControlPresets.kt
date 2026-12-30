@@ -10,6 +10,7 @@ import afield.app.protocol.ControllerControl
 import afield.app.server.broadcastControllerControlUpdates
 import afield.audio.synth.MidiInput
 import afield.document.graph.Box
+import afield.document.graph.openKey
 import afield.document.workspace.FileManager
 import afield.runtime.lifecycle.LedgerSlot
 import afield.runtime.lifecycle.LifecycleLedger
@@ -279,7 +280,7 @@ class ControlRecording internal constructor(
         recordings.remove(slotKey, this)
     }
 
-    internal val slotKey: String get() = "${box.id}\u0000$channel\u0000$label"
+    internal val slotKey: String get() = "${box.openKey}\u0000$channel\u0000$label"
 
     /** Disarms and writes the take into the curve [curveName] (and `$curveName.y` for a vec2). */
     fun stop(): KeyframeEvaluator {
@@ -403,7 +404,7 @@ internal fun Box.glideControl(label: String, target: Double, durationMs: Int, ch
 fun ControlGroupBuilder.recordToggle(label: String, curveName: String = label, tolerance: Double = 0.005) {
     val box = ownerBox
     val channel = ownerChannel
-    val key = "${box.id}\u0000$channel\u0000$label"
+    val key = "${box.openKey}\u0000$channel\u0000$label"
     button("● rec $label", hoverText = "Press, move '$label', press again: the take becomes keyframes in '$curveName'") { down ->
         if (!down) return@button
         val running = activeRecordings.remove(key)
@@ -547,7 +548,7 @@ private val midiMaps = ConcurrentHashMap<String, ControlMidiMap>()
 
 /** The MIDI map for [channel], one per box and channel however often the box runs; see [ControlMidiMap]. */
 fun Box.midiLearn(channel: String = "controls"): ControlMidiMap =
-    midiMaps.computeIfAbsent("$id\u0000$channel") { ControlMidiMap(this, channel) }
+    midiMaps.computeIfAbsent("$openKey\u0000$channel") { ControlMidiMap(this, channel) }
 
 /** A **MIDI learn** button: press it, touch a control, turn a knob. */
 fun ControlGroupBuilder.midiLearnButton(input: MidiInput? = null) {

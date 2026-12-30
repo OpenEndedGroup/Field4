@@ -26,10 +26,5 @@ ribbons.paths = { paths }
 ribbons.aspectRatio = { 1.5f }
 ribbons.set(nStrokes * 24 * 6, 0) {}
 
-fun optics(p: WaterPigment) = "vec4(" + p.k.joinToString(",") + "," + p.s + ")"
-prop(paints) =
-    """
-const vec4 blue = ${optics(Watercolors.phthaloBlue)};
-const vec4 gold = ${optics(Watercolors.cadmiumYellow)};
-const vec4 rose = ${optics(Watercolors.quinacridoneRose)};
-"""
+// The pigments in the red, green and blue channels, for the shader in wash. Try Watercolors.viridian.
+pigmentsHere("paint") { [Watercolors.phthaloBlue, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose] }

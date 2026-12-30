@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 7 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "coast" "paints"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 7 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "coast"]}
 ```
 
 ## 1. press
@@ -255,13 +255,7 @@ void main() {
 <!-- field-box id="implicit_painting_deposits" index="3" -->
 
 ```edn [field-box id="implicit_painting_deposits" role="properties"]
-{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "paints" "language" "text" "lines" 3 "characters" 314 "sha256" "a4d1a0c6cbaed0838d54ed03e9a9d8b63e7fb2a0850fabb89cf91cd347a87b5e"} {"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 35 "characters" 967 "sha256" "c60e852a994915217b9b569a9a1e31a288cfbbef71d5ea32713221afd7a13d79"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
-```
-
-```text [field-property box="implicit_painting_deposits" name="paints"]
-const vec4 blue = vec4(7.594442844390869,1.2029345035552979,0.2026229351758957,7.670960621908307E-4);
-const vec4 gold = vec4(0.0022960519418120384,0.020844729617238045,1.7768592834472656,0.025901736691594124);
-const vec4 rose = vec4(0.04365753009915352,4.192869663238525,0.5634731650352478,0.0034926023799926043);
+{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 30 "characters" 903 "sha256" "e1035c7feb103c9c68491850d7c58f205f192ef651cb93b342b5a56462ec7b2c"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_deposits" name="code" path="implicit_painting_deposits_code_.kt"]
@@ -293,13 +287,8 @@ ribbons.paths = { paths }
 ribbons.aspectRatio = { 1.5f }
 ribbons.set(nStrokes * 24 * 6, 0) {}
 
-fun optics(p: WaterPigment) = "vec4(" + p.k.joinToString(",") + "," + p.s + ")"
-prop(paints) =
-    """
-const vec4 blue = ${optics(Watercolors.phthaloBlue)};
-const vec4 gold = ${optics(Watercolors.cadmiumYellow)};
-const vec4 rose = ${optics(Watercolors.quinacridoneRose)};
-"""
+// The pigments in the red, green and blue channels, for the shader in wash. Try Watercolors.viridian.
+pigmentsHere("paint") { [Watercolors.phthaloBlue, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose] }
 ```
 
 ```glsl [field-property box="implicit_painting_deposits" name="vertex" path="implicit_painting_deposits_vertex_.glsl"]
@@ -357,7 +346,7 @@ From `code`
 Follow the flow both ways, averaging quantities before resolving the wash.
 
 ```edn [field-box id="implicit_painting_wash" role="properties"]
-{"id" "implicit_painting_wash" "index" 4 "name" "wash" "parents" ["root" "implicit_painting_deposits"] "children" ["implicit_painting_compare"] "properties" {"children" #{#afield/box "implicit_painting_compare"} "parents" #{#afield/box "root" #afield/box "implicit_painting_deposits"} "name" "wash" "_tombstone" false "frame" #afield/rect [45.0 445.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_wash_code_.kt" "lines" 31 "characters" 1046 "sha256" "45a873b691e2b1d4ec6356c1651d50da6eb22c964392ff56b6beae460e2f9529"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_wash_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_wash_fragment_.glsl" "lines" 76 "characters" 2772 "sha256" "beb6a30094b99295555ad18e0a92a9613b08daf9764f21c621cf99117e91f829"}]}
+{"id" "implicit_painting_wash" "index" 4 "name" "wash" "parents" ["root" "implicit_painting_deposits"] "children" ["implicit_painting_compare"] "properties" {"children" #{#afield/box "implicit_painting_compare"} "parents" #{#afield/box "root" #afield/box "implicit_painting_deposits"} "name" "wash" "_tombstone" false "frame" #afield/rect [45.0 445.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_wash_code_.kt" "lines" 31 "characters" 1046 "sha256" "45a873b691e2b1d4ec6356c1651d50da6eb22c964392ff56b6beae460e2f9529"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_wash_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_wash_fragment_.glsl" "lines" 70 "characters" 2486 "sha256" "a225da87a5134bffa4d1ca537156c6245d79084881a337ab943c903b4b57e214"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_wash" name="code" path="implicit_painting_wash_code_.kt"]
@@ -422,7 +411,7 @@ layout(push_constant) uniform Push {
     float compare;
 } pc;
 
-{% property "deposits.paints" %}
+#include "pigments/paint"
 
 vec2 direction(vec2 p) {
     vec2 q = clamp(p * vec2(128,64) - 0.5, vec2(0), vec2(126.999,62.999));
@@ -453,16 +442,8 @@ vec3 filterPaint(vec2 p) {
     return mix(raw, sum / weight, pc.strength);
 }
 
-// Field paint's aqueous km_layer, evaluated in RGB over warm paper.
-// ks is integrated absorption (rgb) and scattering (w).
-vec3 layer(vec4 ks) {
-    vec3 ground = vec3(0.93, 0.89, 0.79);
-    if (ks.w < 0.00001) return ground * exp(-2.0 * ks.rgb);
-    vec3 a = 1.0 + ks.rgb / ks.w;
-    vec3 b = sqrt(max(a*a - 1.0, vec3(0)));
-    vec3 c = b / max(tanh(b * ks.w), vec3(1e-8));
-    return (1.0 - ground * (a - c)) / (a - ground + c);
-}
+// Warm paper, in linear light.
+const vec3 paper = vec3(0.93, 0.89, 0.79);
 
 void main() {
     vec2 p = (uv - 0.5) * vec2(pc.aspectRatio / 1.5, 1) + 0.5;
@@ -472,11 +453,13 @@ void main() {
     float mixAmount = panel == 1 ? 0.0 : pc.mixing;
     vec3 m = vec3(0);
     if (abs(p.x - 0.5) <= 0.5) m = pc.body * (panel == 0 ? textureLod(sourcePaint, p, 0).rgb : filterPaint(p)) * vec3(0.42,1.4,0.65);
-    vec3 result = layer(blue*m.r + gold*m.g + rose*m.b);
+    vec3 result = paint_over(m, paper);
     float total = m.r + m.g + m.b;
     if (mixAmount < 1 && total > 0.00001) {
-        vec3 separate = (m.r*layer(blue*total) + m.g*layer(gold*total) + m.b*layer(rose*total)) / total;
-        result = mix(separate, result, mixAmount);
+        vec3 separate = m.r * paint_over(vec3(total, 0, 0), paper);
+        separate += m.g * paint_over(vec3(0, total, 0), paper);
+        separate += m.b * paint_over(vec3(0, 0, total), paper);
+        result = mix(separate / total, result, mixAmount);
     }
     color = vec4(result, 1);
 }
