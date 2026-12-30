@@ -33,7 +33,12 @@ light.exposure = 1.6
 light.draw {
     wall(FLine().moveTo(420, 60).lineTo(420, 330), thickness = 10)
     filter(FLine().moveTo(420, 345).lineTo(420, 540), vec(1.0, 0.25, 0.1), thickness = 10)
-    lamp(FLine().moveTo(140, 180).cubicTo(220, 80, 180, 420, 300, 330), color = vec(1.0, 0.6, 0.25), brightness = 3, thickness = 10)
+    lamp(
+        FLine().moveTo(140, 180).cubicTo(220, 80, 180, 420, 300, 330),
+        color = vec(1.0, 0.6, 0.25),
+        brightness = 3,
+        thickness = 10,
+    )
     lamp(720, 150, radius = 14, color = vec(0.3, 0.55, 1.0), brightness = 12)
 }
 ```
@@ -82,10 +87,11 @@ for (y in 15..285 step 15) for (x in 15..465 step 15) {
     val here = light.at(x, y)
     // longer where it is brighter, and pointing to where the light comes from
     val reach = here.toward * (min(12.0, 40.0 * here.level) / max(here.toward.length(), 1e-6f))
-    needles += FLine().moveTo(x, y).lineTo(x + reach.x, y + reach.y).also {
-        it.color = vec(1.0, 0.8, 0.5, 0.25 + 0.75 * min(1f, here.level * 3))
-        it.thickness = 1.5
-    }
+    needles +=
+        FLine().moveTo(x, y).lineTo(x + reach.x, y + reach.y).also {
+            it.color = vec(1.0, 0.8, 0.5, 0.25 + 0.75 * min(1f, here.level * 3))
+            it.thickness = 1.5
+        }
 }
 val wall = FLine().moveTo(230, 0).lineTo(230, 150).lineTo(320, 210)
 wall.color = vec(0.5, 0.55, 0.7, 1.0)
@@ -173,12 +179,26 @@ import afield.graphics.lighting.*
 val scene = LightScene(480, 270)
 scene.lamp(24, 135, radius = 4, brightness = 1)
 val hues = [
-    vec(1.0, 0.35, 0.2), vec(1.0, 0.75, 0.2), vec(0.4, 0.9, 0.3), vec(0.2, 0.8, 0.9),
-    vec(0.95, 0.3, 0.7), vec(0.6, 0.4, 1.0), vec(0.3, 0.5, 1.0), vec(0.2, 0.9, 0.6),
+    vec(1.0, 0.35, 0.2),
+    vec(1.0, 0.75, 0.2),
+    vec(0.4, 0.9, 0.3),
+    vec(0.2, 0.8, 0.9),
+    vec(0.95, 0.3, 0.7),
+    vec(0.6, 0.4, 1.0),
+    vec(0.3, 0.5, 1.0),
+    vec(0.2, 0.9, 0.6),
 ]
 fun fan(perBin: Int): Img {
     val out = Img(480, 270, 3, FloatArray(480 * 270 * 3))
-    sweepLight(scene, SweepDirections(perBin, refinement = 0.0), softness = 0.0) { pass, side, direction, x, y, light, _, _ ->
+    sweepLight(scene, SweepDirections(perBin, refinement = 0.0), softness = 0.0) {
+        pass,
+        side,
+        direction,
+        x,
+        y,
+        light,
+        _,
+        _ ->
         if (pass == 0) {
             val hue = hues[(side * 4 + direction) % 8]
             for (c in 0..2) out.data[out.index(x, y, c)] += light * hue[c]
@@ -227,8 +247,16 @@ var held = false
 
 fun show(x: Double, y: Double) {
     val picture = mutableListOf<FLine>()
-    picture += wall.copy().also { it.color = vec(0.6, 0.6, 0.65, 1.0); it.thickness = 8.0 }
-    picture += glass.copy().also { it.color = vec(1.0, 0.25, 0.1, 1.0); it.thickness = 8.0 }
+    picture +=
+        wall.copy().also {
+            it.color = vec(0.6, 0.6, 0.65, 1.0)
+            it.thickness = 8.0
+        }
+    picture +=
+        glass.copy().also {
+            it.color = vec(1.0, 0.25, 0.1, 1.0)
+            it.thickness = 8.0
+        }
     for ((p, c) in lamps) picture += disc(p.x.d, p.y.d, 12.0).also { it.color = vec(c.x, c.y, c.z, 1.0) }
     picture += disc(x, y, 64.0).also { it.color = vec(0.0, 0.0, 0.0, 1.0) }
     for ((a, c) in arriving(x.toInt().coerceIn(1, 478), y.toInt().coerceIn(1, 298))) {
@@ -236,19 +264,30 @@ fun show(x: Double, y: Double) {
         val most = max(c.x, max(c.y, c.z)).d
         val shown = (1 - exp(-most)).pow(0.5) / max(most, 1e-6)
         val half = PI / 4 / 8 / 2
-        val spoke = FLine().moveTo(polar(x, y, 16.0, a)).lineTo(polar(x, y, 62.0, a - half)).lineTo(polar(x, y, 62.0, a + half)).close()
+        val spoke =
+            FLine()
+                .moveTo(polar(x, y, 16.0, a))
+                .lineTo(polar(x, y, 62.0, a - half))
+                .lineTo(polar(x, y, 62.0, a + half))
+                .close()
         spoke.filled = true
         spoke.stroked = false
         spoke.color = vec(0.07 + 0.93 * shown * c.x, 0.07 + 0.93 * shown * c.y, 0.09 + 0.91 * shown * c.z, 1.0)
         picture += spoke
     }
     picture += disc(x, y, 5.0).also { it.color = vec(1.0, 1.0, 1.0, 1.0) }
-    lines(picture, channel = "wheel", w = 720.0, h = 450.0, framing = LinesFraming.Fixed(0.0, 0.0, 480.0, 300.0),
+    lines(
+        picture,
+        channel = "wheel",
+        w = 720.0,
+        h = 450.0,
+        framing = LinesFraming.Fixed(0.0, 0.0, 480.0, 300.0),
         handles = [LinesHandle.xy("eye", x, y, radius = 24.0)],
         onDrag = { e ->
             held = true
             if (e.handle == "eye") show(e.x, e.y)
-        })
+        },
+    )
 }
 
 // it wanders until you take hold of it
@@ -274,11 +313,15 @@ scene.lamp(150, 110, radius = 14, color = vec(1.0, 0.72, 0.42), brightness = 14)
 for (i in 0..4) scene.wall(FLine().moveTo(250, 40 + i * 55).lineTo(250, 65 + i * 55), thickness = 8)
 scene.filter(FLine().moveTo(60, 190).lineTo(180, 210), vec(0.2, 0.45, 1.0), thickness = 8)
 
-fun lit(perBin: Int, softness: Double) = sweepLight(scene, SweepDirections(perBin), softness).image(scene, exposure = 2.2)
+fun lit(perBin: Int, softness: Double) =
+    sweepLight(scene, SweepDirections(perBin), softness).image(scene, exposure = 2.2)
 showImgGrid(
-    "3 directions" to lit(3, 0.0), "3, blurred" to lit(3, 2.0),
-    "8 directions" to lit(8, 0.0), "8, blurred" to lit(8, 2.0),
-    columns = 2, cellSide = 400,
+    "3 directions" to lit(3, 0.0),
+    "3, blurred" to lit(3, 2.0),
+    "8 directions" to lit(8, 0.0),
+    "8, blurred" to lit(8, 2.0),
+    columns = 2,
+    cellSide = 400,
 )
 ```
 
@@ -314,8 +357,11 @@ val exact = Img(100, 100, 3, FloatArray(100 * 100 * 3))
 }
 
 showImgGrid(
-    "evenly spaced" to swept(0.0), "packed to the edge" to swept(1.0), "2048 rays" to exact.scaleBy(4.0),
-    columns = 3, cellSide = 300,
+    "evenly spaced" to swept(0.0),
+    "packed to the edge" to swept(1.0),
+    "2048 rays" to exact.scaleBy(4.0),
+    columns = 3,
+    cellSide = 300,
 )
 ```
 

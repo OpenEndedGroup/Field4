@@ -86,13 +86,14 @@ class LightMaterial(val emission: Vec3, val transmission: Vec3, val surface: Vec
  * val light = sweepLight(scene)
  * showImg(light.image(scene))
  * ```
+ *
+ * @param view the rectangle of the drawing the grid covers; its proportions should be those of the grid.
  */
 class LightScene(
     /** Cells across. */
     val width: Int,
     /** Cells down. */
     val height: Int,
-    /** The rectangle of the drawing the grid covers; its proportions should be those of the grid. */
     view: Rect = Rect(0.0, 0.0, width.toDouble(), height.toDouble()),
 ) {
     init { require(width >= 4 && height >= 4) { "a light scene is at least 4x4, got ${width}x$height" } }
