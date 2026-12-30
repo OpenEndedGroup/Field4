@@ -67,6 +67,9 @@ the smoke suite was using it, the rate fell to between 15 and 90, with gaps up t
 
 ## A guesser that takes its time
 
-`Dasher.model` can be changed while somebody is writing, and the boxes are cut again under the text. That is meant for a slow guesser, such as a
-language model on the same machine, that answers between words. Changing it puts the view back at its resting place in the last letter, which jolts in mid-flight.
-Before using it that way, keep the view where it is in the box that holds it.
+`Dasher.model` can be changed while somebody is writing. The boxes ahead are cut again, and the view stays where it is in the last letter written, so nothing
+jumps. `dasher_whisper` uses that: at every space it asks Ollama (`llama3.2:3b`, about 0.2 s once loaded) for its twenty likeliest next tokens, and leans the letters towards
+them. The words are kept by the text they followed, so the model is still a function of the past.
+
+`the capital of italy is rome and it is hot`, steered by the same script, took 68 bits and 35 seconds. To the *Moby-Dick* model alone it is 114 bits.
+A word that is several tokens long is only whispered as far as its first one; the letters carry on from there.

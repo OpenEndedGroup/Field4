@@ -1,7 +1,7 @@
 name: explainer_dasher
 description: >
   A sentence is one number: a talk for a class about arithmetic coding, and Dasher, the way of writing by steering that
-  David Ward and David MacKay made from it. Nine boxes and a deck, no Window and no Renderer.
+  David Ward and David MacKay made from it. Ten boxes and a deck, no Window and no Renderer.
     library    - the letter model the others ask; it reads Moby-Dick, this document's code, or your own writing.
     1. interval   - type a sentence and watch the line from 0 to 1 close in on it.
     2. price      - the digits a sentence needs, beside its surprise.
@@ -11,8 +11,9 @@ description: >
     6. poster     - what you wrote there, set in type by surprise.
     7. tunes      - Dasher over notes; the sound is off until you tick it.
     8. pen        - Dasher over the turns of a pen.
-  Run deck in Field's Electron app to give the talk. Replaying this file starts the other boxes and leaves the deck for you
-  to run.
+    whisper    - Dasher with a language model on this machine (Ollama) guessing the words; it says so if there is none.
+  Run deck in Field's Electron app to give the talk. Replaying this file starts the others and leaves
+  whisper and deck for you to run.
 docs:
   - page: explainer_dasher.md
     why: "Explains arithmetic coding, letter models and Dasher."
@@ -672,6 +673,88 @@ operations:
               delay(16)
           }
   - create:
+      box: dasher_whisper
+      name: whisper
+      frame: { x: 4880.0, y: 1180.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import java.net.URI
+          import java.net.http.HttpClient
+          import java.net.http.HttpRequest
+          import java.net.http.HttpResponse
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
+          import kotlinx.serialization.json.*
+          import afield.math.coding.*
+
+          // Dasher with a language model whispering. At every space, a model running on this machine says which words it expects.
+          propUp<ContextModel>(letters)
+
+          val server = "http://127.0.0.1:11434" // where Ollama listens
+          val name = "llama3.2:3b"
+
+          // The letters are guessed as before, and leant towards the words that were whispered at the last space.
+          class Whispered(val letters: ContextModel, val words: Map<String, Map<String, Double>>) : SymbolModel {
+              override val symbols get() = letters.symbols
+
+              override fun shares(before: IntArray, count: Int): IntArray {
+                  val plain = letters.shares(before, count)
+                  val text = letters.spell(before.copyOf(count))
+                  val word = text.substringAfterLast(' ')
+                  val still = (words[text.dropLast(word.length)] ?: return plain).filterKeys { it.length > word.length && it.startsWith(word) }
+                  val sure = still.values.sum()
+                  val trust = 0.8 * sure / (sure + 0.02)
+                  val weights = DoubleArray(symbols.size) { plain[it] * (1 - trust) / WHOLE }
+                  for ((expected, chance) in still) weights[symbols.indexOf("${expected[word.length]}")] += trust * chance / sure
+                  return wholeShares(weights)
+              }
+          }
+
+          // Ask for the twenty most likely next words, each with a space after it.
+          val http = HttpClient.newHttpClient()
+          fun expected(text: String): Map<String, Double> {
+              val ask = buildJsonObject {
+                  put("model", name)
+                  put("prompt", text.trimEnd())
+                  put("raw", true)
+                  put("stream", false)
+                  put("logprobs", true)
+                  put("top_logprobs", 20)
+                  putJsonObject("options") { put("num_predict", 1) }
+              }
+              val request = HttpRequest.newBuilder(URI("$server/api/generate")).POST(HttpRequest.BodyPublishers.ofString("$ask")).build()
+              val reply = Json.parseToJsonElement(http.send(request, HttpResponse.BodyHandlers.ofString()).body()).jsonObject
+              val out: MutableMap<String, Double> = mutableMapOf()
+              for (one in reply.getValue("logprobs").jsonArray[0].jsonObject.getValue("top_logprobs").jsonArray) {
+                  val token = one.jsonObject.getValue("token").jsonPrimitive.content
+                  val word = letters.tidy(token).trim()
+                  if (token.startsWith(" ") && word.isNotEmpty() && word.all { it.isLetter() })
+                      out["$word "] = (out["$word "] ?: 0.0) + exp(one.jsonObject.getValue("logprob").jsonPrimitive.double)
+              }
+              return out
+          }
+
+          var words: Map<String, Map<String, Double>> = mapOf()
+          val page = dasher(letters)
+          page.write("the capital of france is ")
+
+          loop {
+              val text = page.text.dropLast(page.text.substringAfterLast(' ').length)
+              if (text.isNotBlank() && text !in words) {
+                  val heard = runCatching { withContext(Dispatchers.IO) { expected(text) } }
+                  words = words + (text to (heard.getOrNull() ?: mapOf()))
+                  page.model = Whispered(letters, words)
+                  markdown(
+                      "whisper",
+                      heard.fold(
+                          { "After *${text.trim()}* it expects " + it.entries.sortedByDescending { it.value }.take(6).joinToString { "**${it.key.trim()}**" } + "." },
+                          { "Nobody is whispering. Start Ollama on this machine, and get a model for it with `ollama pull $name`." },
+                      ),
+                  )
+              }
+              delay(50)
+          }
+  - create:
       box: dasher_deck
       name: deck
       frame: { x: 3920.0, y: 80.0, w: 440.0, h: 100.0 }
@@ -895,6 +978,7 @@ operations:
   - connect: { parent: dasher_library, child: dasher_price }
   - connect: { parent: dasher_library, child: dasher_any_number }
   - connect: { parent: dasher_library, child: dasher_dasher }
+  - connect: { parent: dasher_library, child: dasher_whisper }
   - connect: { parent: dasher_dasher, child: dasher_poster }
   - launch:
       box: dasher_library

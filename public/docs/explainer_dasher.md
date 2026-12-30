@@ -175,12 +175,12 @@ loop {
 ```
 
 Every strip is the same alphabet in the same order. Only the sizes change, because the sizes are guesses, and the guesses depend
-on what has been typed: after *call m* there is hardly room for anything but *e*.
+on what has been typed: after *ishmae* there is hardly room for anything but *l*.
 
 `letters` holds the guesses. It comes from the box above this one, which has read *Moby-Dick* and is further
 down [this page](#what-it-has-read). `narrow` is all there is to the method:
 
-```kotlin
+```diffstatic {data-lang=kotlin}
 stretch = stretch.narrow(letters.shares(ids, i), ids[i])
 ```
 
@@ -283,7 +283,7 @@ further back before it guesses.
 `encode` never holds a number that long. It works on 32 binary digits at a time and lets go of each one as soon as it
 is settled, as a real file packer does. You can keep the result, send it, and `decode` it with the same model:
 
-```kotlin
+```diffstatic {data-lang=kotlin}
 val number = best.encode(message) // 41,184 bits
 best.decode(number, 20_000) // the same letters
 ```
@@ -496,6 +496,96 @@ lines([ground] + type, channel = "poster", w = W, h = H, framing = LinesFraming.
 ```
 
 When you go back in the box above, letters leave this one too.
+
+### With somebody whispering
+
+A better guesser makes the likely places bigger, and you get there sooner. This box asks a language model on your own machine, at every space,
+which words it expects next, and gives them most of the room:
+
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_whisper" capture-box="dasher_whisper" name="explainer-dasher-whisper" screenshot="assets/explainer_dasher/whisper.png" wait="12" w="860" padding="12" alt="Dasher after the words the capital of france is. The boxes for paris, located, not, a and what stand out, already spelled some way in. Below it says: after the capital of france is it expects paris, located, not, actually, a, what."}
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.*
+import afield.math.coding.*
+
+// Dasher with a language model whispering. At every space, a model running on this machine says which words it expects.
+propUp<ContextModel>(letters)
+
+val server = "http://127.0.0.1:11434" // where Ollama listens
+val name = "llama3.2:3b"
+
+// The letters are guessed as before, and leant towards the words that were whispered at the last space.
+class Whispered(val letters: ContextModel, val words: Map<String, Map<String, Double>>) : SymbolModel {
+    override val symbols get() = letters.symbols
+
+    override fun shares(before: IntArray, count: Int): IntArray {
+        val plain = letters.shares(before, count)
+        val text = letters.spell(before.copyOf(count))
+        val word = text.substringAfterLast(' ')
+        val still = (words[text.dropLast(word.length)] ?: return plain).filterKeys { it.length > word.length && it.startsWith(word) }
+        val sure = still.values.sum()
+        val trust = 0.8 * sure / (sure + 0.02)
+        val weights = DoubleArray(symbols.size) { plain[it] * (1 - trust) / WHOLE }
+        for ((expected, chance) in still) weights[symbols.indexOf("${expected[word.length]}")] += trust * chance / sure
+        return wholeShares(weights)
+    }
+}
+
+// Ask for the twenty most likely next words, each with a space after it.
+val http = HttpClient.newHttpClient()
+fun expected(text: String): Map<String, Double> {
+    val ask = buildJsonObject {
+        put("model", name)
+        put("prompt", text.trimEnd())
+        put("raw", true)
+        put("stream", false)
+        put("logprobs", true)
+        put("top_logprobs", 20)
+        putJsonObject("options") { put("num_predict", 1) }
+    }
+    val request = HttpRequest.newBuilder(URI("$server/api/generate")).POST(HttpRequest.BodyPublishers.ofString("$ask")).build()
+    val reply = Json.parseToJsonElement(http.send(request, HttpResponse.BodyHandlers.ofString()).body()).jsonObject
+    val out: MutableMap<String, Double> = mutableMapOf()
+    for (one in reply.getValue("logprobs").jsonArray[0].jsonObject.getValue("top_logprobs").jsonArray) {
+        val token = one.jsonObject.getValue("token").jsonPrimitive.content
+        val word = letters.tidy(token).trim()
+        if (token.startsWith(" ") && word.isNotEmpty() && word.all { it.isLetter() })
+            out["$word "] = (out["$word "] ?: 0.0) + exp(one.jsonObject.getValue("logprob").jsonPrimitive.double)
+    }
+    return out
+}
+
+var words: Map<String, Map<String, Double>> = mapOf()
+val page = dasher(letters)
+page.write("the capital of france is ")
+
+loop {
+    val text = page.text.dropLast(page.text.substringAfterLast(' ').length)
+    if (text.isNotBlank() && text !in words) {
+        val heard = runCatching { withContext(Dispatchers.IO) { expected(text) } }
+        words = words + (text to (heard.getOrNull() ?: mapOf()))
+        page.model = Whispered(letters, words)
+        markdown(
+            "whisper",
+            heard.fold(
+                { "After *${text.trim()}* it expects " + it.entries.sortedByDescending { it.value }.take(6).joinToString { "**${it.key.trim()}**" } + "." },
+                { "Nobody is whispering. Start Ollama on this machine, and get a model for it with `ollama pull $name`." },
+            ),
+        )
+    }
+    delay(50)
+}
+```
+
+*the capital of italy is rome and it is hot* is 114 bits long to a model that has only read *Moby-Dick*, and 68 with the whispering. The rest of the letters
+are still there in between, so you can always say something else.
+
+It needs [Ollama](https://ollama.com) and a small model, `llama3.2:3b`. Nothing else on this page does. `Whispered` is a whole `SymbolModel`: a list of names and one
+function, and anything that can guess can be one.
 
 ## A tune is a place too
 
@@ -799,8 +889,7 @@ The guessing here is a standard method, prediction by partial matching, a plaine
 ## Where to go next
 
 - [Open the boxes on this page](agent_transcripts.md#explainer_dasher) as one document, and steer.
-- [A language model built by hand](explainer_transformer.md) is about where good guesses come from. Anything that can guess can drive `dasher`: implement
-  `SymbolModel`, which is a list of names and one function.
+- [A language model built by hand](explainer_transformer.md) is about where good guesses come from.
 - [Where the bytes of a GIF go](explainer_gif.md) packs pictures with a dictionary instead of a guess.
 - [Local AI](local_ai.md) runs a much better guesser on your own machine.
 - [Sound](sound.md) has better instruments to put behind the notes.
