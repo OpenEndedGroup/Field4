@@ -185,7 +185,7 @@ among them are replaced as usual, ten saves later. Going the other way, **a Fiel
 30 December 2026 shows broken images** where the pictures were in a newer document. It loses
 nothing: it saves the references back as they are, and the pictures are there again in a newer Field.
 
-[`AiImageBlobs`](reference/ai4.md#aiimageblobs-kt--aiimageblobs) does the conversion, and its
+[`AiImageBlobs`](reference/ai4.md#aiimageblobs-kt-aiimageblobs) does the conversion, and its
 documentation says when it refuses to make one.
 
 ## Editing the directory under a running Field
