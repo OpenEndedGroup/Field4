@@ -74,7 +74,7 @@ fun rowLikeness(bytes: ByteArray, maxWidth: Int = 8192, within: IntRange = bytes
  * that explains it, in [WidthGuess.multiples]. A multiple that does clearly better is kept as a guess of its own: in
  * 24-byte records made of 4-byte floats 4 and 24 are both true, and so are 3 and the length of a row in an RGB picture.
  *
- * It cannot see a record whose fields are all random, one that fills the file with a single value, or one repeated only a few dozen times.
+ * It cannot see a file filled with a single value, often misses records of nothing but random numbers, and needs a few dozen records.
  *
  * @param maxWidth the longest record to try
  * @param within the part of the file to look at, for one whose header or contents change half way
@@ -119,6 +119,7 @@ internal fun likelyWidths(likeness: FloatArray, samples: Int, limit: Int): List<
 
     val height = sortedMapOf<Int, Float>()
     val family = mutableMapOf<Int, MutableList<Int>>()
+    val hilly = mutableMapOf<Int, Int>()
     for (w in 2..widest) {
         val shorter = height.keys.filter { w % it == 0 }
         val hills = shorter.associateWith { hill(w, it) }
@@ -129,9 +130,16 @@ internal fun likelyWidths(likeness: FloatArray, samples: Int, limit: Int): List<
         else {
             height[w] = max(strength[w], if (shorter.isEmpty()) alone else hills.values.min())
             family[w] = mutableListOf()
+            if (alone > 0f || hills.values.any { it > 0f }) hilly[w] = shorter.firstOrNull() ?: 1
         }
     }
-    val guesses = height.map { (w, high) -> WidthGuess(w, likeness[w].toDouble(), high.toDouble(), family.getValue(w)) }.sortedByDescending { it.strength }
+    // Hills repeat too, but further out the next one is always close enough to stop [hill] seeing them, so look for their tops.
+    for ((w, step) in hilly) for (m in 2 * w..widest step w) {
+        if (m in family.getValue(w) || m in height) continue
+        val near = w / 2 / step
+        if ((-near..near).all { val v = m + it * step; v > widest || likeness[v] <= likeness[m] }) family.getValue(w) += m
+    }
+    val guesses = height.map { (w, high) -> WidthGuess(w, likeness[w].toDouble(), high.toDouble(), family.getValue(w).sorted()) }.sortedByDescending { it.strength }
     // Fields that happen to agree across records leave small peaks everywhere.
-    return guesses.takeWhile { it.strength >= 0.3 * guesses[0].strength }.take(limit)
+    return guesses.takeWhile { it.strength >= 0.25 * guesses[0].strength }.take(limit)
 }

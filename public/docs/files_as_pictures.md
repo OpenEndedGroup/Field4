@@ -56,7 +56,7 @@ taller, the more alike the rows. The orange dots are the best guesses, and dragg
 
 `likelyWidths` gives the same guesses to your code. Here it is on four files:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/ranks.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-ranks" alt="A table of four files. mystery.dat: likeliest width 22, repeated at 44, 66 and 88. A picture 408 pixels across as a BMP: 1224, repeated at 2448, 3672 and 4896, with 3 also likely. A stereo sound: 2, repeated at 4, 6 and 8. The picture as a JPEG: none."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/files_as_pictures/ranks.png" capture="box" open-outputs="true" wait-output=true wait="2" padding="12" timeout="240" embed=true name="files-ranks" alt="A table of four files. mystery.dat: likeliest width 22, repeated at 44, 66 and 88. A picture 408 pixels across as a BMP: 1224, repeated at 2448, 3672 and 4896, with 3 also likely. A stereo sound: 2, repeated at 4, 6 and 8, with 3444 and 6892 also likely. The picture as a JPEG: none."}
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 
 val files = mapOf(
@@ -76,8 +76,8 @@ markdown("| the file | likeliest width | repeated at | also likely |\n|---|---|-
 
 A row twice as long lines up just as well, so every true width comes with its multiples, and the guess is the shortest width
 that explains them. More than one guess can be true at once: 3 bytes make a pixel and 1,224 make a row. A sound has 2 bytes in
-a number and 4 in a moment of stereo, and those look the same from here. Compressed data has no width at all, which is itself worth
-knowing. Tables of only a few dozen records, and records with nothing but random numbers in them, can fool it. Try the other dots, then drag.
+a number and 4 in a moment of stereo, and those look the same from here; 3,444 is one swing of its lowest drum. Compressed data has no width at all, which is itself worth
+knowing. Tables of only a few dozen records, and records with nothing but random numbers in them, can fool it, and a very smooth picture may offer only the 3. Try the other dots, then drag.
 
 ## Read what you picked
 
@@ -285,7 +285,7 @@ A few bytes in a JPEG's quantisation table, or in a GIF's colours, change the wh
 ## Underneath a PNG
 
 A PNG's checksum catches a careless edit, and its compression scrambles one. So go underneath: `pngRows` undoes the compression, `glitch` changes what was inside, and `png()` compresses it
-again with the right checksums. The result is a sound file that any program will open.
+again with the right checksums. The result is a healthy file that any program will open.
 
 Every row of a PNG starts by saying what its numbers are differences from: nothing, the pixel to the left, the one above, the average of those two, or
 whichever of left, above and above-left is nearest to a guess, which is called Paeth. The same nine nicks spread in the direction each one looks:

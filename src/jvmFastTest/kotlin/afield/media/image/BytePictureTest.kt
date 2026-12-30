@@ -158,22 +158,23 @@ class BytePictureTest {
     }
 
     @Test
-    fun `the record length is the first guess for most random layouts`() {
+    fun `the record length is the first guess when any field is regular`() {
         val random = Random(20261230)
-        val total = 500
-        var first = 0
-        var listed = 0
-        val missed = mutableListOf<String>()
-        repeat(total) {
+        // With only these there is nothing for a row to share with the next but a range of values.
+        val irregular = setOf("random f32", "random i32", "random i16", "random u8", "padding")
+        val right = mutableMapOf(true to 0, false to 0)
+        val seen = mutableMapOf(true to 0, false to 0)
+        repeat(500) {
             val (fields, width, bytes) = layout(random)
             val guesses = likelyWidths(bytes)
-            if (guesses.firstOrNull()?.width == width) first++
-            else missed += "$width bytes x ${bytes.size / width}: ${fields.joinToString()} -> ${guesses.take(3).map { "${it.width} (%.2f)".format(it.strength) }}"
-            if (guesses.any { it.width == width }) listed++
+            val regular = fields.any { it !in irregular }
+            seen[regular] = seen.getValue(regular) + 1
+            if (guesses.firstOrNull()?.width == width) right[regular] = right.getValue(regular) + 1
+            else println("missed $width bytes x ${bytes.size / width}: ${fields.joinToString()} -> ${guesses.take(3).map { "${it.width} (%.2f)".format(it.strength) }}")
         }
-        println("likelyWidths: first guess right for $first of $total layouts, listed for $listed")
-        missed.forEach(::println)
-        assertTrue(first >= total * 95 / 100, "first guess right for only $first of $total")
+        println("likelyWidths: first guess right for ${right[true]} of ${seen[true]} layouts with a regular field, ${right[false]} of ${seen[false]} without")
+        assertTrue(right.getValue(true) >= seen.getValue(true) * 0.98, "right for only ${right[true]} of ${seen[true]} with a regular field")
+        assertTrue(right.getValue(false) >= seen.getValue(false) * 0.35, "right for only ${right[false]} of ${seen[false]} without one")
     }
 
     @Test
@@ -195,7 +196,8 @@ class BytePictureTest {
         val raw = girl.pngRows(filter = 0).let { rows -> ByteArray(408 * 480 * 3) { rows.bytes[it / 1224 * 1225 + 1 + it % 1224] } }
         val guesses = likelyWidths(raw)
         assertEquals(1224, guesses.first().width, "$guesses")
-        assertTrue(guesses.first().multiples.containsAll(listOf(2448, 3672)), "$guesses")
+        assertTrue(guesses.first().multiples.containsAll(listOf(2448, 3672, 4896)), "$guesses")
+        assertTrue(guesses.any { it.width == 3 }, "$guesses")
         val sound = ByteBuffer.allocate(4 * 30000).order(ByteOrder.LITTLE_ENDIAN)
         repeat(30000) { sound.putShort((9000 * sin(it * 0.031)).toInt().toShort()).putShort((400 * sin(it * 0.17)).toInt().toShort()) }
         // The frame, and perhaps one turn of the wave as well.

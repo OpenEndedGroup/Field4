@@ -33,20 +33,24 @@ A width counts as a peak in one of two ways.
   they line up nearly as well a pixel out. Before this rule, an RGB picture was given 3 and never its row length.
 
 A multiple is folded into the shortest width that explains it, unless it is a hill among the multiples of that width. That is what
-keeps both 3 and 1,224 for an RGB picture, and folds 44 into 22. Guesses less than 0.3 as strong as the best are dropped.
+keeps both 3 and 1,224 for an RGB picture, and folds 44 into 22. Guesses less than 0.25 as strong as the best are dropped.
 
-Numbers, from a numpy prototype of the same rules:
+Measured with the Kotlin in a box:
 
 | set | first guess right |
 | --- | --- |
-| 400 random record layouts, seed 5: 1 to 8 fields of 11 kinds, 50 to 5,000 records, half with a random header | 388 |
-| 27 JPEGs from `public/docs/assets`, decoded to raw RGB at up to 900 across | 21 |
+| 500 random record layouts, seed 20261230: 1 to 8 fields of 11 kinds, 50 to 5,000 records, half with a random header | 469 |
+| of those, the 450 with at least one regular field (a counter, a smooth number, an enum or a name) | 446 |
+| the 42 with only random numbers | 23 |
+| the 8 with only padding | 0 |
+| all 81 JPEGs in `public/docs/assets`, decoded to raw RGB at up to 900 across | 55 |
 
-The 12 layouts that failed were one field of random numbers (nothing repeats), one field of padding, or fewer than about 100 records. The pictures
-that failed were very smooth, so that no valley was half as low as the peak; they were given 3. Raising the valley limit from 0.5 to 0.9 gained one picture and
-lost seven layouts. The Kotlin has its own check over 500 layouts, seed 20261230, in `BytePictureTest`.
+Of the 4 misses with a regular field, 3 had fewer than 64 records and the fourth was a lone counter, whose low byte repeats every 256. Of the 26 pictures that
+failed, 17 were given only 3: they are so smooth that no valley is half as low as the peak. In a numpy prototype, raising that valley limit from 0.5 to 0.9 gained one picture
+in 27 and lost seven layouts in 400, so it stays at 0.5. `BytePictureTest` runs the same 500 layouts.
 
-A stereo sound gives 2 rather than 4, because left and right are alike. A periodic sound also gives its period.
+A stereo sound gives 2 rather than 4, because left and right are alike. A sound also gives the length of a strong low wave: 3,444 bytes in
+the page's drum loop is 861 moments, one turn at 51 Hz.
 
 ## Drawing
 
