@@ -130,7 +130,7 @@ Look for the accent-coloured frame and **shared Kotlin** under the box's name. T
 usual Kotlin imports and shows errors in its editor. When you run it, the output lists the classes
 it shared.
 
-Now every Kotlin box in this document can use `Flower`. In **Garden settings**, publish one:
+Now every Kotlin box in this document can use `Flower`. In **Garden settings**, publish one with [`prop`](reference/workspace.md#props-kt--prop).
 
 ```diffstatic {data-lang=kotlin}
 prop(flower) = Flower(petals = 5, color = "pink")
@@ -138,7 +138,7 @@ prop(flower) = Flower(petals = 5, color = "pink")
 
 There is no `<Flower>` here because Kotlin can see the type from the value.
 
-Connect **Garden view** beneath Garden settings. It reads the same `Flower`, including its fields:
+Connect **Garden view** beneath Garden settings. It reads the same `Flower` and shows its fields with [`markdown`](reference/visualization.md#markdownoutput-kt--markdown).
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/tour_connecting_boxes/shared-flower.png" capture="box" open-outputs="true" wait="1.5" timeout="180" embed=true name="tour-connect-shared-flower" macro-file="../../dev_docs/agents/transcripts/shared_kotlin_garden.yaml" capture-box="garden_view" w="560" h="80" alt="Garden view's output: A pink flower with 5 petals"}
 check(flower.petals == 5 && flower.color == "pink")
@@ -146,7 +146,11 @@ markdown("A ${flower.color} flower with ${flower.petals} petals")
 ```
 
 Run the declaration box, then Garden settings, then Garden view. You can [open the three-box
-example](agent_transcripts.md#shared_kotlin_garden) and change it. After editing the class, run its
+example](agent_transcripts.md#shared_kotlin_garden) and change it. Try seven blue petals. Change
+the count and colour in Garden settings and the expected values in Garden view’s `check`, then
+run settings followed by view.
+
+After editing the class, run its
 box again, then rerun the boxes that make and use its values. Field marks those boxes for you.
 Opening the document runs its shared boxes first, so their classes are ready before anything else
 runs.
