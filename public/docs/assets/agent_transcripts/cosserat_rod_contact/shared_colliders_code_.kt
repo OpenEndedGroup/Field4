@@ -82,6 +82,7 @@ loop {
         simulated += rod.h
     }
     simulated = maxOf(simulated, now - 0.1)
+    clothTime = maxOf(clothTime, simulated - 0.1) // after a pause, skip the missed time
     while (clothTime < simulated) {
         cloth.step(dt = 1f / 60f, damping = 1f, gravity = -9.8f, iterations = 12)
         clothTime += 1.0 / 60

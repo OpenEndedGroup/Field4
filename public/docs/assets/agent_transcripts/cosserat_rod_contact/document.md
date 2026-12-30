@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="shared_colliders" index="0" -->
 
 ```edn [field-box id="shared_colliders" role="properties"]
-{"id" "shared_colliders" "index" 0 "name" "a rod and a cloth on one collider list" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a rod and a cloth on one collider list" "_tombstone" false "frame" #afield/rect [80.0 260.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "shared_colliders_code_.kt" "lines" 111 "characters" 3982 "sha256" "50ad7868548e7f405ed0d534d718fd21320de06e7d67f38db48e953d11c7938b"}]}
+{"id" "shared_colliders" "index" 0 "name" "a rod and a cloth on one collider list" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a rod and a cloth on one collider list" "_tombstone" false "frame" #afield/rect [80.0 260.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "shared_colliders_code_.kt" "lines" 112 "characters" 4071 "sha256" "b8c4369e14777b02f22e0ea4cf440e20c5ff4bfa1c46d120865f2c8e988ba3fd"}]}
 ```
 
 ```kotlin [field-property box="shared_colliders" name="code" path="shared_colliders_code_.kt"]
@@ -99,6 +99,7 @@ loop {
         simulated += rod.h
     }
     simulated = maxOf(simulated, now - 0.1)
+    clothTime = maxOf(clothTime, simulated - 0.1) // after a pause, skip the missed time
     while (clothTime < simulated) {
         cloth.step(dt = 1f / 60f, damping = 1f, gravity = -9.8f, iterations = 12)
         clothTime += 1.0 / 60
