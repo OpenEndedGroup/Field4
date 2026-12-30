@@ -43,7 +43,8 @@
     const OPEN_AT = 5; // pixels: how high a box is when we ask what is inside it
 
     // This page counts as loading until its first picture is drawn, with all its boxes, so that a film of the box does not open on an empty
-    // panel: a page has loaded only when the frames in it have, and this one is held open until then.
+    // panel: a page has loaded only when the frames in it have, and this one is held open until then. Nothing flies
+    // before that: on a slow machine a moving view always has boxes on the way, and would never count as loaded.
     const holding = document.body.appendChild(document.createElement("iframe"));
     holding.hidden = true;
     holding.contentDocument.open();
@@ -397,7 +398,8 @@
       if (before) { gaps[frame % gaps.length] = now - before; }
       before = now;
       flown += dt * 1000;
-      if (ghost) follow(flown, dt);
+      if (holding.isConnected) gather = 0;
+      else if (ghost) follow(flown, dt);
       else if (held || (flying && over)) {
         gather = Math.min(1, gather + dt / 0.4);
         const k = 1 - Math.exp(-dt * 25);

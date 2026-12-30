@@ -14,8 +14,12 @@ import kotlin.math.log2
  * 32-bit arithmetic and bits that leave as soon as they are certain, and [decode] reads them back.
  */
 
-/** A row of bits, packed eight to the byte. */
-class BitString internal constructor(private val packed: ByteArray, /** How many bits. */ val size: Int) {
+/**
+ * A row of bits, packed eight to the byte.
+ *
+ * @property size How many bits.
+ */
+class BitString internal constructor(private val packed: ByteArray, val size: Int) {
     /** Bit [i]: 0 or 1. Past the end, 0. */
     operator fun get(i: Int): Int = if (i < size) (packed[i shr 3].toInt() shr (7 - (i and 7))) and 1 else 0
 
