@@ -195,6 +195,8 @@ class DocumentDirectoryWriterLedgerTest {
             // Document macro mutators and transcript checkpoints refuse read-only documents.
             // Workspace/project macro exports write outside the document.
             "src/jvmMain/kotlin/afield/tools/automation/operation_transcript.kt" to GATED,
+            // Field's own save: SavingContext.save refuses at its top when ReadOnlyDocuments blocks the folder.
+            "src/jvmMain/kotlin/afield/document/persistence/saving.kt" to GATED,
             // Arrived 2026-10-09 with propUp/propDown (`4462f1519`): the per-document dependency
             // record. Its only disk write returns early on ReadOnlyDocuments.blocksWritesTo(filename),
             // so read-only and scratch documents record in memory and never write.

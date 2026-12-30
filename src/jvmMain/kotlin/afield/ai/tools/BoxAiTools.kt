@@ -4,6 +4,7 @@ import afield.ai.diagnostics.LogDispatcher
 import afield.ai.diagnostics.log
 import afield.data.formats.sha256Hex
 import afield.document.graph.Box
+import afield.document.graph.documentKey
 import afield.runtime.lifecycle.Runloop
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.databind.JsonNode
@@ -81,7 +82,7 @@ fun Box.aiTool(name: String, build: BoxToolBuilder.() -> Unit): BoxTool {
         sourceRevision = afield.runtime.execution.sourceRevision((getPropertyRaw("code") as? String).orEmpty()).take(16),
         rawSchema = builder.schema,
     )
-    DocumentToolRegistry.register(documentKeyFor(this), tool)
+    DocumentToolRegistry.register(documentKey, tool)
     LogDispatcher.log("info,ai.tools", "Registered AI tool '$name'")
     return tool
 }
@@ -103,10 +104,6 @@ internal object BuiltInToolNames {
     private val core: Set<String> by lazy { runCatching { ToolRegistry().also { registerBuiltInAgentTools(it) }.handlerNames() }.getOrDefault(emptySet()) }
     fun contains(name: String): Boolean = name in core || AgentToolExtensions.registeredNames().contains(name)
 }
-
-/** The document-registry key for a box (full document path; blank for unsaved docs). */
-internal fun documentKeyFor(box: Box): String =
-    runCatching { box.inside.filename }.getOrNull().orEmpty()
 
 // -- Builder ---------------------------------------------------------------------
 
@@ -571,7 +568,7 @@ object DocumentToolRegistry {
 
     /** Drop tools owned by [box] across whatever document it belongs to. */
     fun clearBox(box: Box) {
-        clearBox(documentKeyFor(box), box.id)
+        clearBox(box.documentKey, box.id)
     }
 
     fun remove(documentKey: String, name: String) {

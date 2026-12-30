@@ -8,6 +8,7 @@ import afield.data.collections.s
 import afield.data.collections.times
 import afield.data.graph.fragment
 import afield.document.graph.minusAssign
+import afield.document.graph.openKey
 import afield.document.graph.plusAssign
 import afield.document.properties.compareTo
 import afield.document.workspace.file
@@ -78,7 +79,7 @@ object ShaderTransitionNotes {
     private val byBoxProperty = ConcurrentHashMap<String, Recorded>()
     private val registered = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    private fun key(box: Box, property: String) = box.id + "\u001f" + property
+    private fun key(box: Box, property: String) = box.openKey + "\u001f" + property
 
     /** The summary the last reload of [box] recorded against [property], or null. */
     fun summary(box: Box, property: String): String? = byBoxProperty[key(box, property)]?.summary

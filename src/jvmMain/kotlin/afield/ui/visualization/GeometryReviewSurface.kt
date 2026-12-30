@@ -11,6 +11,7 @@ import afield.lang.remotejs.JsFun
 import afield.geometry.path.length
 import afield.graphics.three.ThreeReviewInbox
 import afield.document.graph.Box
+import afield.document.graph.documentKey
 import afield.app.server.ReadOnlyDocuments
 import afield.runtime.lifecycle.Runloop
 import afield.document.graph.registerStopHook
@@ -108,7 +109,7 @@ internal fun bindGeometryReviewSurface(owner: Box, name: String, revision: Strin
     check(!ReadOnlyDocuments.blocksWritesFrom(owner)) { "This document is read-only" }
     require(outputBox.inside === owner.inside) { "The canvas output box must belong to the same document" }
     val key = "_geometryReviewSurface:$name"
-    val identity = "${File(owner.inside.filename).canonicalPath}\u0000${owner.id}\u0000$name"
+    val identity = "${File(owner.documentKey).canonicalPath}\u0000${owner.id}\u0000$name"
     val uid = "review-" + UUID.nameUUIDFromBytes(identity.toByteArray(Charsets.UTF_8))
     (owner.properties[key] as? GeometryReviewSurface)?.close()
     val binding = GeometryReviewSurface(owner, name, uid, outputBox, onOwner)

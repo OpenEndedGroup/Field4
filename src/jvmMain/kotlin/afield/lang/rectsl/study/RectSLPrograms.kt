@@ -1,6 +1,7 @@
 package afield.lang.rectsl.study
 
 import afield.document.graph.Box
+import afield.document.graph.sendToDocument
 import afield.runtime.execution.BoxExecution
 import afield.runtime.execution.advanceRunGenerations
 import afield.app.protocol.CompletionRequest
@@ -486,7 +487,7 @@ class RectSLExecution(val inside: Box) : BoxExecution {
             inside.runGeneration[strand] = generation
             // Running as Field counts it, so what stops a box's dependents — a window's teardown — stops this scene too.
             inside.currentRunningStates[strand] = afield.document.graph.RunningState(generation, RectSLPrograms.LANGUAGE)
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
             GlobalScope.launch(Dispatchers.Default) {
                 val live = RectSLPrograms.live(inside)
                 val startedAt = System.currentTimeMillis()
@@ -541,7 +542,7 @@ class RectSLExecution(val inside: Box) : BoxExecution {
                     lprintln("warning,rectsl", "running '${inside.name}' failed: $e")
                 } finally {
                     if (inside.currentRunningStates[strand]?.watermark == generation) inside.currentRunningStates.remove(strand)
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 }
             }
         }

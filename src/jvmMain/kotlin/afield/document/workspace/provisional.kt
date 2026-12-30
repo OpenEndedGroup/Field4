@@ -174,9 +174,6 @@ private fun currentDocument(): String? =
         null
     }
 
-private fun documentKeyFor(box: Box): String? =
-    if (box.isInsideInitialized()) box.inside.filename else currentDocument()
-
 /**
  * Rebuilds the live shader modules whose source a provisional decision changed, one reload per box and
  * shader kind however many of its properties were decided (accept-all on a box with both `vertex` and
@@ -240,7 +237,7 @@ private fun propertyMap(document: String, uid: String): ConcurrentHashMap<String
  * document, and when the property is absent or does not hold text.
  */
 fun markProvisional(box: Box, property: String, contents: String? = null) {
-    val document = documentKeyFor(box) ?: return
+    val document = box.documentKey.ifBlank { currentDocument() } ?: return
     val value = contents ?: (box.getPropertyRaw(property) as? String) ?: return
     setProvisional(document, box.id, property, value)
 }
@@ -297,7 +294,7 @@ private fun removeProvisionalArchive(document: String, uid: String, property: St
  * other function of this name takes a document path and drops every proposal in it.
  */
 fun clearProvisional(box: Box, property: String): Boolean {
-    val document = documentKeyFor(box) ?: return false
+    val document = box.documentKey.ifBlank { currentDocument() } ?: return false
     return removeProvisional(document, box.id, property)
 }
 

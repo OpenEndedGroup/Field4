@@ -3,6 +3,7 @@
 package afield.io.dmx
 
 import afield.document.graph.Box
+import afield.document.graph.openKey
 import afield.document.graph.registerStopHook
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -44,7 +45,7 @@ object DmxSockets {
     val open: List<AutoCloseable> get() = outputs.values.map { it.second } + inputs.values.map { it.second }
 
     internal fun output(box: Box, key: String, config: String, make: () -> DmxOutput): DmxOutput {
-        val k = "${box.id}|$key"
+        val k = "${box.openKey}|$key"
         var created: DmxOutput? = null
         val entry = outputs.compute(k) { _, old ->
             if (old != null && old.first == config && !old.second.isClosed) old
@@ -72,7 +73,7 @@ object DmxSockets {
         }!!
         val i = entry.second
         // One hook per (box, input) instance: a box re-run twenty times must not queue twenty hooks.
-        val hookKey = "${box.id}|$key|${System.identityHashCode(i)}"
+        val hookKey = "${box.openKey}|$key|${System.identityHashCode(i)}"
         if (created != null || hooked.add(hookKey)) {
             hooked.add(hookKey)
             box.registerStopHook(Runnable { hooked.remove(hookKey); inputs.remove(key, entry); i.close() })
@@ -104,7 +105,7 @@ fun Box.artnetOut(
 /**
  * An sACN (E1.31) output owned by this box. With [host] null, each universe goes to its multicast
  * group `239.255.hi.lo`; with a host, unicast. Stopping the box sends Stream_Terminated and closes
- * the socket. The CID is derived from the box id, so a re-created output is recognised by receivers
+ * the socket. The CID is derived from the box and its document, so a re-created output is recognised by receivers
  * as the same source.
  */
 fun Box.sacnOut(
@@ -117,7 +118,7 @@ fun Box.sacnOut(
 ): DmxOutput = DmxSockets.output(this, "sacn>${host ?: "multicast"}:$port", "$sourceName|$priority|$maxRateHz|$sync") {
     DmxOutput(
         DmxProtocol.SACN, host = host, port = port, sourceName = sourceName, priority = priority,
-        cid = UUID.nameUUIDFromBytes("afield.dmx:$id".toByteArray()), maxRateHz = maxRateHz, sync = sync,
+        cid = UUID.nameUUIDFromBytes("afield.dmx:$openKey".toByteArray()), maxRateHz = maxRateHz, sync = sync,
     )
 }
 

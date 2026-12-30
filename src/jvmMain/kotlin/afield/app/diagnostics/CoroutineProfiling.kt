@@ -17,6 +17,7 @@ import afield.data.table.plus
 import afield.data.table.rem
 import afield.data.table.times
 import afield.document.graph.nested
+import afield.document.graph.openKey
 import afield.runtime.execution.plus
 import afield.runtime.lifecycle.SimulationClock
 import afield.runtime.lifecycle.plus
@@ -61,7 +62,7 @@ class ProfileOrigin(val box: Box, val strand: String = "code") : AbstractCorouti
 
         /** [box]'s [strand] was launched from [property], whose text was [source]; see [ProfileOrigin.source]. */
         fun launched(box: Box, strand: String, property: String, source: String) {
-            launched[box.id + "\u0000" + strand] = property to source
+            launched[box.openKey + "\u0000" + strand] = property to source
         }
 
         /** The SHA-256 prefix a lane's revision is. */
@@ -69,7 +70,7 @@ class ProfileOrigin(val box: Box, val strand: String = "code") : AbstractCorouti
             sha256Hex(source).take(12)
     }
     val document: String = box.profilingDocument()
-    private val launch = launched[box.id + "\u0000" + strand]
+    private val launch = launched[box.openKey + "\u0000" + strand]
     /** The property this strand was launched from: `code` unless an alternate property was launched. */
     val property: String = launch?.first ?: "code"
     /** The source that was launched, captured with the launch, not the property's text now. */
@@ -108,7 +109,7 @@ object CoroutineProfiles {
         // Each resume is a run boundary for per-function box cost (afield.runtime.bytecode.BoxCost).
         if (afield.runtime.bytecode.BoxCost.active) {
             val cost = afield.runtime.bytecode.BoxCost.begin()
-            try { profiledResume(context, task) } finally { afield.runtime.bytecode.BoxCost.end(cost, context[ProfileOrigin]?.box?.id) }
+            try { profiledResume(context, task) } finally { afield.runtime.bytecode.BoxCost.end(cost, context[ProfileOrigin]?.box) }
         } else profiledResume(context, task)
     }
 

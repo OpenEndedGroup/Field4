@@ -81,7 +81,7 @@ class RemoteJsBoxSurfaceTest {
             message("box.controls", JSONObject().put("codeName", codeName(b)).put("controls", specs)),
             find = { b }, invokeControl = { id, v -> sent += id to v },
         )
-        val controls = controllerControlsForBox(b.id)
+        val controls = controllerControlsForBox(b)
         assertEquals(listOf("slider" to "speed", "checkbox" to "trails"), controls.map { it.type to it.label })
         assertEquals(3.0, controls[0].value)
         getSliderCallback(controls[0].id)!!.invoke(7.5)

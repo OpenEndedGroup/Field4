@@ -1,6 +1,7 @@
 package afield.lang.stacksl.study
 
 import afield.document.graph.Box
+import afield.document.graph.openKey
 import afield.runtime.lifecycle.RunsAt
 import afield.ui.output.buildSliderHtml
 import afield.runtime.lifecycle.plugins
@@ -158,7 +159,7 @@ object StackAutoCard {
                     if (knobs.isNotEmpty()) append("<button data-act='reset' data-slot='${slot.name}'>Reset</button> ")
                     append("</div>")
                 }
-                val views = listOfNotNull(inShader["${box.id}|${slot.name}"], alone["${box.id}|${slot.name}"])
+                val views = listOfNotNull(inShader["${box.openKey}|${slot.name}"], alone["${box.openKey}|${slot.name}"])
                 if (views.isNotEmpty()) {
                     append("<div class='views'>")
                     views.forEach { (image, note) -> append("<div class='alone'>${image?.let { "<img src='$it'>" } ?: ""}<div class='muted'>${escapeHtml(note)}</div></div>") }
@@ -277,13 +278,13 @@ object StackAutoCard {
      * module, is said plainly.
      */
     private fun captureInShader(box: Box, slot: StackAutoNumbers.Slot) {
-        inShader["${box.id}|${slot.name}"] = StackAutoView.inShader(box, slot.name).let { it.dataUrl to it.note }
+        inShader["${box.openKey}|${slot.name}"] = StackAutoView.inShader(box, slot.name).let { it.dataUrl to it.note }
     }
 
     /** Draw [slot]'s program by itself at its current numbers, for the card; what it could not do, it says. */
     private fun renderAlone(box: Box, slot: StackAutoNumbers.Slot, knobs: List<StackSLKnob>) {
         val changed = knobs.mapNotNull { k -> StackAutoNumbers.value(box, slot.name, k.wire)?.takeIf { kotlin.math.abs(it - k.value) > 1e-12 }?.let { k.knob to it } }.toMap()
-        alone["${box.id}|${slot.name}"] = StackAutoView.alone(box, slot.name, slot.source, slot.entrypoint, changed).let { it.dataUrl to it.note }
+        alone["${box.openKey}|${slot.name}"] = StackAutoView.alone(box, slot.name, slot.source, slot.entrypoint, changed).let { it.dataUrl to it.note }
     }
 
     /** The card's browser half: keys per slot (StudyKeys.SCRIPT, once per slot), and the buttons. */

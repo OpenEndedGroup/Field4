@@ -10,6 +10,7 @@ import afield.data.table.plus
 import afield.data.table.rem
 import afield.data.table.times
 import afield.document.graph.nested
+import afield.document.graph.sendToDocument
 import afield.document.workspace.metadata
 import afield.runtime.execution.plus
 import afield.runtime.lifecycle.end
@@ -2390,7 +2391,7 @@ object OperationTranscript {
         var applied = 0
         for (launch in launches) {
             val result = runCatching {
-                send(Message("clear-editor-outputs").payload(ClearEditorOutputs(launch.target.id)))
+                sendToDocument(launch.target, Message("clear-editor-outputs").payload(ClearEditorOutputs(launch.target.id)))
                 notifyMacroLaunch(launch.target, launch.exec, launch.context)
                 checkedMacroExecution(launch.target, launch.exec, collect) { reply ->
                     if (launch.target.ke is KotlinExecution) {
@@ -2420,7 +2421,7 @@ object OperationTranscript {
         val verdict = ExecutionVerdict(target.id, exec.property, exec.code)
         execute { message ->
             verdict.observe(message)
-            send(message)
+            sendToDocument(target, message)
             collect(message)
         }
         verdict.check()

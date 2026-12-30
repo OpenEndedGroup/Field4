@@ -1377,7 +1377,7 @@ _orig_print(" python interpreter has finished starting up ")
 //            for (n in 0 until execute.line) c = "\n" + c
             val resultLine = resultLineFor(execute.line, execute.code)
             val wm = ++inside.fragmentGeneration
-            send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
             try {
 
                 val i = interpreter(inside)
@@ -1407,7 +1407,7 @@ _orig_print(" python interpreter has finished starting up ")
                                 lprintln("info,python", "running notification for box has started $wm")
                                 i.exec("_stillRunning = any_running('${inside.id}')")
                                 var stillRunning = i.getValue("_stillRunning") as Boolean
-                                send(
+                                sendToDocument(inside,
                                     Message("is-running").payload(
                                         IsRunning(
                                             execute.uid, stillRunning, wm, "__fragment__"
@@ -1420,7 +1420,7 @@ _orig_print(" python interpreter has finished starting up ")
                                     stillRunning = i.getValue("_stillRunning") as Boolean
                                     delay(100)
                                 }
-                                send(Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
+                                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
                                 lprintln("info,python", "running notification for box has ended $wm")
                             }
                         }
@@ -1470,7 +1470,7 @@ _orig_print(" python interpreter has finished starting up ")
             } finally {
                 runCatching { PythonInterface.flushPythonControls(interpreter(inside), inside) }
                     .onFailure { inside.displayError(truncateOutput("controls: ${it.message ?: it}")) }
-                if (!withholdEndNotification) send(
+                if (!withholdEndNotification) sendToDocument(inside,
                     Message("is-running").payload(
                         IsRunning(
                             execute.uid,

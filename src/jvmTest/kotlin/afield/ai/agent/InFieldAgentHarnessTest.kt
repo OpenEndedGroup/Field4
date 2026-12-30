@@ -3,6 +3,7 @@ package afield.ai.agent
 import afield.document.graph.Box
 import afield.app.diagnostics.BoxOutputLog
 import afield.app.protocol.Execute
+import afield.document.graph.documentKey
 import afield.runtime.execution.ExecutionTrace
 import afield.runtime.execution.KotlinExecution
 import afield.app.protocol.Message
@@ -16,7 +17,6 @@ import afield.app.server.createAgentBox
 import afield.runtime.execution.dispatchExecutionOutput
 import afield.app.protocol.payload
 import afield.app.protocol.Set_output
-import afield.ui.output.outputDocument
 import afield.app.server.thisSessionInfo
 import kotlinx.coroutines.Job
 import kotlinx.serialization.json.JsonPrimitive
@@ -73,7 +73,7 @@ class InFieldAgentHarnessTest {
                     dispatchExecutionOutput(box, trace.reply, Output(uid = box.id, line = 1, html = line + "\n", kind = "normal", frame = 0), null)
                 }
                 fake.display.forEach { (channel, html) ->
-                    BoxOutputLog.observeBroadcast(Message("set-output").payload(Set_output(box.id, "outputarea", channel, html)), outputDocument(box))
+                    BoxOutputLog.observeBroadcast(Message("set-output").payload(Set_output(box.id, "outputarea", channel, html)), box.documentKey)
                 }
                 if (fake.error != null) {
                     dispatchExecutionOutput(box, trace.reply, Output(uid = box.id, line = 1, html = fake.error, kind = "err", frame = 0), null)

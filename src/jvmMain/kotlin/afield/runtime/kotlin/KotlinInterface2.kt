@@ -13,6 +13,7 @@ import afield.data.table.ref
 import afield.data.table.rem
 import afield.data.table.times
 import afield.document.graph.attic
+import afield.document.graph.documentKey
 import afield.document.graph.makeKI
 import afield.document.workspace.Entry
 import afield.runtime.completion.CompletionAaE2EProbe
@@ -657,6 +658,7 @@ class KotlinInterface2(
             classLoader = classLoader,
             currentCode = { weak?.get()?.properties?.get(property) as? String },
             owner = associatedBox as? Box,
+            document = box?.documentKey.orEmpty(),
         )
     }
 
@@ -681,7 +683,7 @@ class KotlinInterface2(
                 registerWithDocument(e.get())
                 // A run boundary for per-function cost: reconciles frames an exception left open.
                 val cost = afield.runtime.bytecode.BoxCost.begin()
-                r = try { evaluator.eval(e, evalConfig) } finally { afield.runtime.bytecode.BoxCost.end(cost, (associatedBox as? Box)?.id) }
+                r = try { evaluator.eval(e, evalConfig) } finally { afield.runtime.bytecode.BoxCost.end(cost, associatedBox as? Box) }
                 if (r is ResultWithDiagnostics.Success) {
                     val evalResult = r.value.get().result
                     val scriptInstance = evalResult.scriptInstance
@@ -747,7 +749,7 @@ class KotlinInterface2(
                 registerWithDocument(e.get())
                 // A run boundary for per-function cost: reconciles frames an exception left open.
                 val cost = afield.runtime.bytecode.BoxCost.begin()
-                r = try { evaluator.eval(e, evalConfig) } finally { afield.runtime.bytecode.BoxCost.end(cost, costBox?.id) }
+                r = try { evaluator.eval(e, evalConfig) } finally { afield.runtime.bytecode.BoxCost.end(cost, costBox) }
                 if (r is ResultWithDiagnostics.Success) {
                     val evalResult = r.value.get().result
                     val scriptInstance = evalResult.scriptInstance

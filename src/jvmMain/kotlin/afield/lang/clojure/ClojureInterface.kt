@@ -1287,14 +1287,14 @@ class ClojureExecution(val inside: Box) : BoxExecution {
         inMain {
             val wm = ++inside.fragmentGeneration
             configureOutputProxies(inside, trace.reply, originSession)
-            send(Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, wm, "__fragment__")))
             var outcome: EvalOutcome? = null
             try {
                 outcome = evaluateReporting(inside, execute)
                 echoValue(inside, outcome)
             } finally {
                 trace.finish(outcome?.ok == true)
-                send(Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, wm, "__fragment__")))
             }
         }
     }
@@ -1332,7 +1332,7 @@ class ClojureExecution(val inside: Box) : BoxExecution {
             val generation = inside.runGeneration.getOrPut(strand) { -1 } + 1
             inside.runGeneration[strand] = generation
             inside.currentRunningStates[strand] = RunningState(generation, PENDING_LAUNCH_MODE)
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand, PENDING_LAUNCH_MODE)))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand, PENDING_LAUNCH_MODE)))
 
             val outcome = evaluateReporting(inside, execute.copy(code = code))
             val consumed = outcome.ok && ReturnValueRegistry.launchWithGeneration(
@@ -1347,7 +1347,7 @@ class ClojureExecution(val inside: Box) : BoxExecution {
                 } else if (inside.currentRunningStates[notifiedStrand]?.watermark == watermark) {
                     inside.currentRunningStates.remove(notifiedStrand)
                 }
-                send(
+                sendToDocument(inside,
                     Message("is-running")
                         .payload(IsRunning(execute.uid, isRunning, watermark, notifiedStrand, ACTIVE_LAUNCH_MODE))
                 )
@@ -1358,7 +1358,7 @@ class ClojureExecution(val inside: Box) : BoxExecution {
                 if (inside.currentRunningStates[strand]?.watermark == generation) {
                     inside.currentRunningStates.remove(strand)
                 }
-                send(
+                sendToDocument(inside,
                     Message("is-running")
                         .payload(IsRunning(execute.uid, false, generation, strand, PENDING_LAUNCH_MODE))
                 )

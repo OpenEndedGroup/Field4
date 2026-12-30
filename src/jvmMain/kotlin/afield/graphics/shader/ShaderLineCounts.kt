@@ -2,6 +2,8 @@ package afield.graphics.shader
 
 import afield.app.diagnostics.logging.lprintln
 import afield.document.graph.Box
+import afield.document.graph.documentKey
+import afield.document.graph.openKeyOf
 import afield.document.graph.visitParents
 import afield.document.properties.Delegation
 import afield.graphics.vulkan.Renderer
@@ -61,7 +63,11 @@ internal class ShaderSourceLines(
     }
 }
 
-/** The counters of one compiled stage: what each stands for, its buffers, and what has been read from them. */
+/**
+ * The counters of one compiled stage: what each stands for, its buffers, and what has been read from them.
+ *
+ * @param document the document of the box this was compiled for, whose texts its lines come from
+ */
 class ShaderLineProgram internal constructor(
     /** The stage, as the property it is written in: `fragment`, `compute`, … */
     val stage: String,
@@ -71,6 +77,7 @@ class ShaderLineProgram internal constructor(
     private val origins: List<Set<SpirvLine>>,
     /** The [ShaderLineCount.source] of the stage's own text, as against what it includes. */
     val source: String,
+    document: String = "",
 ) {
     /** The storage buffer's binding. It is kept off the introspection's own lists, so generated bindings never see it. */
     internal val block = Introspected.UBO("FieldLineCounts_$stage", spirv.dataWords * 4, spirv.set, spirv.binding, emptyList())
@@ -91,7 +98,7 @@ class ShaderLineProgram internal constructor(
 
     /** Each box text this stage was compiled from, as it was then: its box may hold an edit that has not been run. */
     private val compiledFrom: Map<String, String> = origins.flatten().map { it.file }.distinct()
-        .mapNotNull { key -> ShaderTexts.textAt(key)?.let { key to it } }.toMap()
+        .mapNotNull { key -> ShaderTexts.textAt(ShaderTexts.textId(document, key))?.let { key to it } }.toMap()
 
     /** The text at [key] as this stage was compiled from it, or null when no box holds it. */
     internal fun compiledText(key: String): String? = compiledFrom[key]
@@ -285,6 +292,12 @@ class ShaderLineCounts(
 ) {
     private val programs = ConcurrentHashMap<String, ShaderLineProgram>()
 
+    /** The document of the box these counts are for ([afield.document.graph.documentKey]); blank for a module of its own. */
+    internal var document: String = ""
+
+    /** `graphics`, `compute` or `mesh` when that module's own parameters named these counts; null from `shaderLineCountsHere()`. */
+    internal var givenBy: String? = null
+
     @Volatile
     private var lit: Triple<String, String?, Int>? = null
 
@@ -349,7 +362,7 @@ class ShaderLineCounts(
                     if (at.file == root) lines.origins.getOrNull(at.line - 1) else SpirvLine(ShaderTexts.keyOf(at.file), at.line)
                 }
             }
-            val program = ShaderLineProgram(stage, mode, counted, origins, lines.main)
+            val program = ShaderLineProgram(stage, mode, counted, origins, lines.main, document)
             introspection.count(program, ShaderSPIRVUtils.wrapBytecode(counted.words))
             programs[stage] = program
             lit?.let { (at, source, line) -> if (at == stage) runCatching { program.choose(source, line) } }
@@ -430,13 +443,17 @@ internal object ShaderTexts {
 
     private val owners = ConcurrentHashMap<String, java.lang.ref.WeakReference<Box>>()
 
-    /** The box the text at [key] is written in, once some shader has been made from it. */
-    fun ownerAt(key: String): Box? = owners[key]?.get()
+    /** The box the text [id] is written in, once some shader has been made from it. */
+    fun ownerAt(id: String): Box? = owners[id]?.get()
 
+    /** A text as one shader names it. It is unique in a document and no further: see [textId]. */
     fun key(uid: String, property: String) = "$uid/$property"
 
-    /** The text at [key] as its box holds it now. */
-    fun textAt(key: String): String? = ownerAt(key)?.getPropertyRaw(key.substringAfterLast('/'), null) as? String
+    /** The text [key] of the open [document], as the maps here know it. Two copies of a document hold the same keys. */
+    fun textId(document: String, key: String) = openKeyOf(document, key)
+
+    /** The text [id] as its box holds it now. */
+    fun textAt(id: String): String? = ownerAt(id)?.getPropertyRaw(id.substringAfterLast('/'), null) as? String
 
     /** The key of the box text the compiler knows as [name], or [name] itself when it is no box's. */
     fun keyOf(name: String): String = keysByName[name] ?: name
@@ -454,17 +471,18 @@ internal object ShaderTexts {
         val owner = ownerOf(box, property)
         val key = key(owner.id, property)
         keysByName[name] = key
-        owners[key] = java.lang.ref.WeakReference(owner)
-        val boxes = users.computeIfAbsent(key) { CopyOnWriteArrayList() }
+        // Under the user's document too: text inherited from above the documents is asked for from inside one.
+        for (document in setOf(owner.documentKey, user.documentKey)) owners[textId(document, key)] = java.lang.ref.WeakReference(owner)
+        val boxes = users.computeIfAbsent(textId(owner.documentKey, key)) { CopyOnWriteArrayList() }
         if (boxes.none { it.get() === user }) boxes += java.lang.ref.WeakReference(user)
         return key
     }
 
-    /** The boxes whose shaders use the text at [key]. */
-    fun usersOf(key: String): List<Box> =
-        users[key]?.mapNotNull { it.get() }?.filter { it.getPropertyRaw("_tombstone", null) != true } ?: emptyList()
+    /** The boxes whose shaders use the text [id]. */
+    fun usersOf(id: String): List<Box> =
+        users[id]?.mapNotNull { it.get() }?.filter { it.getPropertyRaw("_tombstone", null) != true } ?: emptyList()
 
-    /** Every text [user]'s shaders are made from. */
+    /** The [textId] of every text [user]'s shaders are made from. */
     fun textsOf(user: Box): Set<String> = users.filterValues { list -> list.any { it.get() === user } }.keys
 
     /** [source] with each line's place written at its end, where a comment there is harmless. */
@@ -516,4 +534,4 @@ internal var Box._watchedLineCounts by Delegation<ShaderLineCounts?>()
  * when its shaders are compiled as they were. Shaders in Slang are not counted, nor are ray tracing pipelines.
  */
 fun Box.shaderLineCountsHere(mode: LineCounting = LineCounting.EXACT, highlights: Boolean = false): ShaderLineCounts =
-    ShaderLineCounts(mode, highlights).also { _shaderLineCounts = it.takeIf { mode != LineCounting.OFF } }
+    ShaderLineCounts(mode, highlights).also { it.document = documentKey; _shaderLineCounts = it.takeIf { mode != LineCounting.OFF } }

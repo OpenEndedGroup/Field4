@@ -3,6 +3,7 @@
 package afield.io.midi.rtp
 
 import afield.document.graph.Box
+import afield.document.graph.openKey
 import afield.runtime.lifecycle.Runloop
 import afield.io.osc.query.Mdns
 import java.io.Closeable
@@ -84,7 +85,7 @@ object RtpMidiSessions {
     }
 
     internal fun listen(box: Box, e: Entry, key: String, handler: (MidiMessage, RtpMidiSession.Peer) -> Unit) {
-        val k = "${box.id}|$key"
+        val k = "${box.openKey}|$key"
         val wrapped: (MidiMessage, RtpMidiSession.Peer) -> Unit = { m, p ->
             Box.withBoxContextNow(box) { try { handler(m, p) } catch (t: Throwable) { box.println("rtpMidi '$key': $t") } }
         }
@@ -157,7 +158,7 @@ class BoxRtpMidi internal constructor(private val box: Box, private val entry: R
     val messageCount: Long get() = entry.messages
 
     fun stopListening(key: String? = null) {
-        entry.slots.keys.removeIf { it.startsWith("${box.id}|") && (key == null || it == "${box.id}|$key") }
+        entry.slots.keys.removeIf { it.startsWith("${box.openKey}|") && (key == null || it == "${box.openKey}|$key") }
     }
 
     fun close() = RtpMidiSessions.close(port)

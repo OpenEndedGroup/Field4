@@ -412,7 +412,7 @@ fun Box.inspect(
 ): DebugSocketBridge {
     val aa = a ?: "null"
     val ln = Inspector.linkFor(aa, "/inspect")
-    val uid = this.id + "_" + name
+    val uid = "${documentScope}_${id}_$name"
     display(
         channel, """
 <iframe src='${ln}&uid=${uid}' style='border:none;padding:0;margin:0'>

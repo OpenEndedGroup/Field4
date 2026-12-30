@@ -8,6 +8,8 @@ import afield.data.table.plus
 import afield.data.table.rem
 import afield.data.table.times
 import afield.document.graph.layerFrames
+import afield.document.graph.openKey
+import afield.document.graph.sendToDocument
 import afield.runtime.execution.plus
 import afield.runtime.kotlin.KotlinInterface
 import afield.runtime.kotlin.KotlinInterface2
@@ -1057,7 +1059,7 @@ private fun ensureAgentGraphicsContext(info: SessionInformation): Pair<Box, Bool
         val generation = (graphicsBox.runGeneration[strand] ?: -1) + 1
         graphicsBox.runGeneration[strand] = generation
         graphicsBox.currentRunningStates[strand] = RunningState(generation, "graphics-context")
-        send(Message("is-running").payload(IsRunning(graphicsBox.id, true, generation, strand, "graphics-context")))
+        sendToDocument(graphicsBox, Message("is-running").payload(IsRunning(graphicsBox.id, true, generation, strand, "graphics-context")))
         val epoch = graphicsBox.captureLaunchEpoch()
         val job = inMain {
             try {
@@ -1068,7 +1070,7 @@ private fun ensureAgentGraphicsContext(info: SessionInformation): Pair<Box, Bool
                 if (graphicsBox.currentRunningStates[strand]?.watermark == generation) {
                     graphicsBox.currentRunningStates.remove(strand)
                 }
-                send(
+                sendToDocument(graphicsBox,
                     Message("is-running").payload(
                         IsRunning(
                             graphicsBox.id,
@@ -1152,11 +1154,11 @@ internal fun disposeBoxRenderer(box: Box): Boolean {
  */
 internal const val RELAUNCH_STOPPED_DEPENDENTS_ACTION = "relaunch-stopped-dependents"
 
-/** By renderer-box id: the dependents its most recent teardown stopped, parents before children. */
+/** By renderer box ([openKey]): the dependents its most recent teardown stopped, parents before children. */
 private val rendererTeardownStopped = java.util.concurrent.ConcurrentHashMap<String, List<Box>>()
 
 /** The dependents [owner]'s most recent renderer teardown stopped and has not relaunched yet. */
-internal fun stoppedByRendererTeardown(owner: Box): List<Box> = rendererTeardownStopped[owner.id].orEmpty()
+internal fun stoppedByRendererTeardown(owner: Box): List<Box> = rendererTeardownStopped[owner.openKey].orEmpty()
 
 /**
  * Remember what teardown stopped under [owner], and offer to put it back. Stopping a renderer box
@@ -1166,11 +1168,11 @@ internal fun stoppedByRendererTeardown(owner: Box): List<Box> = rendererTeardown
  */
 internal fun offerRelaunchOfStoppedDependents(owner: Box, stopped: List<Box>) {
     if (stopped.isEmpty()) {
-        rendererTeardownStopped.remove(owner.id)
+        rendererTeardownStopped.remove(owner.openKey)
         owner.actions.remove(RELAUNCH_STOPPED_DEPENDENTS_ACTION)
         return
     }
-    rendererTeardownStopped[owner.id] = stopped
+    rendererTeardownStopped[owner.openKey] = stopped
     val names = stopped.joinToString { it.name.ifBlank { it.id } }
     owner.actions[RELAUNCH_STOPPED_DEPENDENTS_ACTION] = Action(
         desc = "Relaunch the ${stopped.size} box(es) stopping this renderer stopped",
@@ -1195,7 +1197,7 @@ internal fun relaunchRendererDependents(
     owner: Box,
     launch: (List<Box>) -> Unit = ::launchBoxesInOrder,
 ): List<Box> {
-    val stopped = rendererTeardownStopped.remove(owner.id).orEmpty()
+    val stopped = rendererTeardownStopped.remove(owner.openKey).orEmpty()
     owner.actions.remove(RELAUNCH_STOPPED_DEPENDENTS_ACTION)
     needsResync.add(owner to "actions")
     val batch = buildList<Box> {

@@ -1,6 +1,7 @@
 package afield.data.query.datalog
 
 import afield.document.graph.Box
+import afield.document.graph.sendToDocument
 import afield.runtime.execution.BoxExecution
 import afield.runtime.execution.advanceRunGenerations
 import afield.runtime.execution.clearErrorStatus
@@ -87,7 +88,7 @@ class DatalogExecution(val inside: Box) : BoxExecution {
         val trace = ExecutionTrace.forEngine(inside, execute, mode, reply)
         inMain {
             val watermark = ++inside.fragmentGeneration
-            send(Message("is-running").payload(IsRunning(execute.uid, true, watermark, "__fragment__")))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, watermark, "__fragment__")))
             configureOutputProxies(inside, trace.reply, originSession)
             var ok = false
             try {
@@ -113,7 +114,7 @@ class DatalogExecution(val inside: Box) : BoxExecution {
                 inside.displayError(e.message ?: e.javaClass.simpleName, line = execute.line, property = "code")
             } finally {
                 trace.finish(ok)
-                send(Message("is-running").payload(IsRunning(execute.uid, false, watermark, "__fragment__")))
+                sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, watermark, "__fragment__")))
             }
         }
     }

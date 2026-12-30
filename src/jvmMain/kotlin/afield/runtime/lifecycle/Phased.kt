@@ -4,6 +4,7 @@ import afield.data.table.div
 import afield.data.table.minus
 import afield.data.table.times
 import afield.document.graph.nested
+import afield.document.graph.sendToDocument
 import afield.document.graph.stopTrackedJobs
 import afield.runtime.execution.ReturnValueRegistry
 import afield.runtime.execution.registerFramesReturnValue
@@ -295,7 +296,7 @@ fun Box.launchFrames(
         if (holder == null || holder.watermark <= generation) {
             box.currentRunningStates[strand] = RunningState(generation, "ending")
             if (reportRunning) {
-                send(Message("is-running").payload(IsRunning(box.id, true, generation, strand, "ending")))
+                sendToDocument(box, Message("is-running").payload(IsRunning(box.id, true, generation, strand, "ending")))
             }
         }
     }
@@ -311,7 +312,7 @@ fun Box.launchFrames(
             if (!box.isLaunchEpochCurrent(launchEpoch)) return@withBoxContext
             box.currentRunningStates[strand] = RunningState(generation, mode)
             if (reportRunning) {
-                send(Message("is-running").payload(IsRunning(box.id, true, generation, strand, mode)))
+                sendToDocument(box, Message("is-running").payload(IsRunning(box.id, true, generation, strand, mode)))
             }
 
             val job = coroutineContext[Job]
@@ -328,7 +329,7 @@ fun Box.launchFrames(
                     box.currentRunningStates.remove(strand)
                 }
                 if (reportRunning) {
-                    send(Message("is-running").payload(IsRunning(box.id, false, generation, strand, mode)))
+                    sendToDocument(box, Message("is-running").payload(IsRunning(box.id, false, generation, strand, mode)))
                 }
             }
         }

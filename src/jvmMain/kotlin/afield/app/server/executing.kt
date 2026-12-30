@@ -51,12 +51,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
 /**
- * Tell every editor showing box [uid] to drop its output panels and inline chips before a run of the
+ * Tell every editor showing [box] to drop its output panels and inline chips before a run of the
  * whole box. The previous run's panels sit at the lines that printed then; left in place, a panel whose
  * line has since moved, or no longer prints, collects this run's output under the wrong line.
  */
-private fun clearEditorOutputsForLaunch(uid: String) {
-    send(Message("clear-editor-outputs").payload(ClearEditorOutputs(uid)))
+private fun clearEditorOutputsForLaunch(box: Box) {
+    sendToDocument(box, Message("clear-editor-outputs").payload(ClearEditorOutputs(box.id)))
 }
 
 /**
@@ -102,7 +102,7 @@ internal fun executeAllRequest(
     // launch. Until 2026-12-05 only launches cleared them: after AI4 rewrote a box and ran it (this
     // path), `println` on line 39 went into the old run's panel on line 38, and line 45 kept output
     // from code that was no longer there.
-    clearEditorOutputsForLaunch(box.id)
+    clearEditorOutputsForLaunch(box)
     val timedReply = verdictTimed("execute.all", requested, box.id) { message ->
         // The run has its verdict: build the engine the next one will take (see SpareEngines).
         if (message.name == "execution-verdict" && box.ke is KotlinExecution) SpareEngines.prepare(box)
@@ -144,7 +144,7 @@ internal fun executeAllRequest(
 /** The body of the `launch-all` handler, shared with Field's own agent (`LaunchBoxRequest`). */
 internal fun launchAllRequest(target: Box, exec: Execute, reply: (Message) -> Unit) {
     val box = inItsLanguage(target)
-    clearEditorOutputsForLaunch(exec.uid)
+    clearEditorOutputsForLaunch(box)
     FlightRecorder.recordLaunchEntrypoint("launch-all", box, exec, strand = "default")
     OperationTranscript.recordLaunch(box, exec, strand = "default")
     box.ke.launchAll(box, exec, exec.code, "default", verdictTimed("launch.all", System.nanoTime(), box.id, reply))
@@ -228,7 +228,7 @@ fun executing() {
                 OperationTranscript.recordLaunch(box, exec, strand = exec.strand)
                 box to exec
             }
-            requests.map { it.second.uid }.distinct().forEach(::clearEditorOutputsForLaunch)
+            requests.map { it.first }.distinct().forEach(::clearEditorOutputsForLaunch)
 
             val kotlinRequests = requests.filter { it.first.ke is KotlinExecution }
             if (kotlinRequests.size == requests.size) {
@@ -261,7 +261,7 @@ fun executing() {
             val exec = Json.decodeFromJsonElement<Execute>(message.payload!!)
             val box = inItsLanguage(box(exec.uid))
 
-            clearEditorOutputsForLaunch(exec.uid)
+            clearEditorOutputsForLaunch(box)
             FlightRecorder.recordLaunchEntrypoint("launch-fragment", box, exec, strand = exec.strand)
             OperationTranscript.recordLaunch(box, exec, strand = exec.strand)
             box.ke.launchAll(box, exec, exec.code, strand = exec.strand, reply)

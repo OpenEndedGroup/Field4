@@ -7,6 +7,8 @@ import afield.app.protocol.LineHeatUpdate
 import afield.app.protocol.ShaderLinePixels
 import afield.app.protocol.handlers
 import afield.document.graph.Box
+import afield.document.graph.documentKey
+import afield.document.graph.documentKeyHere
 import afield.runtime.bytecode.LineHeat
 import afield.runtime.lifecycle.RunsAt
 import afield.runtime.lifecycle.inMain
@@ -40,40 +42,41 @@ internal object ShaderLineHeat {
         var refusal: String? = null
     }
 
-    /** The line whose pixels each watched text has lit, by text key. */
+    /** The line whose pixels each watched text has lit, by text ([ShaderTexts.textId]). */
     private val pixels = ConcurrentHashMap<String, Int>()
 
-    /** Some editor started or stopped watching: bring the shaders made from [uid]'s [property] in line. */
-    fun watchChanged(uid: String, property: String) {
+    /** Some editor started or stopped watching: bring the shaders made from [property] of [document]'s box [uid] in line. */
+    fun watchChanged(document: String, uid: String, property: String) {
         if (!isShader(property)) return
-        inMain { refresh(ShaderTexts.key(uid, property)) }
+        inMain { refresh(ShaderTexts.textId(document, ShaderTexts.key(uid, property))) }
     }
 
-    /** Build or rebuild the shaders using the text at [key] with the counting its watchers now need. */
-    fun refresh(key: String) {
-        val watchedHere = LineHeat.watchedTexts().any { (uid, property) -> ShaderTexts.key(uid, property) == key }
-        if (!watchedHere) pixels.remove(key)
-        ShaderTexts.usersOf(key).forEach { box ->
-            val watched = LineHeat.watchedTexts().any { (uid, property) -> isShader(property) && ShaderTexts.key(uid, property) in ShaderTexts.textsOf(box) }
-            val highlights = ShaderTexts.textsOf(box).any(pixels::containsKey)
+    /** Build or rebuild the shaders using the text [id] ([ShaderTexts.textId]) with the counting its watchers now need. */
+    fun refresh(id: String) {
+        val watchedTexts = LineHeat.watchedShaderTexts()
+        if (id !in watchedTexts) pixels.remove(id)
+        ShaderTexts.usersOf(id).forEach { box ->
+            val texts = ShaderTexts.textsOf(box)
+            val watched = texts.any { it in watchedTexts }
+            val highlights = texts.any(pixels::containsKey)
             val current = box._watchedLineCounts
             val wanted = when {
                 box._shaderLineCounts != null || !watched -> null
                 current != null && current.highlights == highlights -> current
-                else -> ShaderLineCounts(LineCounting.EXACT, highlights)
+                else -> ShaderLineCounts(LineCounting.EXACT, highlights).also { it.document = box.documentKey }
             }
             if (wanted !== current) {
                 box._watchedLineCounts = wanted
                 reload(box)
             }
-            if (highlights) light(box, key)
+            if (highlights) light(box, id)
         }
     }
 
-    private fun light(box: Box, key: String) {
+    private fun light(box: Box, id: String) {
         val counts = box._shaderLineCounts ?: box._watchedLineCounts ?: return
         if (!counts.highlights) return
-        runCatching { counts.highlight(pixels[key], key) }
+        runCatching { counts.highlight(pixels[id], id.substringAfter('\u0000')) }
             .onFailure { lprintln("warning,graphics", "cannot light the pixels of ${box.name}: ${it.message}") }
     }
 
@@ -87,26 +90,27 @@ internal object ShaderLineHeat {
         attempt("mesh", box._meshShader, ::reloadMeshShader)
     }
 
-    /** Light the pixels that reach [line] of [uid]'s [property], or none when [line] is 0. */
-    fun showPixels(uid: String, property: String, line: Int) {
-        val key = ShaderTexts.key(uid, property)
-        if (line > 0) pixels[key] = line
+    /** Light the pixels that reach [line] of the [property] of [document]'s box [uid], or none when [line] is 0. */
+    fun showPixels(document: String, uid: String, property: String, line: Int) {
+        val id = ShaderTexts.textId(document, ShaderTexts.key(uid, property))
+        if (line > 0) pixels[id] = line
         else {
             // The highlighting code stays in until the watch ends; clearing the line is enough to put the picture back.
-            ShaderTexts.usersOf(key).forEach { box ->
+            ShaderTexts.usersOf(id).forEach { box ->
                 (box._shaderLineCounts ?: box._watchedLineCounts)?.let { runCatching { it.highlight(null) } }
             }
             return
         }
-        refresh(key)
+        refresh(id)
     }
 
-    /** One update for an editor showing [uid]'s [property], or null when no frame has finished since the last. */
-    fun step(uid: String, property: String, told: Told): LineHeatUpdate? {
+    /** One update for an editor showing [property] of [document]'s box [uid], or null when no frame has finished since the last. */
+    fun step(document: String, uid: String, property: String, told: Told): LineHeatUpdate? {
         val key = ShaderTexts.key(uid, property)
-        val boxes = ShaderTexts.usersOf(key)
+        val id = ShaderTexts.textId(document, key)
+        val boxes = ShaderTexts.usersOf(id)
         val counts = boxes.mapNotNull { it._shaderLineCounts ?: it._watchedLineCounts }.distinct()
-        val text = ShaderTexts.textAt(key) ?: return null
+        val text = ShaderTexts.textAt(id) ?: return null
         val hash = LineHeat.codeHash(text)
         if (hash != told.hash) {
             told.hash = hash
@@ -220,7 +224,8 @@ internal object ShaderLineHeat {
 fun installShaderLinePixelsHandler() {
     handlers["shader-line-pixels"] = mutableSetOf({ message, _ ->
         val req = Json.decodeFromJsonElement<ShaderLinePixels>(message.payload!!)
-        inMain { ShaderLineHeat.showPixels(req.uid, req.property, req.line) }
+        val document = documentKeyHere(req.uid)
+        inMain { ShaderLineHeat.showPixels(document, req.uid, req.property, req.line) }
         Handled.yes
     })
 }

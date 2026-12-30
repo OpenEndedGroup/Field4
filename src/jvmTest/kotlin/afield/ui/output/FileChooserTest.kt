@@ -174,7 +174,7 @@ class FileChooserTest {
         run()
         assertEquals(listOf(root.resolve("a.png").toFile()), heard, "a valid initial value is delivered on the first run")
 
-        val control = controllerControlsForBox(box.id).single { it.label == "image" }
+        val control = controllerControlsForBox(box).single { it.label == "image" }
         assertEquals("file", control.type)
         val commit = getStringCallback(control.id)!!
         commit("notes.txt")

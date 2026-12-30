@@ -1,5 +1,6 @@
 package afield.ui.slides
 
+import afield.document.graph.documentKey
 import afield.runtime.completion.BoxNames
 import afield.runtime.completion.CompletesWith
 import afield.app.protocol.AudienceContent
@@ -43,7 +44,6 @@ import afield.graphics.vulkan.*
 import afield.media.stream.*
 import afield.media.video.*
 import afield.ui.output.markdown
-import afield.ui.output.outputDocument
 import afield.ui.output.templates.knownValues
 import afield.ui.output.templates.replaceTemplate
 import afield.ui.output.templates.templates
@@ -798,7 +798,7 @@ class SlideShowInstance(
  * over another. A box with no document (a unit test) falls back to the broadcast.
  */
 internal fun sendToHostDocument(box: Box, message: Message) {
-    val document = outputDocument(box)
+    val document = box.documentKey
     if (document.isNotBlank()) _send(message, document = Regex.escape(document)) else _send(message)
 }
 

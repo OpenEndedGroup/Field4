@@ -532,7 +532,7 @@ class ShaderFieldQuantileWarpController(
     val config: ShaderProbeQuantileWarpConfig,
     private val apply: (warp: QuantileWarpState, batch: FieldProbeScalarBatch) -> Unit
 ) {
-    private val hookKey = "${config.runloopKeySuffix}:${box.id}"
+    private val hookKey = "${config.runloopKeySuffix}:${box.openKey}"
     private var installed = false
     private var lastSnapshot: FieldProbeSnapshot? = null
 

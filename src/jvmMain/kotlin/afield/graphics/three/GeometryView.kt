@@ -3,6 +3,7 @@
 package afield.graphics.three
 
 import afield.document.graph.Box
+import afield.document.graph.documentScope
 import afield.geometry.mesh.GeometryBuilder
 import afield.geometry.mesh.GeometryScene
 import afield.geometry.mesh.GeometrySide
@@ -218,10 +219,10 @@ fun Box.geometryAgent() {
             )
             val target by param<String>("A box's name or id; empty for every geometry view in this document", default = "")
             action {
-                val scope = threeDocumentScope(owner)
+                val scope = owner.documentScope
                 val wanted = target().trim()
                 val views = geometryViews.values.mapNotNull { r -> r.box.get()?.let { it to r } }
-                    .filter { (b, _) -> threeDocumentScope(b) == scope }
+                    .filter { (b, _) -> b.documentScope == scope }
                     .filter { (b, _) -> wanted.isEmpty() || b.id == wanted || b.name == wanted }
                 if (views.isEmpty()) return@action toolError(
                     if (wanted.isEmpty()) "No geometry view in this document has drawn yet; run a box that calls geometry { }."

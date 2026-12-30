@@ -1,6 +1,7 @@
 package afield.lang.lua
 
 import afield.document.graph.Box
+import afield.document.graph.sendToDocument
 import afield.runtime.execution.BoxExecution
 import afield.runtime.execution.advanceRunGenerations
 import afield.runtime.execution.clearErrorStatus
@@ -202,7 +203,7 @@ class LuaExecution(val inside: Box) : BoxExecution {
                 trace.finish(true)
                 return@inMain
             }
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
             trace.finish(true)
             inMain {
                 var last = System.nanoTime()
@@ -220,7 +221,7 @@ class LuaExecution(val inside: Box) : BoxExecution {
                     }
                 } finally {
                     if (!lua.isClosed) lua.call("__field_halt")
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 }
             }
         }

@@ -17,8 +17,11 @@ import afield.data.table.minus
 import afield.data.table.plus
 import afield.data.table.rem
 import afield.data.table.times
+import afield.document.graph.documentKey
+import afield.document.graph.documentScope
 import afield.document.graph.layers
 import afield.document.graph.nested
+import afield.document.graph.openKey
 import afield.runtime.completion.CompletesWith
 import afield.runtime.completion.OutputChannels
 import afield.runtime.execution.plus
@@ -168,12 +171,9 @@ class DefaultOutput : HasOutput {
     }
 }
 
-/** Exact document identity for box output; identical box IDs in other documents are unrelated. */
-internal fun outputDocument(box: Box): String = if (box.isInsideInitialized()) box.inside.filename else ""
-
 internal fun sendBoxOutput(box: Box, message: Message) {
-    val document=outputDocument(box)
-    if(document.isNotBlank()) _send(message, document=Regex.escape(document))
+    val document = box.documentKey
+    if (document.isNotBlank()) _send(message, document = Regex.escape(document))
 }
 
 private fun Box.sendOutputControl(action: String, channel: String? = null, except: List<String> = emptyList()) {
@@ -2104,23 +2104,32 @@ private const val controlGroupValuesProperty = "_controlGroupValues"
 private val controllerControlGroups = java.util.concurrent.ConcurrentHashMap<String, List<ControllerControl>>()
 private val controllerControlGroupBoxes = java.util.concurrent.ConcurrentHashMap<String, Box>()
 
-/** The id of the box whose control group holds the control [controlId], or null. */
-internal fun controlOwnerBoxId(controlId: String): String? =
-    controllerControlGroups.entries.firstOrNull { (_, controls) -> controls.any { it.id == controlId } }?.key?.substringBefore('\u0000')
+/** The box ([openKey]) whose control group holds the control [controlId], or null. */
+internal fun controlOwnerKey(controlId: String): String? =
+    controllerControlGroups.entries.firstOrNull { (_, controls) -> controls.any { it.id == controlId } }?.key?.substringBeforeLast('\u0000')
 
-private fun controllerControlGroupKey(boxId: String, channel: String): String = "$boxId\u0000$channel"
+private fun controllerControlGroupKey(box: Box, channel: String): String = "${box.openKey}\u0000$channel"
 
 /** The live controls [box]'s [controlGroup] in [channel] shows, with their values now. */
 internal fun controllerControlsIn(box: Box, channel: String): List<ControllerControl> =
-    controllerControlGroups[controllerControlGroupKey(box.id, channel)].orEmpty()
+    controllerControlGroups[controllerControlGroupKey(box, channel)].orEmpty()
 
 private fun controlGroupControlKey(channel: String, type: String, label: String, ordinal: Int): String =
     listOf(channel, type, label, ordinal.toString()).joinToString("\u0000")
 
-private fun stableControlId(prefix: String, boxId: String, cacheKey: String): String {
-    val uuid = UUID.nameUUIDFromBytes("$boxId\u0000$cacheKey".toByteArray(StandardCharsets.UTF_8))
-    return "$prefix-$uuid"
+/**
+ * The id a control has on a page, and its callback's key: the same after a rerun, and different in a copy of the
+ * document that is open beside it, whose box has the same id. [savedControlId] is the part that is saved.
+ */
+private fun stableControlId(prefix: String, box: Box, cacheKey: String): String {
+    val saved = "$prefix-" + UUID.nameUUIDFromBytes("${box.id}\u0000$cacheKey".toByteArray(StandardCharsets.UTF_8))
+    return if (box.documentKey.isBlank()) saved else "${saved}_${box.documentScope.take(8)}"
 }
+
+private val controlDocumentSuffix = Regex("_[0-9a-f]{8}$")
+
+/** [controlId] without its document, as it is written in the document: a file does not change when it is moved. */
+internal fun savedControlId(controlId: String): String = controlId.replace(controlDocumentSuffix, "")
 
 @Suppress("UNCHECKED_CAST")
 private fun Box.controlGroupCache(): java.util.concurrent.ConcurrentHashMap<String, ControllerControl> {
@@ -2153,7 +2162,7 @@ private fun controlGroupBoolean(value: Any?): Boolean? = when (value) {
 
 private fun controlGroupStoredValue(control: ControllerControl): LinkedHashMap<String, Any?> =
     LinkedHashMap<String, Any?>().apply {
-        this["id"] = control.id
+        this["id"] = savedControlId(control.id)
         this["type"] = control.type
         this["label"] = control.label
         this["channel"] = control.channel
@@ -2260,7 +2269,7 @@ internal fun lastControlGroupValue(box: Box, type: String, label: String, ordina
         val parts = it.split('\u0000')
         parts.size == 4 && parts[1] == type && parts[2] == label && parts[3] == ordinal.toString()
     }.singleOrNull() ?: return null
-    return box.cachedControlGroupValue(cacheKey, stableControlId(type, box.id, cacheKey))
+    return box.cachedControlGroupValue(cacheKey, stableControlId(type, box, cacheKey))
 }
 
 private fun Box.storeControlGroupValue(cacheKey: String, control: ControllerControl) {
@@ -2307,7 +2316,7 @@ internal fun Box.forgetControlValues() {
 }
 
 internal fun registerControllerControlGroup(box: Box, channel: String, controls: List<ControllerControl>) {
-    val key = controllerControlGroupKey(box.id, channel)
+    val key = controllerControlGroupKey(box, channel)
     controllerControlGroups[key] = controls.map { control ->
         control.copy(hoverHtml = control.hoverText?.takeUnless { it.isBlank() }?.let(FieldMarkdown::render))
     }
@@ -2317,11 +2326,12 @@ internal fun registerControllerControlGroup(box: Box, channel: String, controls:
     retireMeterSamplers(key, controls.map { it.id }.toSet())
 }
 
-internal fun controllerControlsForBox(boxId: String): List<ControllerControl> {
-    val prefix = "$boxId\u0000"
+/** Every live control [box] shows, group by group in the order of their channels. */
+internal fun controllerControlsForBox(box: Box): List<ControllerControl> {
+    val prefix = "${box.openKey}\u0000"
     return controllerControlGroups.entries
         .filter { it.key.startsWith(prefix) }
-        .sortedBy { it.key.substringAfter('\u0000') }
+        .sortedBy { it.key.substringAfterLast('\u0000') }
         .flatMap { it.value }
 }
 
@@ -2373,7 +2383,7 @@ internal fun updateControllerControlValue(controlId: String, update: (Controller
  * label-derived part of its cache key, so a key names the same control after a rerun.
  */
 internal fun controlGroupControlsWithKeys(box: Box, channel: String): List<Pair<String, ControllerControl>> {
-    val live = controllerControlGroups[controllerControlGroupKey(box.id, channel)] ?: return emptyList()
+    val live = controllerControlGroups[controllerControlGroupKey(box, channel)] ?: return emptyList()
     val keyById = box.existingControlGroupCache()?.entries?.associate { it.value.id to it.key } ?: emptyMap()
     return live.mapNotNull { control ->
         val cacheKey = keyById[control.id] ?: return@mapNotNull null
@@ -2580,7 +2590,7 @@ class ControlGroupBuilder(private val box: Box, private val channel: String, pri
         val ordinal = ordinals.getOrDefault(ordinalKey, 0)
         ordinals[ordinalKey] = ordinal + 1
         val cacheKey = controlGroupControlKey(channel, type, label, ordinal)
-        return CachedControl(cacheKey, stableControlId(prefix, box.id, cacheKey), null)
+        return CachedControl(cacheKey, stableControlId(prefix, box, cacheKey), null)
     }
 
     private fun cachedControl(type: String, prefix: String, label: String): CachedControl {
@@ -2992,7 +3002,7 @@ class ControlGroupBuilder(private val box: Box, private val channel: String, pri
         val targetDocument = box.takeIf { it.isInsideInitialized() }?.inside?.filename
         val handle = MeterHandle(identity.id, targetDocument)
         if (source != null) {
-            registerMeterSampler(controllerControlGroupKey(box.id, channel), handle, source)
+            registerMeterSampler(controllerControlGroupKey(box, channel), handle, source)
         }
         return handle
     }
@@ -3211,7 +3221,7 @@ fun Box.controlGroup(channel: String = "controls", columns: Int, restoreValues: 
             describeOutputArea(channel, signature) { controlGroupNote(this, channel) }
         }
     }
-    controlGroupShowings.merge(controllerControlGroupKey(id, channel), 1, Int::plus)
+    controlGroupShowings.merge(controllerControlGroupKey(this, channel), 1, Int::plus)
     builder.runAfterShown()
 }
 
@@ -3224,7 +3234,7 @@ private val controlGroupShowings = java.util.concurrent.ConcurrentHashMap<String
  * the new group is on screen.
  */
 internal fun controlGroupShowings(box: Box, channel: String): Int =
-    controlGroupShowings[controllerControlGroupKey(box.id, channel)] ?: 0
+    controlGroupShowings[controllerControlGroupKey(box, channel)] ?: 0
 
 /**
  * Shows a control bound to the box property [propertyName] and marks that property persistent.

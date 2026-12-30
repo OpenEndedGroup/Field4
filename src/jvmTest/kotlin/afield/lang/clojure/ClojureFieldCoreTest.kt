@@ -75,10 +75,10 @@ class ClojureFieldCoreTest {
             {:seen seen :on on}
             """.trimIndent()
         ) as Map<*, *>
-        assertEquals(emptyList(), controllerControlsForBox(b.id), "nothing is drawn until the run ends")
+        assertEquals(emptyList(), controllerControlsForBox(b), "nothing is drawn until the run ends")
         ClojureInterface.flushControls(b)
 
-        val controls = controllerControlsForBox(b.id)
+        val controls = controllerControlsForBox(b)
         assertEquals(listOf("slider" to "speed", "checkbox" to "trails"), controls.map { it.type to it.label })
         assertEquals(2.0, controls[0].value)
 
@@ -97,7 +97,7 @@ class ClojureFieldCoreTest {
         b.output.errorProxy = { message, _, _ -> if (message != null) errors += message.toString() }
         run(b, "(slider \"bad\" (fn [v] (throw (ex-info \"no good\" {}))))")
         ClojureInterface.flushControls(b)
-        getSliderCallback(controllerControlsForBox(b.id).single().id)!!.invoke(0.3)
+        getSliderCallback(controllerControlsForBox(b).single().id)!!.invoke(0.3)
         assertEquals(listOf("bad: no good"), errors)
     }
 
@@ -112,7 +112,7 @@ class ClojureFieldCoreTest {
         """.trimIndent()
         run(b, code)
         ClojureInterface.flushControls(b)
-        val id = controllerControlsForBox(b.id).single().id
+        val id = controllerControlsForBox(b).single().id
         // The page moves it, which is what the slider-update handler records.
         updateControllerControlValue(id) { it.copy(value = 0.8) }
 
@@ -120,7 +120,7 @@ class ClojureFieldCoreTest {
         assertEquals(0.0, deref(level), "the run itself starts the atom from scratch")
         ClojureInterface.flushControls(b)
         assertEquals(0.8, deref(level), "the restored value reaches the atom when the controls are drawn")
-        assertEquals(0.8, controllerControlsForBox(b.id).single().value)
+        assertEquals(0.8, controllerControlsForBox(b).single().value)
     }
 
     @Test

@@ -203,7 +203,7 @@ fun Box.lines(
         return widget.viewState
     }
     val fit = computeFitTransform(lines, w, h, fitToSize, frame)
-    display(channel, linesToHTML(lines, w, h, fitToSize, frame, callbackKey = "$id/$channel",
+    display(channel, linesToHTML(lines, w, h, fitToSize, frame, callbackKey = "$documentScope/$id/$channel",
         dragId = onDrag?.let { registerLinesDrag(this, channel, fit, it, handles) },
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
@@ -263,7 +263,7 @@ fun Box.lines(
         return widget.viewState
     }
     val fit = computeFitTransform(lines, w, h, fitToSize, frame)
-    display(channel, linesToHTML(lines, w, h, fitToSize, frame, callbackKey = "$id/$channel",
+    display(channel, linesToHTML(lines, w, h, fitToSize, frame, callbackKey = "$documentScope/$id/$channel",
         dragId = onDrag?.let { registerLinesDrag(this, channel, fit, it, handles) },
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
@@ -313,7 +313,7 @@ fun Box.lines(
                 states[channelName] = widget.viewState
             } else if (hasInteractive) {
                 val pairs = lines.map { it to it.applyFit(fit) }
-                display(channelName, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$id/$channelName"),
+                display(channelName, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$documentScope/$id/$channelName"),
                     frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
             } else {
                 display(channelName, skiaLinesOutput(lines.map { it.applyFit(fit) }, w, h, fit, frame))
@@ -328,7 +328,7 @@ fun Box.lines(
             states[channel] = widget.viewState
         } else if (hasInteractive) {
             val pairs = allLines.map { it to it.applyFit(fit) }
-            display(channel, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$id/$channel"),
+            display(channel, wrapLinesOutput(buildInteractiveSVG(pairs, w, h, fit, "$documentScope/$id/$channel"),
                 frame?.let { framedBounds(it, fit) } ?: pairs.map { it.second }.combinedRenderableBoundsOrNull()))
         } else {
             display(channel, skiaLinesOutput(allLines.map { it.applyFit(fit) }, w, h, fit, frame))

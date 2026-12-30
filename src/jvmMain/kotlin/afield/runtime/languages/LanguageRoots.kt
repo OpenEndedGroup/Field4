@@ -11,6 +11,7 @@ import afield.document.context.why
 import afield.document.graph.minusAssign
 import afield.document.graph.named
 import afield.document.graph.plusAssign
+import afield.document.graph.sendToDocument
 import afield.document.properties.compareTo
 import afield.document.properties.prop
 import afield.document.workspace.file
@@ -174,7 +175,7 @@ object LanguageRoots {
         val generation = (root.runGeneration[strand] ?: -1) + 1
         root.runGeneration[strand] = generation
         root.currentRunningStates[strand] = RunningState(generation, MODE)
-        send(Message("is-running").payload(IsRunning(root.id, true, generation, strand, MODE)))
+        sendToDocument(root, Message("is-running").payload(IsRunning(root.id, true, generation, strand, MODE)))
         val epoch = root.captureLaunchEpoch()
         val job = inMain {
             try {
@@ -183,7 +184,7 @@ object LanguageRoots {
                 if (t !is kotlinx.coroutines.CancellationException) lprintln("warning,study", "the window of '${root.name}' failed: $t")
             } finally {
                 if (root.currentRunningStates[strand]?.watermark == generation) root.currentRunningStates.remove(strand)
-                send(Message("is-running").payload(IsRunning(root.id, false, generation, strand, MODE)))
+                sendToDocument(root, Message("is-running").payload(IsRunning(root.id, false, generation, strand, MODE)))
                 // The person closed the window: stop what draws in it and release it, as stopping the root would.
                 if (root.getPropertyRaw("renderer", null) === renderer && renderer.windows.all { it.shouldClose() }) disposeBoxRenderer(root)
             }

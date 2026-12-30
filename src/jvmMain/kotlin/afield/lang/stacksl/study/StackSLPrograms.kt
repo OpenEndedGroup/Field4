@@ -1,6 +1,7 @@
 package afield.lang.stacksl.study
 
 import afield.document.graph.Box
+import afield.document.graph.sendToDocument
 import afield.runtime.execution.BoxExecution
 import afield.runtime.execution.advanceRunGenerations
 import afield.app.protocol.CompletionRequest
@@ -347,7 +348,7 @@ class StackSLExecution(val inside: Box) : BoxExecution {
             inside.runGeneration[strand] = generation
             // Running as Field counts it, so what stops a box's dependents — a window's teardown — stops this program too.
             inside.currentRunningStates[strand] = afield.document.graph.RunningState(generation, StackSLPrograms.LANGUAGE)
-            send(Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
+            sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, true, generation, strand)))
             val live = StackSLPrograms.live(inside)
             var lastGood = if (report(first, trace.reply, originSession)) first else null
             val refused = lastGood?.let { live.show(it) }?.takeIf { !it.startsWith("no window") }
@@ -396,7 +397,7 @@ class StackSLExecution(val inside: Box) : BoxExecution {
                     }
                 } finally {
                     if (inside.currentRunningStates[strand]?.watermark == generation) inside.currentRunningStates.remove(strand)
-                    send(Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
+                    sendToDocument(inside, Message("is-running").payload(IsRunning(execute.uid, false, generation, strand)))
                 }
             }
         }

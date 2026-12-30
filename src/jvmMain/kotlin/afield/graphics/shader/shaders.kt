@@ -1992,7 +1992,7 @@ class ShaderFieldAutoController(
     val config: ShaderProbeAutoControlConfig,
     private val apply: (params: DoubleArray, output: ControlOutput, batch: FieldProbeScalarBatch) -> Unit
 ) {
-    private val hookKey = "${config.runloopKeySuffix}:${box.id}"
+    private val hookKey = "${config.runloopKeySuffix}:${box.openKey}"
     private var installed = false
     private var lastSnapshot: FieldProbeSnapshot? = null
 
@@ -2065,7 +2065,7 @@ class ShaderFieldAutoController(
      * Install a `preRun` hook that calls [tick] once per frame, and return `this` for chaining.
      * Idempotent — a second call while already installed does nothing.
      *
-     * The hook is keyed `"${config.runloopKeySuffix}:${box.id}"`, so one box gets one controller per
+     * The hook is keyed by the suffix and the box, so one box gets one controller per
      * suffix. Note that the runloop is *not* remembered: if you install into a non-default runloop you
      * must pass the same one to [stop], or the hook is never removed and keeps ticking.
      */
@@ -3451,6 +3451,21 @@ private fun reloadWithoutRenderer(box: Box, what: String): Boolean {
 /** What counts [box]'s shader lines: its own `shaderLineCountsHere()`, else the editor's live line heat, else nothing. */
 private fun lineCountsFor(box: Box): ShaderLineCounts? = box._shaderLineCounts ?: box._watchedLineCounts
 
+/**
+ * What a new [family] module's `lineCounts = ...` means for its box: the box counts with [given], so a reload and live line heat keep
+ * it. Without one, counts an earlier run's module of this family gave are dropped; `shaderLineCountsHere()`'s stay.
+ */
+internal fun adoptModuleLineCounts(box: Box, given: ShaderLineCounts?, family: String) {
+    val current = box._shaderLineCounts
+    if (given == null) {
+        if (current?.givenBy == family) box._shaderLineCounts = null
+    } else if (given !== current && given !== box._watchedLineCounts) {
+        given.document = box.documentKey
+        given.givenBy = family
+        box._shaderLineCounts = given
+    }
+}
+
 /** True when either interface is counted: the counters' buffer is part of the pipeline layout, which only a reload changes. */
 private fun countsLines(vararg stages: Introspection): Boolean = stages.any { it.lineCounts != null }
 
@@ -4552,6 +4567,7 @@ fun Box.attachShader(module: ModulePointer, overwriteProperties: Boolean = false
     _vertex = parameters.vertex
     _fragment = parameters.fragment
     _shader = module
+    adoptModuleLineCounts(this, parameters.lineCounts, "graphics")
     registerStackAutoShaderOwner(this, module)
 
     reloadShader(this)
@@ -4844,6 +4860,7 @@ fun Box.attachShader(module: ComputeModulePointer, overwriteProperties: Boolean 
 
     _compute = parameters.compute
     _computeShader = module
+    adoptModuleLineCounts(this, parameters.lineCounts, "compute")
     registerStackAutoShaderOwner(this, module)
 
     reloadComputeShader(this)
@@ -5019,6 +5036,7 @@ fun Box.attachShader(module: MeshModulePointer, overwriteProperties: Boolean = f
     _mesh = parameters.mesh
     _fragment = parameters.fragment
     _meshShader = module
+    adoptModuleLineCounts(this, parameters.lineCounts, "mesh")
     registerStackAutoShaderOwner(this, module)
 
     reloadMeshShader(this)
@@ -5136,6 +5154,7 @@ private fun buildRayTracingInsert(introspections: List<Introspection>): Insert {
  * `NullPointerException` if the box has no ray-tracing module.
  */
 fun reloadRayTracingShader(box: Box): Boolean {
+    if (box._rayTracingShader?.let { rendererIsOpen(it.current.parameters.renderer) } == false) return reloadWithoutRenderer(box, "ray tracing")
     clearShaderErrorsForBaseProperties(box, "raygen", "miss", "closesthit", "anyhit", "intersection", "callable")
     val stages = prepareRayTracingStages(box) ?: return false
     val pointer = box._rayTracingShader!!
@@ -5895,6 +5914,7 @@ fun Box._moduleHere(p: Parameters = parameters {}): ModulePointer {
         throwable?.let { lprintln("error,graphics", it.stackTraceToString()) }
     }
 
+    adoptModuleLineCounts(this, p.lineCounts, "graphics")
     attachFieldProbe(this, p)
     if (p.fragmentIntrospection == null) {
         prepareLinesForCounting("vertex" to ShaderKind.VERTEX_SHADER, "fragment" to ShaderKind.FRAGMENT_SHADER)
@@ -6203,6 +6223,7 @@ fun Box._computeModuleHere(p: Parameters): ComputeModulePointer {
 
     if (p.name == "unnamed module") p.name = "module in box '${name}' (${id})"
 
+    adoptModuleLineCounts(this, p.lineCounts, "compute")
     attachFieldProbe(this, p)
     prepareLinesForCounting("compute" to ShaderKind.COMPUTE_SHADER)
     p.shaderLines = _shaderLines ?: emptyMap()
@@ -6383,6 +6404,7 @@ fun Box._meshModuleHere(p: Parameters = parameters {}): MeshModulePointer {
 
     if (p.name == "unnamed module") p.name = "mesh module in box '${name}' (${id})"
 
+    adoptModuleLineCounts(this, p.lineCounts, "mesh")
     attachFieldProbe(this, p)
     prepareLinesForCounting(
         "task" to ShaderKind.TASK_SHADER, "mesh" to ShaderKind.MESH_SHADER, "fragment" to ShaderKind.FRAGMENT_SHADER)

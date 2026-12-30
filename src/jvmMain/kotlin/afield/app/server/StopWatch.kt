@@ -5,6 +5,7 @@ import afield.app.protocol.StopPending
 import afield.app.protocol._send
 import afield.app.protocol.payload
 import afield.document.graph.Box
+import afield.document.graph.openKey
 import afield.runtime.lifecycle.ReactiveRuns
 import afield.runtime.lifecycle.Runloop
 import java.util.concurrent.Executors
@@ -40,7 +41,7 @@ internal object StopWatch {
         val askedAtFrame = Runloop.runLoop.frame
         val askedAt = System.currentTimeMillis()
         var shown = false
-        watching.remove(box.id)?.cancel(false)
+        watching.remove(box.openKey)?.cancel(false)
         lateinit var task: ScheduledFuture<*>
         task = executor.scheduleWithFixedDelay({
             val stuck = Runloop.runLoop.frame == askedAtFrame || ReactiveRuns.isRunning(box)
@@ -52,11 +53,11 @@ internal object StopWatch {
                 }
             } else {
                 if (shown) tell(box, false)
-                watching.remove(box.id, task)
+                watching.remove(box.openKey, task)
                 task.cancel(false)
             }
         }, PENDING_AFTER_MS, POLL_MS, TimeUnit.MILLISECONDS)
-        watching[box.id] = task
+        watching[box.openKey] = task
     }
 
     private fun tell(box: Box, pending: Boolean) {
