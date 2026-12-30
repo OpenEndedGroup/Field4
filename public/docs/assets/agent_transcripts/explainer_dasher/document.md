@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="dasher_deck" index="0" -->
 
 ```edn [field-box id="dasher_deck" role="properties"]
-{"id" "dasher_deck" "index" 0 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [3920.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_deck_code_.kt" "lines" 216 "characters" 10645 "sha256" "d630f021b316015974b6f090f140136e592b567b408669c13ed3bf91adb46452"}]}
+{"id" "dasher_deck" "index" 0 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [3920.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "dasher_deck_code_.kt" "lines" 216 "characters" 10653 "sha256" "c4cbc660e5705238096ea01e767baf36a9b16b862f2c5e59b88960d6f6437ccb"}]}
 ```
 
 ```kotlin [field-property box="dasher_deck" name="code" path="dasher_deck_code_.kt"]
@@ -81,7 +81,7 @@ presentation(title = "A sentence is one number") {
         }
         step("The end of a whale", id = "whole-book") {
             audience {
-                figureBeside("whole_book") {
+                figureBeside("whole_book", "bits") {
                     +"""
                         ## Twenty thousand letters
 
@@ -154,7 +154,7 @@ presentation(title = "A sentence is one number") {
             audience {
                 +"## What you steer to is a value".md
                 figure("poster", height = 250)
-                figure("dasher", height = 490)
+                figure("dasher", height = 440)
                 +"Another box sets the text in type. The harder a letter was to guess, the bigger it is.".md
             }
             control("dasher", "speed", 1.0)

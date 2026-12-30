@@ -15,49 +15,52 @@ val body = BowedBody.violin()
 val places = List(n) { 0.02 * 12.0.pow(it / (n - 1.0)) }
 val forces = List(n) { 0.02 * 200.0.pow(it / (n - 1.0)) }
 val cells =
-    places.flatMap { b -> forces.map { f -> b to f } }.parallelStream().map { (b, f) ->
-        Triple(b, f, bowOneString(g, speed = 0.2, force = f, position = b, started = true).motion)
-    }.toList()
+    places
+        .flatMap { b -> forces.map { f -> b to f } }
+        .parallelStream()
+        .map { (b, f) ->
+            Triple(b, f, bowOneString(g, speed = 0.2, force = f, position = b, started = true).motion)
+        }
+        .toList()
 
-val plot =
-    Plotly.plot {
-        fun dots(label: String, tint: String, vararg motions: BowedMotion) = scatter {
-            val those = cells.filter { it.third in motions }
-            name = label
-            mode = ScatterMode.markers
-            x.set(those.map { it.first })
-            y.set(those.map { it.second })
-            marker {
-                size = 11
-                color(tint)
-            }
-        }
-        fun limit(label: String, force: (Double) -> Double) = scatter {
-            name = label
-            mode = ScatterMode.lines
-            val inside = places.filter { force(it) in 0.02..4.0 }
-            x.set(inside)
-            y.set(inside.map(force))
-            line { color("#ffffff") }
-        }
-        dots("one slip: the note", "#7ad9ff", BowedMotion.Helmholtz)
-        dots("two or more: thin", "#5b5f8a", BowedMotion.ManySlips, BowedMotion.Sliding)
-        dots("no rhythm: scratch", "#ff9e4a", BowedMotion.Raucous)
-        limit("Schelleng's most") { schellengMost(g, 0.2, it) }
-        limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
-        layout {
-            title = "Open G, bowed at 0.2 m/s"
-            width = 700
-            height = 440
-            xaxis {
-                type = AxisType.log
-                title = "bow to bridge, fraction of the string"
-            }
-            yaxis {
-                type = AxisType.log
-                title = "bow force, N"
-            }
+val plot = Plotly.plot {
+    fun dots(label: String, tint: String, vararg motions: BowedMotion) = scatter {
+        val those = cells.filter { it.third in motions }
+        name = label
+        mode = ScatterMode.markers
+        x.set(those.map { it.first })
+        y.set(those.map { it.second })
+        marker {
+            size = 11
+            color(tint)
         }
     }
+    fun limit(label: String, force: (Double) -> Double) = scatter {
+        name = label
+        mode = ScatterMode.lines
+        val inside = places.filter { force(it) in 0.02..4.0 }
+        x.set(inside)
+        y.set(inside.map(force))
+        line { color("#ffffff") }
+    }
+    dots("one slip: the note", "#7ad9ff", BowedMotion.Helmholtz)
+    dots("two or more: thin", "#5b5f8a", BowedMotion.ManySlips, BowedMotion.Sliding)
+    dots("no rhythm: scratch", "#ff9e4a", BowedMotion.Raucous)
+    limit("Schelleng's most") { schellengMost(g, 0.2, it) }
+    limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
+    layout {
+        title = "Open G, bowed at 0.2 m/s"
+        width = 700
+        height = 440
+        xaxis {
+            type = AxisType.log
+            title = "bow to bridge, fraction of the string"
+        }
+        yaxis {
+            type = AxisType.log
+            title = "bow force, N"
+        }
+    }
+}
 display("wedge", plot.darkMode())
 displayOpen("wedge")

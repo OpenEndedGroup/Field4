@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-30T19:39:27.907Z",
+  "capturedAt": "2026-12-30T22:10:07.070Z",
   "documentName": "explainer_dasher",
   "outputs": [
     {
@@ -74,13 +74,13 @@
     {
       "uid": "dasher_pen",
       "channel": "controls",
-      "open": true,
+      "open": false,
       "warnings": [],
       "kinds": [
         "svg"
       ],
-      "width": 536,
-      "height": 98,
+      "width": 532,
+      "height": 84,
       "path": "outputs/6.html"
     },
     {

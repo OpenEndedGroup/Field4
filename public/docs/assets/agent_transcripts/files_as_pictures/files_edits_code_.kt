@@ -14,6 +14,7 @@ showImgGrid(
     "noise(0.3)" to hurt { noise(0.3) },
     "add(90)" to hurt { add(90) },
     "paste(jpeg)" to hurt { paste(girl.toJpegBytes()) },
-    columns = 4, cellSide = 300,
+    columns = 4,
+    cellSide = 300,
 )
 displayOpen("main")

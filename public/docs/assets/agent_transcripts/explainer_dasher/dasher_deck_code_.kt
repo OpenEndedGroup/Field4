@@ -64,7 +64,7 @@ presentation(title = "A sentence is one number") {
         }
         step("The end of a whale", id = "whole-book") {
             audience {
-                figureBeside("whole_book") {
+                figureBeside("whole_book", "bits") {
                     +"""
                         ## Twenty thousand letters
 
@@ -137,7 +137,7 @@ presentation(title = "A sentence is one number") {
             audience {
                 +"## What you steer to is a value".md
                 figure("poster", height = 250)
-                figure("dasher", height = 490)
+                figure("dasher", height = 440)
                 +"Another box sets the text in type. The harder a letter was to guess, the bigger it is.".md
             }
             control("dasher", "speed", 1.0)

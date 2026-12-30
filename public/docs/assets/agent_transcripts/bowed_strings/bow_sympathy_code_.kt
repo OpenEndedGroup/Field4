@@ -2,14 +2,18 @@
 // ring without being touched.
 val energy = List(4) { mutableListOf<Double>() }
 val times = mutableListOf<Double>()
-val r =
-    bowedRender(4.0, BowedStrings(room = Param(0f)), blockFrames = 512, eachBlock = { b ->
+val r = bowedRender(
+    4.0,
+    BowedStrings(room = Param(0f)),
+    blockFrames = 512,
+    eachBlock = { b ->
         times += b.frame / 48_000.0
         b.energies.forEachIndexed { s, e -> energy[s] += 10 * log10(e + 1e-12) }
-    }) {
-        noteOn(62, 0.7, atFrame = 0, onString = 0)
-        noteOff(62, atFrame = 96_000)
-    }
+    },
+) {
+    noteOn(62, 0.7, atFrame = 0, onString = 0)
+    noteOff(62, atFrame = 96_000)
+}
 showSignals(
     "G string, bowed" to energy[0],
     "open D" to energy[1],

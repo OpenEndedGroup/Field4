@@ -22,10 +22,14 @@ displayOpen("string")
 
 // The picture is one real period of the string, played back slowly: three seconds or less a trip.
 val start = AnimationClock.nowSeconds()
+var drawn = -1
 loop {
+    val seconds = AnimationClock.nowSeconds() - start
     val picture = fiddle.picture
-    if (picture != null) {
-        val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
+    // Twenty pictures a second is plenty, and leaves the sliders quick.
+    if (picture != null && (seconds * 20).toInt() != drawn) {
+        drawn = (seconds * 20).toInt()
+        val phase = seconds * picture.hz / 300
         lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
     }
 } + audio(fiddle, gain = level)

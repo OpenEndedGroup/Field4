@@ -4,7 +4,7 @@
 
 Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. Everything here is plain `Double`/`Float` Kotlin with no GPU and no window, so it runs in a box, a test or a headless docs capture equally well.
 
-70 source file(s), 2880 public symbol(s), 2214 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+74 source file(s), 2933 public symbol(s), 2261 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1468,6 +1468,162 @@ An accepted optimizer state (including iteration zero), with line-search diagnos
 | --- | --- |
 | <a id="autodiff-optimize-kt--optimizeprogress--gradient"></a><code class="highlight"><span class="k">val</span> <span class="n">gradient</span><span class="p">:</span> <span class="nc">DoubleArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">evaluations</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">stepNorm</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
 | <a id="autodiff-optimize-kt--optimizeprogress--linesearchreductions"></a><code class="highlight"><span class="k">val</span> <span class="n">lineSearchReductions</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">curvatureAccepted</span><span class="p">:</span> <span class="nc">Boolean</span><span class="o">?</span><span class="p">)</span></code> |  |
+
+## ArithmeticCoding.kt { #arithmeticcoding-kt }
+
+Arithmetic coding: a whole message as one number.
+
+Every message a [`SymbolModel`](math.md#symbolmodel-kt-symbolmodel) can write has a stretch of the line from 0 to 1 to itself, as long as
+the message is likely. [`interval`](math.md#arithmeticcoding-kt--interval) finds that stretch exactly, however long the message, and
+[`CodeInterval`](math.md#arithmeticcoding-kt-codeinterval) gives the shortest number inside it. [`encode`](math.md#arithmeticcoding-kt--encode) does the same for real work, with
+32-bit arithmetic and bits that leave as soon as they are certain, and [`decode`](math.md#arithmeticcoding-kt--decode) reads them back.
+
+`src/jvmMain/kotlin/afield/math/coding/ArithmeticCoding.kt` — [read the source](source/jvmMain/afield/math/coding/ArithmeticCoding/)
+
+**Used in:** [A sentence is one number](../explainer_dasher.md), [Cameras and Lenses](../explainer_cameras.md)
+
+### Top-level functions { #arithmeticcoding-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="arithmeticcoding-kt--encode"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">encode</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">BitString</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L63) | `message` as bits. They number at most two more than its [`price`](math.md#symbolmodel-kt--price), however long it is, give or take a few hundredths of a bit lost to 32-bit arithmetic in a very long one. |
+| <a id="arithmeticcoding-kt--decode"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">bits</span><span class="p">:</span> <span class="nc">BitString</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L106) | The first `count` symbols of the message in `bits`. The number never says where to stop, so you must. |
+| <a id="arithmeticcoding-kt--interval"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">interval</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">CodeInterval</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L204) | The stretch of the line that belongs to every text beginning with `message`, exactly. |
+| <a id="arithmeticcoding-kt--read"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="n">digits</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">most</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">400</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L211) | What the number 0.`digits` says: the symbols that are certain however the number goes on. At most `most` of them. |
+
+### BitString { #arithmeticcoding-kt-bitstring }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">BitString</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">private</span> <span class="k">val</span> <span class="n">packed</span><span class="p">:</span> <span class="nc">ByteArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">size</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L22)
+
+A row of bits, packed eight to the byte.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="arithmeticcoding-kt--bitstring--get"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">get</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L24) | Bit `i`: 0 or 1. Past the end, 0. |
+| <a id="arithmeticcoding-kt--bitstring--tobytearray"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toByteArray</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">ByteArray</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L27) | The bits in bytes; the last is filled up with 0s. |
+| <a id="arithmeticcoding-kt--bitstring--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L30) | The bits as `0` and `1`. |
+| <a id="arithmeticcoding-kt--bitstring--equals"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">equals</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L32) |  |
+| <a id="arithmeticcoding-kt--bitstring--hashcode"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">hashCode</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L34) |  |
+
+### CodeInterval { #arithmeticcoding-kt-codeinterval }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">CodeInterval</span><span class="p">(</span><span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">BigInteger</span><span class="p">,</span> <span class="k">val</span> <span class="n">length</span><span class="p">:</span> <span class="nc">BigInteger</span><span class="p">,</span> <span class="k">val</span> <span class="n">scale</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L145)
+
+The stretch of the line from 0 to 1 that belongs to one message, exactly: it starts at `start` / 2^`scale` and is `length` / 2^`scale` long.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="arithmeticcoding-kt--codeinterval--bits"></a>[<code class="highlight"><span class="k">val</span> <span class="n">bits</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L147) | How many bits it takes to say something this unlikely: -log2 of the length. |
+| <a id="arithmeticcoding-kt--codeinterval--narrow"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">narrow</span><span class="p">(</span><span class="n">shares</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="n">symbol</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">CodeInterval</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L155) | The stretch that `symbol` has of this one, when the next symbols have `shares`. |
+| <a id="arithmeticcoding-kt--codeinterval--startdecimal"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">startDecimal</span><span class="p">(</span><span class="n">digits</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L166) | Where the stretch starts, cut off after `digits` decimal digits. |
+| <a id="arithmeticcoding-kt--codeinterval--enddecimal"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">endDecimal</span><span class="p">(</span><span class="n">digits</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L169) | Where the stretch ends, cut off after `digits` decimal digits. |
+| <a id="arithmeticcoding-kt--codeinterval--shortestdecimal"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">shortestDecimal</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L178) | The shortest decimal that names this stretch and nothing outside it: whatever digits are written after it, the number is still inside. |
+| <a id="arithmeticcoding-kt--codeinterval--shortestbinary"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">shortestBinary</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L181) | The shortest row of bits after the point that names this stretch and nothing outside it. |
+| <a id="arithmeticcoding-kt--codeinterval-companion--all"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">ALL</span><span class="p">:</span> <span class="nc">CodeInterval</span></code>](source/jvmMain/afield/math/coding/ArithmeticCoding/#L199) | The whole line from 0 to 1: the message with nothing in it. |
+
+## ContextModel.kt { #contextmodel-kt }
+
+`src/jvmMain/kotlin/afield/math/coding/ContextModel.kt` — [read the source](source/jvmMain/afield/math/coding/ContextModel/)
+
+**Used in:** [A sentence is one number](../explainer_dasher.md)
+
+### Top-level functions { #contextmodel-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="contextmodel-kt--mobydick"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">mobyDick</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L211) | The whole of Herman Melville's *Moby-Dick* (1851), one paragraph a line, from Project Gutenberg's book 2701: 1.19 million letters to train a [`ContextModel`](math.md#contextmodel-kt-contextmodel) on. |
+
+### ContextModel { #contextmodel-kt-contextmodel }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">ContextModel</span><span class="p">(</span><span class="k">override</span> <span class="k">val</span> <span class="n">symbols</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">reading</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">IntArray</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">order</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="k">val</span> <span class="n">memory</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">4096</span><span class="p">)</span> <span class="p">:</span> <span class="nc">SymbolModel</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L31)
+
+A model that has read something: it guesses the next symbol from what followed the last few.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="contextmodel-kt--contextmodel--symbols"></a><code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">symbols</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code> |  |
+| <a id="contextmodel-kt--contextmodel--order"></a><code class="highlight"><span class="k">val</span> <span class="n">order</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="contextmodel-kt--contextmodel--memory"></a><code class="highlight"><span class="k">val</span> <span class="n">memory</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="contextmodel-kt--contextmodel--read"></a>[<code class="highlight"><span class="k">val</span> <span class="n">read</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L41) | How many symbols were read. |
+| <a id="contextmodel-kt--contextmodel--idof"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">idOf</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span><span class="o">?</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L67) | The id of the symbol called `name`, or null if the model has none. |
+| <a id="contextmodel-kt--contextmodel--idsof"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">idsOf</span><span class="p">(</span><span class="n">names</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L70) | The ids of `names`. |
+| <a id="contextmodel-kt--contextmodel--knows"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">knows</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L74) | Whether every character of `text` is one of the symbols. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">idsOf</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L77) | The ids of the letters of `text`. Every one must be a symbol of the model; [`tidy`](math.md#contextmodel-kt--contextmodel--tidy) makes sure of it. |
+| <a id="contextmodel-kt--contextmodel--tidy"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">tidy</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L83) | `text` in the letters this model knows: a letter it lacks is tried in lower case, then without its accent, a curly quote as a straight one, a dash as a hyphen, a line end as a space, and is otherwise dropped. |
+| <a id="contextmodel-kt--contextmodel--shares"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">shares</span><span class="p">(</span><span class="n">before</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L85) |  |
+| <a id="contextmodel-kt--contextmodel-companion--most"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">MOST</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L164) | The most symbols a [`ContextModel`](math.md#contextmodel-kt-contextmodel) can have. |
+| <a id="contextmodel-kt--contextmodel-companion--plain"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">PLAIN</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L167) | The letters a text is written in when nothing but the words matter: a to z, a few marks, and a space last. |
+| <a id="contextmodel-kt--contextmodel-companion--oftext"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">ofText</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">letters</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="n">memory</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">4096</span><span class="p">)</span><span class="p">:</span> <span class="nc">ContextModel</span></code>](source/jvmMain/afield/math/coding/ContextModel/#L176) | A model of the letters of `text`. |
+
+## HuffmanCode.kt { #huffmancode-kt }
+
+`src/jvmMain/kotlin/afield/math/coding/HuffmanCode.kt` — [read the source](source/jvmMain/afield/math/coding/HuffmanCode/)
+
+### HuffmanCode { #huffmancode-kt-huffmancode }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">HuffmanCode</span><span class="p">(</span><span class="n">counts</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span></code>](source/jvmMain/afield/math/coding/HuffmanCode/#L15)
+
+David Huffman's code (1952): a row of bits of its own for every symbol, short for the common ones.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="huffmancode-kt--huffmancode--codes"></a>[<code class="highlight"><span class="k">val</span> <span class="n">codes</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code>](source/jvmMain/afield/math/coding/HuffmanCode/#L17) | The bits for each symbol, as `0` and `1`; empty for a symbol that never turns up. |
+| <a id="huffmancode-kt--huffmancode--size"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">size</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">Long</span></code>](source/jvmMain/afield/math/coding/HuffmanCode/#L46) | How many bits `message` takes. |
+| <a id="huffmancode-kt--huffmancode--encode"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">encode</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">BitString</span></code>](source/jvmMain/afield/math/coding/HuffmanCode/#L49) | `message` as bits. |
+| <a id="huffmancode-kt--huffmancode--decode"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">decode</span><span class="p">(</span><span class="n">bits</span><span class="p">:</span> <span class="nc">BitString</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/HuffmanCode/#L59) | The message in `bits`. |
+
+## SymbolModel.kt { #symbolmodel-kt }
+
+Models that say how likely each next symbol is, in whole numbers.
+
+A [`SymbolModel`](math.md#symbolmodel-kt-symbolmodel) is given what came before and hands back a share for every symbol it knows. The
+shares are whole numbers that add up to [`WHOLE`](math.md#symbolmodel-kt--whole), so an encoder, a decoder and a picture all cut the
+line at exactly the same places. [`encode`](math.md#arithmeticcoding-kt--encode), [`decode`](math.md#arithmeticcoding-kt--decode), [`interval`](math.md#arithmeticcoding-kt--interval) and [`read`](math.md#arithmeticcoding-kt--read) work with any model.
+
+`src/jvmMain/kotlin/afield/math/coding/SymbolModel.kt` — [read the source](source/jvmMain/afield/math/coding/SymbolModel/)
+
+**Used in:** [A sentence is one number](../explainer_dasher.md)
+
+### Top-level functions { #symbolmodel-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="symbolmodel-kt--chance"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">chance</span><span class="p">(</span><span class="n">before</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="n">symbol</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L34) | The chance of `symbol` coming after `before`. |
+| <a id="symbolmodel-kt--price"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">price</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L37) | What `message` costs in bits: the sum of -log2 of each symbol's chance, given the ones before it. |
+| <a id="symbolmodel-kt--prices"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">prices</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">DoubleArray</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L40) | What each symbol of `message` costs in bits. |
+| <a id="symbolmodel-kt--spell"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">spell</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L44) | The names of `message`'s symbols joined up: the text, when the symbols are letters. |
+| <a id="symbolmodel-kt--babble"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">babble</span><span class="p">(</span><span class="n">count</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">random</span><span class="p">:</span> <span class="nc">Random</span> <span class="o">=</span> <span class="nc">Random</span><span class="p">,</span> <span class="n">after</span><span class="p">:</span> <span class="nc">IntArray</span> <span class="o">=</span> <span class="nc">IntArray</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L50) | `count` symbols drawn from the model by `random`, each with the chance the model gives it: what the model has learned, said back. This is a decoder reading random bits. |
+| <a id="symbolmodel-kt--futures"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">futures</span><span class="p">(</span><span class="n">before</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="n">atLeast</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span> <span class="n">longest</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">24</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Future</span><span class="p">&gt;</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L71) | Every way of going on from `before` that is likelier than `atLeast`, at most `longest` symbols ahead, the likeliest first. A future's own beginnings are not listed separately: only the ones that go no further. |
+| <a id="symbolmodel-kt--withfloor"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SymbolModel</span><span class="p">.</span><span class="nf">withFloor</span><span class="p">(</span><span class="n">amount</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.002</span><span class="p">)</span><span class="p">:</span> <span class="nc">SymbolModel</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L94) | This model with every symbol's chance raised a little: `amount` is added to each, and the whole is scaled back to one. Dasher does this, with 0.002, so that no letter is too small to steer into. |
+| <a id="symbolmodel-kt--wholeshares"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">wholeShares</span><span class="p">(</span><span class="n">weights</span><span class="p">:</span> <span class="nc">DoubleArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L119) | `weights` as whole shares of [`WHOLE`](math.md#symbolmodel-kt--whole) in the same proportions. Each gets at least 1, however small it was, so any message can be written. |
+
+### Top-level values { #symbolmodel-kt-values }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="symbolmodel-kt--whole"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">WHOLE</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L19) | What the shares of every [`SymbolModel`](math.md#symbolmodel-kt-symbolmodel) add up to: 65536. |
+
+### SymbolModel { #symbolmodel-kt-symbolmodel }
+
+[<code class="highlight"><span class="k">interface</span> <span class="nc">SymbolModel</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L22)
+
+Something that says how likely each next symbol is, given the ones before it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="symbolmodel-kt--symbolmodel--symbols"></a>[<code class="highlight"><span class="k">val</span> <span class="n">symbols</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L24) | The name of each symbol: a letter, a note, a turn of the pen. A symbol's id is its place in this list. |
+| <a id="symbolmodel-kt--symbolmodel--shares"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">shares</span><span class="p">(</span><span class="n">before</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="n">before</span><span class="p">.</span><span class="n">size</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L30) | The share of each symbol after the first `count` ids of `before`. Every share is at least 1 and they add up to [`WHOLE`](math.md#symbolmodel-kt--whole). The same past must always give the same shares, or nothing can be decoded. |
+
+### Future { #symbolmodel-kt-future }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">Future</span><span class="p">(</span><span class="k">val</span> <span class="n">symbols</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">chance</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/math/coding/SymbolModel/#L59)
+
+One way of going on, and how likely it is.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="symbolmodel-kt--future--symbols"></a><code class="highlight"><span class="k">val</span> <span class="n">symbols</span><span class="p">:</span> <span class="nc">IntArray</span></code> | The symbols that come next. |
+| <a id="symbolmodel-kt--future--chance"></a><code class="highlight"><span class="k">val</span> <span class="n">chance</span><span class="p">:</span> <span class="nc">Double</span></code> | The chance of all of them coming, one after another. |
 
 ## Conditioning.kt { #conditioning-kt }
 
@@ -4638,7 +4794,7 @@ extension that fills the gap left by `kotlin.random.Random`, which has no Gaussi
 
 `src/jvmMain/kotlin/afield/math/statistics/randoms.kt` — [read the source](source/jvmMain/afield/math/statistics/randoms/)
 
-**Used in:** [Generated vector API reference](../linear_algebra_api.md), [Linear algebra in Field](../linear_algebra.md), [Flow Matching](../flow_matching.md)
+**Used in:** [Generated vector API reference](../linear_algebra_api.md), [Linear algebra in Field](../linear_algebra.md), [Files as pictures, and how to break them](../files_as_pictures.md)
 
 ### Top-level functions { #randoms-kt-functions }
 

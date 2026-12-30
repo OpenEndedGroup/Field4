@@ -1,9 +1,9 @@
-
 // Two sheets of water, as a simulation keeps them: a height and a speed for each point, both floats.
 val across = 200
 val down = 110
 val water = FloatArray(across * down * 2)
-val view = showBytes(water, width = across * 8, panelWidth = 960, height = 220, title = "heights and speeds, 4 bytes each")
+val view =
+    showBytes(water, width = across * 8, panelWidth = 960, height = 220, title = "heights and speeds, 4 bytes each")
 displayOpen("bytes")
 
 var frame = 0

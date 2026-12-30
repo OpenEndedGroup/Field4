@@ -16,10 +16,9 @@ val swell =
     }
 lateinit var pad: GestureHandle
 controlGroup("bow") {
-    pad =
-        gesture("bow", initialTake = swell, pen = true, size = 300) {
-            fiddle.drag(travel = 0.25 * it.x, force = 0.1 * 10.0.pow(0.5 * (it.y + 1)))
-        }
+    pad = gesture("bow", initialTake = swell, pen = true, size = 300) {
+        fiddle.drag(travel = 0.25 * it.x, force = 0.1 * 10.0.pow(0.5 * (it.y + 1)))
+    }
     button("play the take") { if (it) fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25)) }
     slider("note", 55.0, 88.0, step = 1.0, initialValue = 62.0) { note.base = it.toFloat() }
     slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
@@ -31,10 +30,14 @@ displayOpen("string")
 fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25))
 
 val start = AnimationClock.nowSeconds()
+var drawn = -1
 loop {
+    val seconds = AnimationClock.nowSeconds() - start
     val picture = fiddle.picture
-    if (picture != null) {
-        val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
+    // Twenty pictures a second is plenty, and leaves the sliders quick.
+    if (picture != null && (seconds * 20).toInt() != drawn) {
+        drawn = (seconds * 20).toInt()
+        val phase = seconds * picture.hz / 300
         lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
     }
 } + audio(fiddle, gain = level)

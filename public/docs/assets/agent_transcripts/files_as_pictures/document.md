@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="files_break" index="0" -->
 
 ```edn [field-box id="files_break" role="properties"]
-{"id" "files_break" "index" 0 "name" "3 — drag to break a JPEG" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — drag to break a JPEG" "_tombstone" false "frame" #afield/rect [2280.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_break_code_.kt" "lines" 12 "characters" 712 "sha256" "056df3d8ceae99ac205416d21d46c5fee64e97a4e8bd37ad5c9393755c544334"}]}
+{"id" "files_break" "index" 0 "name" "3 — drag to break a JPEG" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — drag to break a JPEG" "_tombstone" false "frame" #afield/rect [2280.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_break_code_.kt" "lines" 13 "characters" 716 "sha256" "0fa37361747643df62cc5ba2608e59e79806b6503e394aad3f57644548d87cd1"}]}
 ```
 
 ```kotlin [field-property box="files_break" name="code" path="files_break_code_.kt"]
@@ -20,7 +20,8 @@ val photo = girl.toJpegBytes(quality = 0.9)
 
 // Drag across the bytes: the ones you touch turn to noise, and the photograph is opened again. Click to mend it.
 fun mended() = showImg(girl, channel = "photograph", maxSide = 640)
-showBytes(photo, width = 256, panelWidth = 640, height = 220, pick = BytePick(30_000, 60), onClear = { mended() }) { pick ->
+showBytes(photo, width = 256, panelWidth = 640, height = 220, pick = BytePick(30_000, 60), onClear = { mended() }) {
+    pick ->
     val opened = decodePicture(photo.glitch(pick) { noise(0.4, seed = 3) })
     showImg(opened.imageOr(544, 640), channel = "photograph", maxSide = 640)
     print(opened.trouble.joinToString().ifEmpty { "opened without a complaint" })
@@ -34,7 +35,7 @@ displayOpen("photograph")
 <!-- field-box id="files_sound" index="1" -->
 
 ```edn [field-box id="files_sound" role="properties"]
-{"id" "files_sound" "index" 1 "name" "9 — a broken loop, with a picture in it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — a broken loop, with a picture in it" "_tombstone" false "frame" #afield/rect [2280.0 2500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_sound_code_.kt" "lines" 21 "characters" 1002 "sha256" "e685550fe4a838b39b0c0d6a4f8a34bfdcd1e5289373e8d3a6b6d25e93339773"}]}
+{"id" "files_sound" "index" 1 "name" "9 — a broken loop, with a picture in it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — a broken loop, with a picture in it" "_tombstone" false "frame" #afield/rect [2280.0 2500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_sound_code_.kt" "lines" 22 "characters" 1034 "sha256" "57bc453a22ec676887428d38a08dfd8d567cb817c967db5b0a64207b9a496595"}]}
 ```
 
 ```kotlin [field-property box="files_sound" name="code" path="files_sound_code_.kt"]
@@ -45,14 +46,15 @@ val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resi
 val slice = 3444 * 4
 fun slices(range: IntRange) = 44 + slice * range.first until 44 + slice * (range.last + 1)
 
-val broken = loop
-    .glitch(slices(16..31)) { shuffle(slice, seed = 4) }
-    .glitch(slices(32..39)) { repeat(slice / 4) }
-    .glitch(slices(40..49)) {
-        paste(girl.toBmpBytes())
-        // Every second byte is the loud half of a number. Turn it down: a picture is noisy.
-        for (i in 1 until bytes.size step 2) bytes[i] = (bytes[i] / 6).toByte()
-    }
+val broken =
+    loop
+        .glitch(slices(16..31)) { shuffle(slice, seed = 4) }
+        .glitch(slices(32..39)) { repeat(slice / 4) }
+        .glitch(slices(40..49)) {
+            paste(girl.toBmpBytes())
+            // Every second byte is the loud half of a number. Turn it down: a picture is noisy.
+            for (i in 1 until bytes.size step 2) bytes[i] = (bytes[i] / 6).toByte()
+        }
 
 val view = showBytes(broken, width = slice / 5, offset = 44, look = ByteLook.I16, height = 250, title = "a broken loop")
 view.original = loop
@@ -72,16 +74,16 @@ From `code`
 Two sheets of water, as a simulation keeps them: a height and a speed for each point, both floats.
 
 ```edn [field-box id="files_memory" role="properties"]
-{"id" "files_memory" "index" 2 "name" "8 — a simulation’s memory, live" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — a simulation’s memory, live" "_tombstone" false "frame" #afield/rect [1180.0 2500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_memory_code_.kt" "lines" 25 "characters" 1036 "sha256" "dfe63999c6ffc539aea4c3cc5799496af40531d2af0c56a03dc58238626b29eb"}]}
+{"id" "files_memory" "index" 2 "name" "8 — a simulation’s memory, live" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — a simulation’s memory, live" "_tombstone" false "frame" #afield/rect [1180.0 2500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_memory_code_.kt" "lines" 25 "characters" 1039 "sha256" "d0cf52643ddf200f6d5662fa87faf80f3f5b63dd4e2ccda984b5f27bdde0fcc8"}]}
 ```
 
 ```kotlin [field-property box="files_memory" name="code" path="files_memory_code_.kt"]
-
 // Two sheets of water, as a simulation keeps them: a height and a speed for each point, both floats.
 val across = 200
 val down = 110
 val water = FloatArray(across * down * 2)
-val view = showBytes(water, width = across * 8, panelWidth = 960, height = 220, title = "heights and speeds, 4 bytes each")
+val view =
+    showBytes(water, width = across * 8, panelWidth = 960, height = 220, title = "heights and speeds, 4 bytes each")
 displayOpen("bytes")
 
 var frame = 0
@@ -126,7 +128,7 @@ displayOpen("bytes")
 <!-- field-box id="files_mystery" index="4" -->
 
 ```edn [field-box id="files_mystery" role="properties"]
-{"id" "files_mystery" "index" 4 "name" "2 — what is this file?" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — what is this file?" "_tombstone" false "frame" #afield/rect [1180.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_mystery_code_.kt" "lines" 26 "characters" 1071 "sha256" "48ed0c547eab5389701711ff271bb9a3f7dfc1a629d45d293c832bddf28f03ee"}]}
+{"id" "files_mystery" "index" 4 "name" "2 — what is this file?" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — what is this file?" "_tombstone" false "frame" #afield/rect [1180.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_mystery_code_.kt" "lines" 43 "characters" 1266 "sha256" "1876e0fa989a42f5e1d3a0b3ec3bfe386a5ae785363e4feb4b22e083bf45e232"}]}
 ```
 
 ```kotlin [field-property box="files_mystery" name="code" path="files_mystery_code_.kt"]
@@ -134,7 +136,13 @@ class Dab(val stroke: Int, val at: Vec2, val wide: Double, val color: Vec4)
 
 val start = BytePick(48, 22 * 700)
 
-showBytes("public/docs/assets/files_as_pictures/mystery.dat", offset = 48, pick = start, height = 220, panelWidth = 640) {
+showBytes(
+    "public/docs/assets/files_as_pictures/mystery.dat",
+    offset = 48,
+    pick = start,
+    height = 220,
+    panelWidth = 640,
+) {
     // Every whole record the drag touched.
     val dabs = records {
         Dab(
@@ -145,13 +153,24 @@ showBytes("public/docs/assets/files_as_pictures/mystery.dat", offset = 48, pick 
         )
     }
 
-    val strokes = dabs.groupBy { it.stroke }.values.map { stroke ->
-        fline { stroke.forEachIndexed { i, dab -> if (i == 0) moveTo(dab.at) else lineTo(dab.at) } }.apply {
-            color = stroke[0].color
-            thickness = stroke.maxOf { it.wide }
-        }
+    val strokes =
+        dabs
+            .groupBy { it.stroke }
+            .values
+            .map { stroke ->
+                fline { stroke.forEachIndexed { i, dab -> if (i == 0) moveTo(dab.at) else lineTo(dab.at) } }
+                    .apply {
+                        color = stroke[0].color
+                        thickness = stroke.maxOf { it.wide }
+                    }
+            }
+    val paper = fline {
+        rect(-30.0, -30.0, 604.0, 700.0)
     }
-    val paper = fline { rect(-30.0, -30.0, 604.0, 700.0) }.apply { color = vec(0.05, 0.05, 0.05, 1.0); filled = true }
+        .apply {
+            color = vec(0.05, 0.05, 0.05, 1.0)
+            filled = true
+        }
     lines([paper] + strokes, channel = "drawing", w = 400.0, h = 464.0, fitToSize = true, sizePanel = true)
 }
 displayOpen("bytes")
@@ -192,19 +211,21 @@ displayOpen("main")
 <!-- field-box id="files_filters" index="6" -->
 
 ```edn [field-box id="files_filters" role="properties"]
-{"id" "files_filters" "index" 6 "name" "7 — under a PNG’s compression" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — under a PNG’s compression" "_tombstone" false "frame" #afield/rect [80.0 2500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_filters_code_.kt" "lines" 13 "characters" 662 "sha256" "63e56c30b6db8819ecc5fb3ac0c40c9cd928cd7018ad6ea38630450c51dab012"}]}
+{"id" "files_filters" "index" 6 "name" "7 — under a PNG’s compression" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — under a PNG’s compression" "_tombstone" false "frame" #afield/rect [80.0 2500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_filters_code_.kt" "lines" 15 "characters" 685 "sha256" "3e151530cdcfd1a603c30e3b1446a2e87a52c18c489a71cca5a43d2cf54179bb"}]}
 ```
 
 ```kotlin [field-property box="files_filters" name="code" path="files_filters_code_.kt"]
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg").resize(408, 480)
 
-// The same nine nicks, 60 bytes long, in the rows of a PNG under each of its five filters. png() packs it up properly again.
+// The same nine nicks, 60 bytes long, in the rows of a PNG under each of its five filters. png() packs it up properly
+// again.
 val names = ["none", "left", "above", "average", "Paeth"]
 val shown = names.mapIndexed { filter, name ->
-    val hurt = (1..9).fold(girl.pngRows(filter)) { rows, k ->
-        val at = (k * 48 - 20) * rows.rowBytes + 100 + k * 97
-        rows.glitch(at until at + 60) { add(70) }
-    }
+    val hurt =
+        (1..9).fold(girl.pngRows(filter)) { rows, k ->
+            val at = (k * 48 - 20) * rows.rowBytes + 100 + k * 97
+            rows.glitch(at until at + 60) { add(70) }
+        }
     name to decodePicture(hurt.png(), strict = true).imageOr(408, 480)
 }
 showImgGrid(*shown.toTypedArray(), columns = 5, cellSide = 300)
@@ -216,7 +237,7 @@ displayOpen("main")
 <!-- field-box id="files_edits" index="7" -->
 
 ```edn [field-box id="files_edits" role="properties"]
-{"id" "files_edits" "index" 7 "name" "6 — eight edits to a BMP" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — eight edits to a BMP" "_tombstone" false "frame" #afield/rect [2280.0 1500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_edits_code_.kt" "lines" 19 "characters" 748 "sha256" "0e718beb719c2f0d16d7b0033ce48ddf16eb1373266eb9763dcbb84693b0c3fa"}]}
+{"id" "files_edits" "index" 7 "name" "6 — eight edits to a BMP" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — eight edits to a BMP" "_tombstone" false "frame" #afield/rect [2280.0 1500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_edits_code_.kt" "lines" 20 "characters" 752 "sha256" "1e784bb16051ee670ed01dfb470640630f3f07abf3305344248772e9c08385c3"}]}
 ```
 
 ```kotlin [field-property box="files_edits" name="code" path="files_edits_code_.kt"]
@@ -236,7 +257,8 @@ showImgGrid(
     "noise(0.3)" to hurt { noise(0.3) },
     "add(90)" to hurt { add(90) },
     "paste(jpeg)" to hurt { paste(girl.toJpegBytes()) },
-    columns = 4, cellSide = 300,
+    columns = 4,
+    cellSide = 300,
 )
 displayOpen("main")
 ```
@@ -246,7 +268,7 @@ displayOpen("main")
 <!-- field-box id="files_looks" index="8" -->
 
 ```edn [field-box id="files_looks" role="properties"]
-{"id" "files_looks" "index" 8 "name" "4 — one file, eight looks" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — one file, eight looks" "_tombstone" false "frame" #afield/rect [80.0 1500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_looks_code_.kt" "lines" 12 "characters" 540 "sha256" "c3ca2259325300c00b85fe296a1706461d7e7d0b714b563ce65aeb6f3eb7b872"}]}
+{"id" "files_looks" "index" 8 "name" "4 — one file, eight looks" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — one file, eight looks" "_tombstone" false "frame" #afield/rect [80.0 1500.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "files_looks_code_.kt" "lines" 19 "characters" 568 "sha256" "4dae959c1ad52488383c801cdce679ace2e89db5339e8928813e226f8f41a7c7"}]}
 ```
 
 ```kotlin [field-property box="files_looks" name="code" path="files_looks_code_.kt"]
@@ -257,9 +279,16 @@ val row = 408 * 3
 fun seen(look: ByteLook) = "ByteLook.$look" to bytesToImg(raw, row, look = look).resize(408, 480)
 
 showImgGrid(
-    seen(ByteLook.RGB), seen(ByteLook.BGR), seen(ByteLook.Kind), seen(ByteLook.Entropy),
-    seen(ByteLook.Above), seen(ByteLook.Bit7), seen(ByteLook.Bit4), seen(ByteLook.Bit1),
-    columns = 4, cellSide = 300,
+    seen(ByteLook.RGB),
+    seen(ByteLook.BGR),
+    seen(ByteLook.Kind),
+    seen(ByteLook.Entropy),
+    seen(ByteLook.Above),
+    seen(ByteLook.Bit7),
+    seen(ByteLook.Bit4),
+    seen(ByteLook.Bit1),
+    columns = 4,
+    cellSide = 300,
 )
 displayOpen("main")
 ```

@@ -180,7 +180,7 @@ print myadd 3 4
 <!-- field-box id="kt_color" index="6" -->
 
 ```edn [field-box id="kt_color" role="properties"]
-{"id" "kt_color" "index" 6 "name" "a color, from Kotlin" "parents" ["root"] "children" ["logo_lent"] "properties" {"children" #{#afield/box "logo_lent"} "parents" #{#afield/box "root"} "name" "a color, from Kotlin" "_tombstone" false "frame" #afield/rect [1540.0 1000.0 220.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kt_color_code_.kt" "lines" 9 "characters" 250 "sha256" "4428536bf96099abe34ec9bde20a443e762d7353e3a4ac7e4d229e61a243ef94"}]}
+{"id" "kt_color" "index" 6 "name" "a color, from Kotlin" "parents" ["root"] "children" ["logo_lent"] "properties" {"children" #{#afield/box "logo_lent"} "parents" #{#afield/box "root"} "name" "a color, from Kotlin" "_tombstone" false "frame" #afield/rect [1540.0 1000.0 220.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kt_color_code_.kt" "lines" 9 "characters" 258 "sha256" "b25bd8deb724fec641f27f31b302873ff6e5db2f09797a414fd1338ff3bc511b"}]}
 ```
 
 ```kotlin [field-property box="kt_color" name="code" path="kt_color_code_.kt"]
@@ -188,10 +188,10 @@ prop(ink) = vec(1.0, 0.4, 0.2, 1.0)
 prop(pace) = 200.0
 
 loop {
-  val t = AnimationClock.nowSeconds()
-  ink = vec(0.6 + 0.4 * sin(t * 2), 0.6 + 0.4 * sin(t * 2 + 2), 0.6 + 0.4 * sin(t * 2 + 4), 1.0)
-  pace = 220.0 + 180.0 * sin(t * 1.3)
-  delay(16)
+    val t = AnimationClock.nowSeconds()
+    ink = vec(0.6 + 0.4 * sin(t * 2), 0.6 + 0.4 * sin(t * 2 + 2), 0.6 + 0.4 * sin(t * 2 + 4), 1.0)
+    pace = 220.0 + 180.0 * sin(t * 1.3)
+    delay(16)
 }
 ```
 
@@ -301,7 +301,7 @@ each [launch [chase modulo who + 1 4]]
 <!-- field-box id="kt_edit" index="11" -->
 
 ```edn [field-box id="kt_edit" role="properties"]
-{"id" "kt_edit" "index" 11 "name" "the dragon, taken by Kotlin" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "the dragon, taken by Kotlin" "_tombstone" false "frame" #afield/rect [1540.0 220.0 220.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kt_edit_code_.kt" "lines" 13 "characters" 574 "sha256" "3acdb8c9c43ab90d00fb9f69745e3f91e62f94f76974215b3a55842e4886114b"}]}
+{"id" "kt_edit" "index" 11 "name" "the dragon, taken by Kotlin" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "the dragon, taken by Kotlin" "_tombstone" false "frame" #afield/rect [1540.0 220.0 220.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kt_edit_code_.kt" "lines" 20 "characters" 641 "sha256" "e688738e2b1b1acb4a5ce7e5a77833fa750e1814174c2a274c12f382b0e7dc33"}]}
 ```
 
 ```kotlin [field-property box="kt_edit" name="code" path="kt_edit_code_.kt"]
@@ -311,13 +311,20 @@ if (dragon.logoLines.isEmpty()) dragon.logo.run(dragon.code!!)
 // One FLine of 1,025 points, cut into overlapping strands.
 val curve = dragon.logoLines.first()
 val points = curve.nodes.map { it.to }
-lines(points.windowed(40, 8).mapIndexed { i, run ->
-  fline {
-    run.forEachIndexed { k, p -> if (k == 0) moveTo(p) else lineTo(p) }
-    color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
-    thickness = 1.0 + 4.0 * i / 124.0
-  }
-}, w = 400.0, h = 300.0, fitToSize = true, sizePanel = true, framing = LinesFraming.fixed(-75.0, -150.0, 312.0, 234.0))
+lines(
+    points.windowed(40, 8).mapIndexed { i, run ->
+        fline {
+            run.forEachIndexed { k, p -> if (k == 0) moveTo(p) else lineTo(p) }
+            color = vec(1.0, 0.3 + i / 200.0, 0.2, 0.35)
+            thickness = 1.0 + 4.0 * i / 124.0
+        }
+    },
+    w = 400.0,
+    h = 300.0,
+    fitToSize = true,
+    sizePanel = true,
+    framing = LinesFraming.fixed(-75.0, -150.0, 312.0, 234.0),
+)
 ```
 
 ## 13. a tree on a slider

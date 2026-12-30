@@ -1,12 +1,18 @@
 import afield.audio.modal.drumMesh
+import afield.audio.modal.drumMeshFitted
 
 /*
-The body is whatever you draw. Change the outline and run: its modes are found as Eigendrum
+Press Alt+D, draw a closed shape with the pencil, press Alt+D again and run this box: your last
+stroke is the body. Until you draw one it is a shape we drew. Its modes are found as Eigendrum
 finds a drum's, tuned so the lowest is at 270 Hz, and the strings push it at the bridge.
 */
-val outline = BowedDocs.violinOutline
-val modes = drumMesh(outline, 0.05).modes(60)
-val body = BowedBody.drawn(modes, bridgeX = 0.28, bridgeY = 0.45, lowestHz = 270.0)
+val stroke = notation.strokes.lastOrNull()?.toFLine()
+// More cells across is a finer mesh, and much slower: twice as many take about eight times as long.
+val mesh = if (stroke != null) drumMeshFitted(stroke, 32) else drumMesh(BowedDocs.drawnOutline, 1.0 / 32)
+val modes = mesh.modes(60)
+
+// A little off centre, where more of the modes move.
+val body = BowedBody.drawn(modes, bridgeX = mesh.x.average() + 0.035, bridgeY = mesh.y.average(), lowestHz = 270.0)
 
 lines(modes.modeMesh(3), channel = "body", w = 300.0, h = 300.0, fitToSize = true)
 val r = bowedRender(9.0, BowedStrings(body = body)) {

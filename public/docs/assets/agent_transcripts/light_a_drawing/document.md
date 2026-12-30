@@ -128,7 +128,7 @@ Moths fly toward the light and beetles away from it, and all they know is what
 light.at() says where they are.
 
 ```edn [field-box id="light_house" role="properties"]
-{"id" "light_house" "index" 3 "name" "a dark house" "parents" ["root" "light_light"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "light_light"} "name" "a dark house" "_tombstone" false "frame" #afield/rect [640.0 40.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_house_code_.kt" "lines" 137 "characters" 5080 "sha256" "dcddfc1e23acf8f4c2678c67520e4a4453b81dc7b5c627cde66bfeb57d16d109"}]}
+{"id" "light_house" "index" 3 "name" "a dark house" "parents" ["root" "light_light"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "light_light"} "name" "a dark house" "_tombstone" false "frame" #afield/rect [640.0 40.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_house_code_.kt" "lines" 150 "characters" 5132 "sha256" "eb4b3172a78cea655fc6d080e1dbbf7cf2c59891cdac364d1d87b858e312eb06"}]}
 ```
 
 ```kotlin [field-property box="light_house" name="code" path="light_house_code_.kt"]
@@ -201,9 +201,22 @@ light.onPointer(::hand)
 
 // --- until someone takes the lamp, it walks through the house by itself
 val walk = [
-    vec(180, 160), vec(250, 270), vec(330, 272), vec(440, 180), vec(480, 120), vec(470, 240),
-    vec(555, 330), vec(520, 450), vec(555, 380), vec(740, 385), vec(740, 470), vec(700, 385),
-    vec(555, 340), vec(440, 270), vec(330, 272), vec(210, 280),
+    vec(180, 160),
+    vec(250, 270),
+    vec(330, 272),
+    vec(440, 180),
+    vec(480, 120),
+    vec(470, 240),
+    vec(555, 330),
+    vec(520, 450),
+    vec(555, 380),
+    vec(740, 385),
+    vec(740, 470),
+    vec(700, 385),
+    vec(555, 340),
+    vec(440, 270),
+    vec(330, 272),
+    vec(210, 280),
 ]
 fun walked(t: Double): Vec2 {
     val i = t.toInt()

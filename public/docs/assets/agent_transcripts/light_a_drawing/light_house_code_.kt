@@ -67,9 +67,22 @@ light.onPointer(::hand)
 
 // --- until someone takes the lamp, it walks through the house by itself
 val walk = [
-    vec(180, 160), vec(250, 270), vec(330, 272), vec(440, 180), vec(480, 120), vec(470, 240),
-    vec(555, 330), vec(520, 450), vec(555, 380), vec(740, 385), vec(740, 470), vec(700, 385),
-    vec(555, 340), vec(440, 270), vec(330, 272), vec(210, 280),
+    vec(180, 160),
+    vec(250, 270),
+    vec(330, 272),
+    vec(440, 180),
+    vec(480, 120),
+    vec(470, 240),
+    vec(555, 330),
+    vec(520, 450),
+    vec(555, 380),
+    vec(740, 385),
+    vec(740, 470),
+    vec(700, 385),
+    vec(555, 340),
+    vec(440, 270),
+    vec(330, 272),
+    vec(210, 280),
 ]
 fun walked(t: Double): Vec2 {
     val i = t.toInt()

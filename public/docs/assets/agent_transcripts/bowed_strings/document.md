@@ -57,7 +57,7 @@ is the bow's speed, and how high you are is how hard it presses. Shift-drag (or 
 records a stroke; with a pen it keeps the pressure, and "play the take" presses as you did.
 
 ```edn [field-box id="bow_pen" role="properties"]
-{"id" "bow_pen" "index" 1 "name" "draw a stroke" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "draw a stroke" "_tombstone" false "frame" #afield/rect [760.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_pen_code_.kt" "lines" 40 "characters" 1620 "sha256" "a5a278d994603e91dd88449e1d4d81e89fafaf54fb8a04cac52a63e9b1f057dc"}]}
+{"id" "bow_pen" "index" 1 "name" "draw a stroke" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "draw a stroke" "_tombstone" false "frame" #afield/rect [760.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_pen_code_.kt" "lines" 43 "characters" 1790 "sha256" "3a2faa6db4bd132bd24b496570b9c83ac30e793213f6696f9f29cfbda20a6047"}]}
 ```
 
 ```kotlin [field-property box="bow_pen" name="code" path="bow_pen_code_.kt"]
@@ -79,10 +79,9 @@ val swell =
     }
 lateinit var pad: GestureHandle
 controlGroup("bow") {
-    pad =
-        gesture("bow", initialTake = swell, pen = true, size = 300) {
-            fiddle.drag(travel = 0.25 * it.x, force = 0.1 * 10.0.pow(0.5 * (it.y + 1)))
-        }
+    pad = gesture("bow", initialTake = swell, pen = true, size = 300) {
+        fiddle.drag(travel = 0.25 * it.x, force = 0.1 * 10.0.pow(0.5 * (it.y + 1)))
+    }
     button("play the take") { if (it) fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25)) }
     slider("note", 55.0, 88.0, step = 1.0, initialValue = 62.0) { note.base = it.toFloat() }
     slider("level", 0.0, 1.0, step = 0.01, initialValue = 0.8) { level.base = it.toFloat() }
@@ -94,10 +93,14 @@ displayOpen("string")
 fiddle.stroke(BowStroke.fromPen(pad.penSamples, metres = 0.25))
 
 val start = AnimationClock.nowSeconds()
+var drawn = -1
 loop {
+    val seconds = AnimationClock.nowSeconds() - start
     val picture = fiddle.picture
-    if (picture != null) {
-        val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
+    // Twenty pictures a second is plenty, and leaves the sliders quick.
+    if (picture != null && (seconds * 20).toInt() != drawn) {
+        drawn = (seconds * 20).toInt()
+        val phase = seconds * picture.hz / 300
         lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
     }
 } + audio(fiddle, gain = level)
@@ -115,7 +118,7 @@ Launch this box, then move the sliders. Press harder and the note turns to a scr
 bow close to the bridge and press very lightly, and it thins out: the string slips twice a trip.
 
 ```edn [field-box id="bow_live" role="properties"]
-{"id" "bow_live" "index" 2 "name" "hold the bow" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "hold the bow" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_live_code_.kt" "lines" 31 "characters" 1407 "sha256" "fde4ddbf4ca88f227a3d331b5d94a60b3292bd09917b5394677ea0c07534e34a"}]}
+{"id" "bow_live" "index" 2 "name" "hold the bow" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "hold the bow" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_live_code_.kt" "lines" 35 "characters" 1593 "sha256" "11fe0b1178a558a9fda573f71711b6d76f8bf6f39a4fa06bc5715049cf71b100"}]}
 ```
 
 ```kotlin [field-property box="bow_live" name="code" path="bow_live_code_.kt"]
@@ -143,10 +146,14 @@ displayOpen("string")
 
 // The picture is one real period of the string, played back slowly: three seconds or less a trip.
 val start = AnimationClock.nowSeconds()
+var drawn = -1
 loop {
+    val seconds = AnimationClock.nowSeconds() - start
     val picture = fiddle.picture
-    if (picture != null) {
-        val phase = (AnimationClock.nowSeconds() - start) * picture.hz / 300
+    // Twenty pictures a second is plenty, and leaves the sliders quick.
+    if (picture != null && (seconds * 20).toInt() != drawn) {
+        drawn = (seconds * 20).toInt()
+        val phase = seconds * picture.hz / 300
         lines(picture.drawing(phase), channel = "string", w = 500.0, h = 280.0, sizePanel = true)
     }
 } + audio(fiddle, gain = level)
@@ -164,16 +171,26 @@ The open G, then a finger resting lightly on its middle. The finger stops every 
 moves there, and the note jumps an octave.
 
 ```edn [field-box id="bow_harmonics" role="properties"]
-{"id" "bow_harmonics" "index" 3 "name" "harmonics" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "harmonics" "_tombstone" false "frame" #afield/rect [20.0 2320.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_harmonics_code_.kt" "lines" 21 "characters" 951 "sha256" "b69579b53809fc86933ede80a89ddcf1afbe25871ebf0ecb21ce5d799318eeb6"}]}
+{"id" "bow_harmonics" "index" 3 "name" "harmonics" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "harmonics" "_tombstone" false "frame" #afield/rect [20.0 2320.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_harmonics_code_.kt" "lines" 31 "characters" 986 "sha256" "007a355ba4daa3ba7a6e1cb38abc95d0748ce6363facb8e4b6c8f30a066a23d5"}]}
 ```
 
 ```kotlin [field-property box="bow_harmonics" name="code" path="bow_harmonics_code_.kt"]
 // The open G, then a finger resting lightly on its middle. The finger stops every mode that
 // moves there, and the note jumps an octave.
 val touch = Param(0f).also { p -> p.supplier = { if (time < 2f) 0f else 0.5f } }
-val fiddle = BowedStrings(speed = Param(0.3f), force = Param(0.35f), position = Param(0.09f), pitch = Param(55f), touch = touch, touchAt = Param(0.5f), room = Param(0f))
+val fiddle = BowedStrings(
+    speed = Param(0.3f),
+    force = Param(0.35f),
+    position = Param(0.09f),
+    pitch = Param(55f),
+    touch = touch,
+    touchAt = Param(0.5f),
+    room = Param(0f),
+)
 val r = bowedRender(4.0, fiddle)
-fun spectrum(from: Double) = pianoSpectrumDb(r.mono, startSample = (from * 48_000).toInt(), fftSize = 32_768).take(820).map { max(it.toDouble(), -30.0) }
+fun spectrum(from: Double) = pianoSpectrumDb(r.mono, startSample = (from * 48_000).toInt(), fftSize = 32_768).take(820).map {
+    max(it.toDouble(), -30.0)
+}
 val open = spectrum(1.0)
 showSignals(
     "open G" to open,
@@ -203,7 +220,7 @@ A D bowed on the G string for two seconds. The open D string is tuned to it, and
 ring without being touched.
 
 ```edn [field-box id="bow_sympathy" role="properties"]
-{"id" "bow_sympathy" "index" 4 "name" "sympathy" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "sympathy" "_tombstone" false "frame" #afield/rect [760.0 1720.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_sympathy_code_.kt" "lines" 28 "characters" 902 "sha256" "b63478d7b7a5cc39ce6d24cf3fa813240cc6b6ce03121e7084079c348c09abe3"}]}
+{"id" "bow_sympathy" "index" 4 "name" "sympathy" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "sympathy" "_tombstone" false "frame" #afield/rect [760.0 1720.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_sympathy_code_.kt" "lines" 32 "characters" 905 "sha256" "0069201d63e424d13c555fad4ad1fbbeedb7dcc37edcbdaa035279b4436002c9"}]}
 ```
 
 ```kotlin [field-property box="bow_sympathy" name="code" path="bow_sympathy_code_.kt"]
@@ -211,14 +228,18 @@ ring without being touched.
 // ring without being touched.
 val energy = List(4) { mutableListOf<Double>() }
 val times = mutableListOf<Double>()
-val r =
-    bowedRender(4.0, BowedStrings(room = Param(0f)), blockFrames = 512, eachBlock = { b ->
+val r = bowedRender(
+    4.0,
+    BowedStrings(room = Param(0f)),
+    blockFrames = 512,
+    eachBlock = { b ->
         times += b.frame / 48_000.0
         b.energies.forEachIndexed { s, e -> energy[s] += 10 * log10(e + 1e-12) }
-    }) {
-        noteOn(62, 0.7, atFrame = 0, onString = 0)
-        noteOff(62, atFrame = 96_000)
-    }
+    },
+) {
+    noteOn(62, 0.7, atFrame = 0, onString = 0)
+    noteOff(62, atFrame = 96_000)
+}
 showSignals(
     "G string, bowed" to energy[0],
     "open D" to energy[1],
@@ -242,7 +263,7 @@ displayOpen("sound")
 <!-- field-box id="bow_rosin" index="5" -->
 
 ```edn [field-box id="bow_rosin" role="properties"]
-{"id" "bow_rosin" "index" 5 "name" "hot rosin" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "hot rosin" "_tombstone" false "frame" #afield/rect [760.0 2320.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_rosin_code_.kt" "lines" 33 "characters" 1278 "sha256" "a7ff8c882e579bde8bbda0b7330fbb70b5a3c31ba4ef046ed0cf808267f89a33"}]}
+{"id" "bow_rosin" "index" 5 "name" "hot rosin" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "hot rosin" "_tombstone" false "frame" #afield/rect [760.0 2320.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_rosin_code_.kt" "lines" 32 "characters" 1198 "sha256" "eb4163fa667164b952b0929e522f2b0fca9c10dc1a85b191301321adbe0e0d44"}]}
 ```
 
 ```kotlin [field-property box="bow_rosin" name="code" path="bow_rosin_code_.kt"]
@@ -256,27 +277,26 @@ Friction against sliding speed over one period, for the two laws. The curve goes
 along one line. The thermal law makes a loop: the slip heats the rosin, so it holds less on
 the way back than it did on the way out.
 */
-val plot =
-    Plotly.plot {
-        for (law in Rosin.entries) scatter {
-            val run = bowOneString(speed = 0.2, force = 0.4, position = 0.13, seconds = 1.0, rosin = law)
-            val slip = run.lastPeriods(run.slip, 1.0)
-            val friction = run.lastPeriods(run.friction, 1.0)
-            val slipping = slip.indices.filter { slip[it] != 0f }
-            name = law.name
-            mode = ScatterMode.lines
-            x.set(slipping.map { slip[it] })
-            y.set(slipping.map { friction[it] / 0.4 })
-            line { color(signalPalette[law.ordinal]) }
-        }
-        layout {
-            title = "Friction over one slip"
-            width = 560
-            height = 360
-            xaxis { title = "sliding speed, m/s" }
-            yaxis { title = "friction over bow force" }
-        }
+val plot = Plotly.plot {
+    for (law in Rosin.entries) scatter {
+        val run = bowOneString(speed = 0.2, force = 0.4, position = 0.13, seconds = 1.0, rosin = law)
+        val slip = run.lastPeriods(run.slip, 1.0)
+        val friction = run.lastPeriods(run.friction, 1.0)
+        val slipping = slip.indices.filter { slip[it] != 0f }
+        name = law.name
+        mode = ScatterMode.lines
+        x.set(slipping.map { slip[it] })
+        y.set(slipping.map { friction[it] / 0.4 })
+        line { color(signalPalette[law.ordinal]) }
     }
+    layout {
+        title = "Friction over one slip"
+        width = 560
+        height = 360
+        xaxis { title = "sliding speed, m/s" }
+        yaxis { title = "friction over bow force" }
+    }
+}
 display("friction", plot.darkMode())
 displayOpen("friction")
 ```
@@ -286,19 +306,25 @@ displayOpen("friction")
 <!-- field-box id="bow_body" index="6" -->
 
 ```edn [field-box id="bow_body" role="properties"]
-{"id" "bow_body" "index" 6 "name" "your own body" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "your own body" "_tombstone" false "frame" #afield/rect [20.0 2920.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_body_code_.kt" "lines" 18 "characters" 768 "sha256" "60544339dfa8f6e631b0838f3491c002fbb2909e7ca8db1ab19d6c1c5edc7697"}]}
+{"id" "bow_body" "index" 6 "name" "your own body" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "your own body" "_tombstone" false "frame" #afield/rect [20.0 2920.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_body_code_.kt" "lines" 24 "characters" 1199 "sha256" "899be171964dd4494fd6bfea1a051527ec0648b4713ea435ab1f23a724b124b6"}]}
 ```
 
 ```kotlin [field-property box="bow_body" name="code" path="bow_body_code_.kt"]
 import afield.audio.modal.drumMesh
+import afield.audio.modal.drumMeshFitted
 
 /*
-The body is whatever you draw. Change the outline and run: its modes are found as Eigendrum
+Press Alt+D, draw a closed shape with the pencil, press Alt+D again and run this box: your last
+stroke is the body. Until you draw one it is a shape we drew. Its modes are found as Eigendrum
 finds a drum's, tuned so the lowest is at 270 Hz, and the strings push it at the bridge.
 */
-val outline = BowedDocs.violinOutline
-val modes = drumMesh(outline, 0.05).modes(60)
-val body = BowedBody.drawn(modes, bridgeX = 0.28, bridgeY = 0.45, lowestHz = 270.0)
+val stroke = notation.strokes.lastOrNull()?.toFLine()
+// More cells across is a finer mesh, and much slower: twice as many take about eight times as long.
+val mesh = if (stroke != null) drumMeshFitted(stroke, 32) else drumMesh(BowedDocs.drawnOutline, 1.0 / 32)
+val modes = mesh.modes(60)
+
+// A little off centre, where more of the modes move.
+val body = BowedBody.drawn(modes, bridgeX = mesh.x.average() + 0.035, bridgeY = mesh.y.average(), lowestHz = 270.0)
 
 lines(modes.modeMesh(3), channel = "body", w = 300.0, h = 300.0, fitToSize = true)
 val r = bowedRender(9.0, BowedStrings(body = body)) {
@@ -338,7 +364,7 @@ displayOpen("phrase")
 <!-- field-box id="bow_wedge" index="8" -->
 
 ```edn [field-box id="bow_wedge" role="properties"]
-{"id" "bow_wedge" "index" 8 "name" "where it plays" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "where it plays" "_tombstone" false "frame" #afield/rect [20.0 1720.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_wedge_code_.kt" "lines" 63 "characters" 2392 "sha256" "318e00b9daf0b9c552f07defbe7fb206eb470541a28b0a56be299b4ccd652ace"}]}
+{"id" "bow_wedge" "index" 8 "name" "where it plays" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "where it plays" "_tombstone" false "frame" #afield/rect [20.0 1720.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bow_wedge_code_.kt" "lines" 66 "characters" 2280 "sha256" "7478a9449f11747e5d8b789349d1da4b24c21eec3892eae2c16028dad52fa7f4"}]}
 ```
 
 ```kotlin [field-property box="bow_wedge" name="code" path="bow_wedge_code_.kt"]
@@ -359,50 +385,53 @@ val body = BowedBody.violin()
 val places = List(n) { 0.02 * 12.0.pow(it / (n - 1.0)) }
 val forces = List(n) { 0.02 * 200.0.pow(it / (n - 1.0)) }
 val cells =
-    places.flatMap { b -> forces.map { f -> b to f } }.parallelStream().map { (b, f) ->
-        Triple(b, f, bowOneString(g, speed = 0.2, force = f, position = b, started = true).motion)
-    }.toList()
+    places
+        .flatMap { b -> forces.map { f -> b to f } }
+        .parallelStream()
+        .map { (b, f) ->
+            Triple(b, f, bowOneString(g, speed = 0.2, force = f, position = b, started = true).motion)
+        }
+        .toList()
 
-val plot =
-    Plotly.plot {
-        fun dots(label: String, tint: String, vararg motions: BowedMotion) = scatter {
-            val those = cells.filter { it.third in motions }
-            name = label
-            mode = ScatterMode.markers
-            x.set(those.map { it.first })
-            y.set(those.map { it.second })
-            marker {
-                size = 11
-                color(tint)
-            }
-        }
-        fun limit(label: String, force: (Double) -> Double) = scatter {
-            name = label
-            mode = ScatterMode.lines
-            val inside = places.filter { force(it) in 0.02..4.0 }
-            x.set(inside)
-            y.set(inside.map(force))
-            line { color("#ffffff") }
-        }
-        dots("one slip: the note", "#7ad9ff", BowedMotion.Helmholtz)
-        dots("two or more: thin", "#5b5f8a", BowedMotion.ManySlips, BowedMotion.Sliding)
-        dots("no rhythm: scratch", "#ff9e4a", BowedMotion.Raucous)
-        limit("Schelleng's most") { schellengMost(g, 0.2, it) }
-        limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
-        layout {
-            title = "Open G, bowed at 0.2 m/s"
-            width = 700
-            height = 440
-            xaxis {
-                type = AxisType.log
-                title = "bow to bridge, fraction of the string"
-            }
-            yaxis {
-                type = AxisType.log
-                title = "bow force, N"
-            }
+val plot = Plotly.plot {
+    fun dots(label: String, tint: String, vararg motions: BowedMotion) = scatter {
+        val those = cells.filter { it.third in motions }
+        name = label
+        mode = ScatterMode.markers
+        x.set(those.map { it.first })
+        y.set(those.map { it.second })
+        marker {
+            size = 11
+            color(tint)
         }
     }
+    fun limit(label: String, force: (Double) -> Double) = scatter {
+        name = label
+        mode = ScatterMode.lines
+        val inside = places.filter { force(it) in 0.02..4.0 }
+        x.set(inside)
+        y.set(inside.map(force))
+        line { color("#ffffff") }
+    }
+    dots("one slip: the note", "#7ad9ff", BowedMotion.Helmholtz)
+    dots("two or more: thin", "#5b5f8a", BowedMotion.ManySlips, BowedMotion.Sliding)
+    dots("no rhythm: scratch", "#ff9e4a", BowedMotion.Raucous)
+    limit("Schelleng's most") { schellengMost(g, 0.2, it) }
+    limit("Schelleng's least") { schellengLeast(g, 0.2, it, body) }
+    layout {
+        title = "Open G, bowed at 0.2 m/s"
+        width = 700
+        height = 440
+        xaxis {
+            type = AxisType.log
+            title = "bow to bridge, fraction of the string"
+        }
+        yaxis {
+            type = AxisType.log
+            title = "bow force, N"
+        }
+    }
+}
 display("wedge", plot.darkMode())
 displayOpen("wedge")
 ```
