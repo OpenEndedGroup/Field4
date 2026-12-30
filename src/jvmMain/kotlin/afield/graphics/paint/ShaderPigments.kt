@@ -27,7 +27,6 @@ import afield.runtime.lifecycle.LedgerSlot
 import afield.runtime.lifecycle.LifecycleLedger
 import afield.runtime.lifecycle.ReleasePolicy
 import afield.runtime.lifecycle.RunScope
-import afield.runtime.lifecycle.Runloop
 
 /**
  * Watercolour pigments outside the paint engine: the colour of paint dried on something, for a shader and for Kotlin.
@@ -117,7 +116,6 @@ class ShaderPigments internal constructor(
 ) {
     private val lock = Any()
     private var latest: List<WaterPigment> = emptyList()
-    private var asked = -1L
     private var failure: String? = null
     private val served = Served()
     internal val records = RecordBuffer(PREFIX + name, 4 * MOST, { pack(pigments) }) { frame(it) }
@@ -125,16 +123,8 @@ class ShaderPigments internal constructor(
     /** How many times a shader has been compiled for this palette, the first time included. */
     val compiles: Int get() = served.compiles
 
-    /** The pigments this frame. The block given to [pigmentsHere] runs once in each tick of Field's run loop. */
-    val pigments: List<WaterPigment>
-        get() = synchronized(lock) {
-            val now = Runloop.runLoop.frame
-            if (asked != now) {
-                latest = checked(block())
-                asked = now
-            }
-            latest
-        }
+    /** The pigments now. This runs the block given to [pigmentsHere], as each frame does. */
+    val pigments: List<WaterPigment> get() = synchronized(lock) { checked(block()).also { latest = it } }
 
     private fun checked(list: List<WaterPigment>) = list.also {
         require(it.size in 1..MOST) { "a palette has from 1 to $MOST pigments, not ${it.size}" }
@@ -142,7 +132,6 @@ class ShaderPigments internal constructor(
 
     internal fun use(next: () -> List<WaterPigment>) = synchronized(lock) {
         latest = checked(next())
-        asked = Runloop.runLoop.frame
         block = next
     }
 

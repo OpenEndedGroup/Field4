@@ -67,6 +67,13 @@ class PigmentsIncludeTest {
         owner.pigmentsHere("paint") { [rose, gold, blue] }
         assertTrue(first != pigmentsIncludeSource(below, "paint"))
         assertEquals(2, paint.compiles)
+        // a button that changes the list and then asks for a colour gets the new one, in the same tick
+        var list = [blue]
+        val ground = Vec4(1f, 1f, 1f, 1f)
+        val changing = owner.pigmentsHere("changing") { list }
+        assertEquals((blue * 1.0).over(ground), changing.over(ground, 1.0))
+        list = [gold]
+        assertEquals((gold * 1.0).over(ground), changing.over(ground, 1.0))
         // one that cannot be used leaves the one before it
         assertFailsWith<IllegalArgumentException> { owner.pigmentsHere("paint") { [] } }
         assertEquals([rose, gold, blue], paint.pigments)

@@ -84,8 +84,6 @@ object ShaderPigmentsGpuSmoke {
                 if (n > 1) {
                     case = PigmentCases.mixtures(POINTS, COUNT, random)
                     probe.upload(inputs, case.inputs)
-                    // Run loop ticks are what make a palette ask its block again, and there are none in this process.
-                    box.pigmentsHere("paint") { case.pigments }
                     repeat(6) { renderer.render() }
                 }
                 probe.settle(output)
