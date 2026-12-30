@@ -33,9 +33,15 @@ object AutoDisposer {
     ) {
         private var cleanup: (() -> Unit)? = null
 
+        /** True once this has been released, or is waiting in a retirement queue to be: from then on no new frame may use it. */
+        @Volatile
+        var released = false
+            internal set
+
         @Synchronized
         fun updateCleanup(c: () -> Unit) {
             cleanup = c
+            released = false
             entries[ref] = this
         }
 
@@ -46,6 +52,7 @@ object AutoDisposer {
         private fun takeCleanup(): (() -> Unit)? {
             val action = cleanup
             cleanup = null
+            released = true
             entries.remove(ref, this)
             ready.remove(ref, this)
             return action
@@ -132,6 +139,7 @@ object AutoDisposer {
         tokens.sortedByDescending { it.order }.forEach { token ->
             if (entries[token.ref] === token) {
                 live++
+                token.released = true
                 enqueue(Runnable { token.runCleanup() })
             }
         }

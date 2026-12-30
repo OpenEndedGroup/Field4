@@ -1,6 +1,6 @@
 name: pigment_shaders
 description: >
-  Two simulations drawn as watercolour on paper. The palette box declares three pigments, and shaders beneath it
+  Two simulations drawn in paint, on black or on paper. The palette box declares three pigments, and shaders beneath it
   include them and ask for the colour of an amount of paint. One sheet is two inks carried by moving water, a glaze each, the
   other three kinds of slime mould whose trails mix. Requires Vulkan and the native paint library.
 docs:
@@ -28,8 +28,13 @@ operations:
       properties:
         code: |
           // The shaders beneath this box paint with these three. Change them while a sheet is running.
-          prop(palette) = [Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose]
+          prop(palette) = [Gouaches.turquoise, Gouaches.naplesYellow, Gouaches.coral]
           prop<ShaderPigments>(paint) = pigmentsHere("paint") { palette }
+
+          // What they paint on. Gouache is opaque and shows on either; watercolour needs the paper's light behind it.
+          val black = Vec4(0f, 0f, 0f, 1f)
+          val paper = Vec4(0.97f, 0.95f, 0.91f, 1f)
+          prop(ground) = black
 
           // How much paint there is, in µg/mm², where a simulation says 1, and how much of it gathers in the paper's hollows.
           prop(strength) = 1.0
@@ -37,12 +42,18 @@ operations:
 
           // The same calculation in Kotlin. Each pigment gets stronger from left to right, then glazes over the next one.
           fun swatches() {
-              val paper = Vec4(0.97f, 0.95f, 0.91f, 1f)
-              val drawn = mutableListOf<FLine>()
+              val drawn = mutableListOf(
+                  fline {
+                      rect(-8, -8, 278, 104)
+                      filled = true
+                      stroked = false
+                      color = ground
+                  }
+              )
               for (row in 0..2) for (column in 0..5) {
                   val amounts = DoubleArray(3) { if (it == row) 0.06 * 2.2.pow(column) else 0.0 }
                   val under =
-                      if (column < 3) paper else paint.over(paper, *DoubleArray(3) { if (it == (row + 1) % 3) 0.6 else 0.0 })
+                      if (column < 3) ground else paint.over(ground, *DoubleArray(3) { if (it == (row + 1) % 3) 0.6 else 0.0 })
                   drawn += fline {
                       rect(column * 44, row * 30, 42, 28)
                       filled = true
@@ -58,20 +69,32 @@ operations:
               swatches()
           }
 
+          fun paintOn(sheet: Vec4) {
+              ground = sheet
+              swatches()
+          }
+
           controlGroup("pigments") {
+              button("on black") { down -> if (down) paintOn(black) }
+              button("on paper") { down -> if (down) paintOn(paper) }
               slider("strength", 0.0, 4.0, step = 0.01, initialValue = strength) { strength = it }
               slider("grain", 0.0, 0.6, step = 0.01, initialValue = grain) { grain = it }
-              button("ultramarine, cadmium, rose") { down ->
+              button("gouache: turquoise, yellow, coral") { down ->
+                  if (down) paintWith(Gouaches.turquoise, Gouaches.naplesYellow, Gouaches.coral)
+              }
+              button("gouache: cerulean, white, orange") { down ->
+                  if (down) paintWith(Gouaches.cerulean, Gouaches.titaniumWhite, Gouaches.cadmiumOrange)
+              }
+              button("watercolour: ultramarine, cadmium, rose") { down ->
                   if (down) paintWith(Watercolors.ultramarine, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose)
               }
-              button("viridian, sienna, ultramarine") { down ->
+              button("watercolour: viridian, sienna, ultramarine") { down ->
                   if (down) paintWith(Watercolors.viridian, Watercolors.burntSienna, Watercolors.ultramarine)
               }
-              button("sumi, sienna, rose") { down ->
-                  if (down) paintWith(Watercolors.sumi, Watercolors.burntSienna, Watercolors.quinacridoneRose)
-              }
-              colorPicker("my own first pigment", Vector4f(0.1f, 0.45f, 0.5f, 1f)) {
-                  paintWith(WaterPigment.of("mine", Vec4(it)), palette[1], palette[2])
+              val offered = Vector4f(0.66f, 0.42f, 0.95f, 1f)
+              colorPicker("my own first pigment", offered) {
+                  // The picker reports the colour it opens with too, and that isn't a choice.
+                  if (it.distance(offered) > 0.01f) paintWith(Gouaches.of("mine", Vec4(it)), palette[1], palette[2])
               }
           }
           swatches()
@@ -100,7 +123,7 @@ operations:
       frame: { x: 760, y: 150, w: 210, h: 68 }
       properties:
         code: |
-          // Launch this and then ink on paper, or slime and then slime on paper. Two baths of moving water, one ink in each.
+          // Launch this and then ink sheet, or slime and then slime sheet. Two baths of moving water, one ink in each.
           fun bath(named: String, configure: ShaderSmokeSettings.() -> Unit) = ShaderSmokeSystem {
               name = named
               width = 450
@@ -112,7 +135,7 @@ operations:
               buoyancy = 0.03f
               vorticity = 0.35f
               configure()
-          }.also { renderer.renderList.preTargets[named] = it }
+          }.also { it.installInto(withPreview = false) }
 
           // How much ink there is, in the red channel. The first rises and the second falls.
           prop<HasImageView>(rising) = bath("pigment-rising") {
@@ -128,7 +151,7 @@ operations:
           }
   - create:
       box: pigment_ink_sheet
-      name: ink on paper
+      name: ink sheet
       frame: { x: 760, y: 280, w: 210, h: 68 }
       properties:
         code: |
@@ -142,6 +165,7 @@ operations:
           quad.tooth = { tooth }
           quad.strength = { strength.f }
           quad.grain = { grain.f }
+          quad.ground = { ground }
           quad.set(3, 0) {}
         vertex: |
           #version 450
@@ -164,6 +188,7 @@ operations:
               Tooth tooth;
               float strength;
               float grain;
+              vec4 ground;
           } pc;
 
           #include "pigments/paint"
@@ -174,7 +199,7 @@ operations:
               float settled = pc.strength * exp(-pc.grain * pc.tooth.v[at.y * 1800 + at.x]);
 
               // How much of each ink the water has carried here. One sheet dries before the next is laid over it.
-              vec3 light = vec3(0.93, 0.89, 0.8);
+              vec3 light = pow(pc.ground.rgb, vec3(2.2));
               light = paint_over(vec3(0, 0, textureLod(rising, uv, 0).r) * settled, light);
               light = paint_over(vec3(textureLod(falling, uv, 0).r, 0, 0) * settled, light);
               color = vec4(light, 1);
@@ -185,7 +210,7 @@ operations:
       frame: { x: 760, y: 620, w: 210, h: 68 }
       properties:
         code: |
-          // Launch this and then slime on paper. Three kinds of slime mould, each with a pigment of its own.
+          // Launch this and then slime sheet. Three kinds of slime mould, each with a pigment of its own.
           val slime = ShaderPhysarumSystem {
               name = "pigment-slime"
               width = 1800
@@ -207,7 +232,7 @@ operations:
           }
   - create:
       box: pigment_slime_sheet
-      name: slime on paper
+      name: slime sheet
       frame: { x: 760, y: 900, w: 210, h: 68 }
       properties:
         code: |
@@ -221,6 +246,7 @@ operations:
           quad.tooth = { tooth }
           quad.strength = { strength.f }
           quad.grain = { grain.f }
+          quad.ground = { ground }
           quad.set(3, 0) {}
         vertex: |
           #version 450
@@ -242,6 +268,7 @@ operations:
               Tooth tooth;
               float strength;
               float grain;
+              vec4 ground;
           } pc;
 
           #include "pigments/paint"
@@ -253,7 +280,7 @@ operations:
 
               // One pigment in each channel. Where trails cross, the paint mixes.
               vec3 amounts = 0.05 * textureLod(trails, uv, 0).rgb;
-              color = vec4(paint_over(amounts * settled, vec3(0.93, 0.89, 0.8)), 1);
+              color = vec4(paint_over(amounts * settled, pow(pc.ground.rgb, vec3(2.2))), 1);
           }
   - connect: { parent: pigment_press, child: pigment_palette }
   - connect: { parent: pigment_palette, child: pigment_paper }

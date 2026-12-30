@@ -257,6 +257,8 @@ vec4 N_pigment(int i) { return vec4(N_k(4 * i), N_k(4 * i + 1), N_k(4 * i + 2), 
  * - `int <name>_count`: how many pigments there are.
  *
  * With [Watercolors], 0.1 µg/mm² is a tint, 1 is a strong wash and 5 is nearly as deep as the pigment goes.
+ * They are nearly transparent, and show by the light that the ground sends back through them, so on black they all but vanish. For a
+ * black or dark ground use [Gouaches], or give [WaterPigment.of] an `opacity` near 1.
  *
  * The palette lasts until this box is deleted, or makes another by the same name.
  *

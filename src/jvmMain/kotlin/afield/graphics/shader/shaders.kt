@@ -6085,6 +6085,9 @@ private fun Box.textureResolverFor(previousResolver: (Introspected.Texture) -> P
             ?: throw Exception(" can't find anything to build a texture out of from this box to ${textureSpec.name}")
     }
 
+/** What a shader samples when the box that owned its texture has been deleted: nothing, as one transparent pixel. */
+private fun nothingToSample(): HasImageView = LoadedTexture.stubTexture(rgba = floatArrayOf(0f, 0f, 0f, 0f))
+
 /**
  * Field's by-name search for a shader sampler: this box's [customTextureResolver], then anything
  * named [name] in the box, its properties and its parents that can be sampled
@@ -6092,7 +6095,7 @@ private fun Box.textureResolverFor(previousResolver: (Introspected.Texture) -> P
  * `RenderToTexture`, in that order). `null` when nothing matches.
  *
  * A texture found in another box is followed ([NeighbourTexture]): run that box again and the shader
- * samples its new texture from the next frame.
+ * samples its new texture from the next frame. Delete it and the shader samples transparent black.
  */
 internal fun Box.findTextureByNameOrNull(name: String): Pair<HasImageViewArray, TextureSampler>? {
     lprintln("debug,graphics", "searching for texture $name")
@@ -6105,11 +6108,11 @@ internal fun Box.findTextureByNameOrNull(name: String): Pair<HasImageViewArray, 
 
     val r = findWithNameOrNull<HasImageViewArray>(this, name)?.let { provider ->
         val (views, sampler) = fromViews(provider, name)
-        (NeighbourTexture.following(this, name, provider) ?: views) to sampler
+        (NeighbourTexture.following(this, name, provider, ::nothingToSample) ?: views) to sampler
     }
         ?: findWithNameOrNull<HasImageView>(this, name)?.let { hv ->
             val (views, sampler) = fromViews(listOf(hv), name)
-            (NeighbourTexture.following(this, name, hv) ?: views) to sampler
+            (NeighbourTexture.following(this, name, hv, ::nothingToSample) ?: views) to sampler
         }
         ?: findWithNameOrNull<ImageView>(this, name)?.let { view -> fromViews(listOf(view), name) }
         ?: findWithNameOrNull<Array<HasImageView>>(this, name)?.let { arr -> fromViews(arr.toList(), name) }

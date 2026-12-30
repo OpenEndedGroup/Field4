@@ -18,45 +18,53 @@ import afield.graphics.vulkan.device.CommandBuffer
 /**
  * The texture called [name] in a box above [reader], looked up again each time it is bound.
  *
- * [first] is what the name meant when the module was built, and stays bound while the name is
- * missing, holds something that can't be sampled, or holds a different number of views from the
- * descriptor the module was built with. The lookup is not a tracked property read, so a new texture
- * does not run [reader] again.
+ * What the name meant last stays bound while the name is missing, or holds something that can't stand
+ * in for it. If that texture has been released, because its box was deleted, [blank] is bound instead.
+ * The lookup is not a tracked property read, so a new texture does not run [reader] again.
  */
 internal class NeighbourTexture(
     private val reader: Box,
     private val name: String,
     first: Any,
+    private val released: (HasImageView) -> Boolean = { it.imageView.released },
+    private val viewType: (HasImageView) -> Int = { it.imageView.imageViewData.viewType },
+    private val blank: HasImageView?,
 ) : HasImageViewArray, PreparesSampledImages {
     private var current: Any = first
-    private val count = viewsOf(first)?.size ?: 0
+    private val shape = viewsOf(first).map(viewType)
 
-    private fun latest(): Any {
+    /** The first of [source]'s views, as many as the descriptor takes; null if they don't fit it, or are gone. */
+    private fun usable(source: Any): List<HasImageView>? = viewsOf(source).take(shape.size)
+        .takeIf { views -> views.none(released) && views.map(viewType) == shape }
+
+    private fun latest(): List<HasImageView> {
         val now = supplierOf(reader, name)?.second
-        if (now != null && now !== current && viewsOf(now)?.size == count) current = now
-        return current
+        if (now != null && now !== current) usable(now)?.let {
+            current = now
+            return it
+        }
+        return usable(current) ?: blank?.let { b -> shape.map { b } } ?: viewsOf(current)
     }
 
-    override val imageViewArray: List<HasImageView>
-        get() = viewsOf(latest()).orEmpty()
+    override val imageViewArray: List<HasImageView> get() = latest()
 
     override fun prepareSampledImagesFor(command: CommandBuffer) {
-        val source = latest()
+        val views = latest()
+        if (views.firstOrNull() === blank) return
+        val source = current
         (source as? PreparesSampledImages)?.prepareSampledImagesFor(command)
-        viewsOf(source).orEmpty().forEach { view ->
-            if (view !== source) (view as? PreparesSampledImages)?.prepareSampledImagesFor(command)
-        }
+        views.forEach { view -> if (view !== source) (view as? PreparesSampledImages)?.prepareSampledImagesFor(command) }
     }
 
     companion object {
         /**
-         * [found], or a [NeighbourTexture] following it when it came from a box other than [reader].
-         * A box's own textures are left as they were found: running that box rebuilds its modules
-         * too, and a box may put several textures under one name in turn, a module for each.
+         * A [NeighbourTexture] following [found] when it came from a box other than [reader], and null
+         * when it is [reader]'s own. Running a box rebuilds its modules along with its textures, and a
+         * box may put several textures under one name in turn, a module for each.
          */
-        fun following(reader: Box, name: String, found: Any): HasImageViewArray? {
+        fun following(reader: Box, name: String, found: Any, blank: () -> HasImageView?): HasImageViewArray? {
             val (supplier, value) = supplierOf(reader, name) ?: return null
-            return if (supplier === reader || value !== found) null else NeighbourTexture(reader, name, found)
+            return if (supplier === reader || value !== found) null else NeighbourTexture(reader, name, found, blank = blank())
         }
 
         /** The nearest box, from [reader] upwards, with something to sample under [name]: an array of views before a single one, as `findTextureByNameOrNull` looks. */
@@ -70,10 +78,10 @@ internal class NeighbourTexture(
             return single
         }
 
-        private fun viewsOf(source: Any): List<HasImageView>? = when (source) {
+        private fun viewsOf(source: Any): List<HasImageView> = when (source) {
             is HasImageViewArray -> source.imageViewArray
             is HasImageView -> listOf(source)
-            else -> null
+            else -> emptyList()
         }
     }
 }

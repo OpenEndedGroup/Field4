@@ -65,6 +65,30 @@ same box makes another by that name (`ReleasePolicy.KEYED`). It is not released 
 again: a fragment run in the palette's box would otherwise take the pigments from under a shader that is
 drawing with them.
 
+## On black
+
+The engine makes `k` and `s` from a colour, a strength and an opacity (`AqPigment::new`): `k / s` is
+the colour's own ratio divided by the opacity. So opacity 1 is the only one whose thick paint is the
+colour asked for. Below 1 it is darker, above 1 paler. What shows on black depends on `s` alone, and
+`s` is `strength * opacity / (the colour's mean ratio)`. For a fixed strength it therefore varies a hundredfold
+between colours: a white and an orange need strengths of 0.02 and 67 to scatter alike.
+`Gouaches.of` takes opacity 1 and solves for the strength that gives `s = 4` per µg/mm², which covers black
+at about 1 µg/mm². The 4 and the eight colours were chosen by looking.
+
+## Running one box while its neighbours draw
+
+`pigment_shaders` has the simulation in one box and the shader that samples it in the box beneath. A
+module looks its textures up by name once, when it is built, so running the simulation again used to
+leave the shader sampling images that had been released: a blank picture, Vulkan messages, and possibly a
+crash. A texture found in another box is now looked up again at every bind (`NeighbourTexture.kt`).
+A replacement that doesn't fit the descriptor is ignored, and when the texture is released with nothing to
+replace it the shader samples transparent black. A box's own textures are still held as they were
+found, because a box may put several under one name in turn.
+
+Deleting a simulation's box used to crash Field, with or without a neighbour. Its images and
+pipelines were released but its pass stayed in the renderer's `preTargets`. The simulations in
+`simulation/agents` now put themselves there with `putOwned`, which takes them out again.
+
 ## Cost
 
 Frame time of a fragment shader that lays 400 layers at every pixel of an 1800 × 1200 window, on an

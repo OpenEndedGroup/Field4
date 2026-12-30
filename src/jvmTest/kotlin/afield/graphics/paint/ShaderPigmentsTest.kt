@@ -41,5 +41,21 @@ class ShaderPigmentsTest {
         }
     }
 
+    @Test
+    fun `gouache shows its colour on black, and watercolour does not`() {
+        val black = afield.math.linalg.Vec4(0f, 0f, 0f, 1f)
+        for (name in Gouaches.names) {
+            val thick = (Gouaches[name] * 200.0).over(black)
+            val again = Gouaches.of(name, thick)
+            assertTrue(abs(again.s - 4.0) < 1e-3, "$name scatters ${again.s}")
+            val light = (Gouaches[name] * 1.0).over(black)
+            assertTrue(abs(light.x - thick.x) < 0.16 && abs(light.y - thick.y) < 0.16 && abs(light.z - thick.z) < 0.16, "$name: $light, thick $thick")
+        }
+        val coral = (Gouaches.coral * 200.0).over(black)
+        assertTrue(abs(coral.x - 1f) < 0.05 && abs(coral.y - 0.36f) < 0.01 && abs(coral.z - 0.32f) < 0.01, "$coral")
+        val rose = (Watercolors.quinacridoneRose * 1.0).over(black)
+        assertTrue(maxOf(rose.x, rose.y, rose.z) < 0.35, "$rose")
+    }
+
     private fun rgb(v: Int) = afield.math.linalg.Vec4((v shr 16 and 255) / 255f, (v shr 8 and 255) / 255f, (v and 255) / 255f, 1f)
 }

@@ -4,6 +4,7 @@
 package afield.simulation.agents
 
 import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.targets.putOwned
 import afield.graphics.vulkan.util.AutoDisposer
 import afield.data.collections.invoke
 import afield.data.collections.r
@@ -281,7 +282,7 @@ class ShaderBmlSystem(
         previewName: String = "${settings.name}-preview",
         previewViewport: Rect? = null
     ): ModulePointer? {
-        renderTarget.preTargets["${settings.name}-simulation"] = this
+        renderTarget.preTargets.putOwned("${settings.name}-simulation", this, renderer)
         return if (withPreview) blitToScreen(renderTarget, previewName, previewViewport) else null
     }
 

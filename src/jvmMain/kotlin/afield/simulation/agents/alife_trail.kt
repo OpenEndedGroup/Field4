@@ -6,6 +6,7 @@ package afield.simulation.agents
 import afield.app.protocol.Rect
 import afield.document.context.fromContext
 import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.targets.putOwned
 import afield.graphics.vulkan.util.AutoDisposer
 import afield.graphics.render.Mesh
 import afield.graphics.render.Module
@@ -299,7 +300,7 @@ class TrailField(
 
     /** Register this field as a pre-target of [renderTarget], so it steps once per frame. */
     fun installInto(renderTarget: RenderTarget = renderer.renderList) {
-        renderTarget.preTargets["${settings.name}-field"] = this
+        renderTarget.preTargets.putOwned("${settings.name}-field", this, renderer)
     }
 
     /**
