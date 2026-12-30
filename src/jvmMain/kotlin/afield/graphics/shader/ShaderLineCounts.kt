@@ -63,7 +63,11 @@ internal class ShaderSourceLines(
     }
 }
 
-/** The counters of one compiled stage: what each stands for, its buffers, and what has been read from them. */
+/**
+ * The counters of one compiled stage: what each stands for, its buffers, and what has been read from them.
+ *
+ * @param document the document of the box this was compiled for, whose texts its lines come from
+ */
 class ShaderLineProgram internal constructor(
     /** The stage, as the property it is written in: `fragment`, `compute`, … */
     val stage: String,
@@ -73,7 +77,6 @@ class ShaderLineProgram internal constructor(
     private val origins: List<Set<SpirvLine>>,
     /** The [ShaderLineCount.source] of the stage's own text, as against what it includes. */
     val source: String,
-    /** The document of the box this was compiled for, whose texts its lines come from. */
     document: String = "",
 ) {
     /** The storage buffer's binding. It is kept off the introspection's own lists, so generated bindings never see it. */
