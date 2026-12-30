@@ -3,7 +3,7 @@
 A file is a long row of numbers from 0 to 255. Give each number a grey, or each three of them a colour, and wrap the
 row at some width, and you have a picture. At the wrong width it is a slanted mess. At the right one:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="files_snap" video="assets/files_as_pictures/snap.mp4" video-width="1400" fps="20" transcript="../../dev_docs/agents/transcripts/files_as_pictures.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="files-snap" alt="A panel of slanted blue, brown and cream stripes with a blue edge on its right. A hand drags the edge, the stripes turn steeper and wider, and at a width of 1224 they lock into Vermeer's Girl with a Pearl Earring. The drag goes a little too far, so that she shears, and comes back."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="files_snap" video="assets/files_as_pictures/snap.mp4" fps="20" transcript="../../dev_docs/agents/transcripts/files_as_pictures.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="files-snap" alt="A panel of slanted blue, brown and cream stripes with a blue edge on its right. A hand drags the edge, the stripes turn steeper and wider, and at a width of 1224 they lock into Vermeer's Girl with a Pearl Earring. The drag goes a little too far, so that she shears, and comes back."}
 fun numbers(js: String) = ui.eval(js).toString().trim('[', ']').split(",").map { it.trim().toDouble() }
 
 ui.waitForSelector(".field-byte-view[aria-busy=false] .fbv-edge", 30000.0)
