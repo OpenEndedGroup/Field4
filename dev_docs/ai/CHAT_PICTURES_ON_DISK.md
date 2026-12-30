@@ -58,3 +58,7 @@ need the client to prove which text it already has, a change to the wire protoco
   opened on that document says they are missing or damaged. Before this it showed broken images.
 - `ai4_document_chat.md` (the document chat) is written as it is. It has no backups and nothing repeats it.
 - `ai4_blobs/` is never pruned.
+- Only Field resolves `ai4img:`. Other Markdown viewers, and Field's own offline viewer
+  (`offline-viewer.js`), show those pictures as broken images. Before this they were inline and showed.
+- A Field from before 2026-12-30 loads the references into the property. Its next chat turn compares them with
+  the session's pictures inline, finds a mismatch, and `AiSessionTree.reconcile` starts a new `import` root.

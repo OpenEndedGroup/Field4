@@ -182,8 +182,17 @@ chat's own file, and the next save tries again.
 A document from an older Field opens as it was. Its chat is converted the next time you change the
 document and it is saved; the backups it already has are not touched, and the older chat files
 among them are replaced as usual, ten saves later. Going the other way, **a Field from before
-30 December 2026 shows broken images** where the pictures were in a newer document. It loses
-nothing: it saves the references back as they are, and the pictures are there again in a newer Field.
+30 December 2026 shows broken images** where the pictures were in a newer document. It saves the
+references back as they are, so the pictures return in a newer Field. Two things do change if you
+work in the older one:
+
+- If you add to the chat there, the turns before that point become one block, and you can no longer
+  rewind to a turn inside it. The earlier turns are kept as a separate branch.
+- A box that you copy there into another document, save as a template or export takes the
+  references without the pictures.
+
+Another Markdown viewer shows the pictures in `document.md` and in the chat's file as broken images
+too, because only Field reads `ai4img:` references. The files in `ai4_blobs` open anywhere.
 
 [`AiImageBlobs`](reference/ai4.md#aiimageblobs-kt-aiimageblobs) does the conversion, and its
 documentation says when it refuses to make one.
