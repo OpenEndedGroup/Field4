@@ -78,7 +78,7 @@ as of 2026-07-29 (`git grep -l` over the whole tree, excluding the generated ref
 | `src/jvmMain/kotlin/afield/examples/stdlib/WfcGallery.kt` | `python3 tools/run_field_tests.py --id stdlib.wfc.gallery` |
 | `public/docs/wfc_examples.md` §7 — a real `capture="box"` fence that runs `Img.isoContourFLines` | regenerate `assets/wfc_examples/scalar-field.png` with `FIELD_DOCS_RUNNER_MODE=always`, then include the page in the two-run determinism audit |
 | `public/docs/spatial_geometry_examples.md` — eight capture fences | `--page spatial_geometry_examples.md --strict`, `MODE=always` |
-| `dev_docs/agents/transcripts/spatial_geometry_examples.yaml`, `wfc_worked_example.yaml` | `run_field_tests.py --id examples.demo-transcript.exec` |
+| `dev_docs/agents/transcripts/spatial_geometry_examples.yaml`, `wfc_worked_example.yaml` | `run_field_tests.py --tag demo-transcript` |
 | `public/docs/imaging_examples.md` | prose only — mentions `isoContourFLines`, does not execute it |
 | `ImagingFeaturesTest`, `SpatialGeometryTest` | `./gradlew jvmTest` |
 

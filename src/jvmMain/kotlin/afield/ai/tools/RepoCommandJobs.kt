@@ -199,7 +199,7 @@ object RepoCommandJobs {
 }
 
 @JsonClassDescription("Start one of the allowed repository commands in the background and return at once with its jobId " +
-    "(e.g. command `docs-build`, args [\"never\"]; or `field-test`, args [\"--id\", \"examples.demo-transcript.exec\"]). " +
+    "(e.g. command `docs-build`, args [\"never\"]; or `field-test`, args [\"--id\", \"examples.demo-transcript.exec-1\"]). " +
     "Use it for anything that may run longer than a minute — a docs build, a smoke test, a Gradle check — and RepoRunCommandRequest for a quick one. " +
     "Returns the jobId, its state after a moment (a command that fails at once comes back already exited, with its output) and the log path. " +
     "Then call RepoCommandStatusRequest with the jobId, which can wait up to 120 s per call. The job keeps running after this turn, so a later turn can check it. " +

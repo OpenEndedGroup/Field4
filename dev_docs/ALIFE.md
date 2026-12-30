@@ -686,7 +686,7 @@ ALIFE_GALLERY_DIR=/tmp/alife python3 tools/run_field_tests.py --id stdlib.alife.
 
 # replay the loadable demo through the real engine (compile + run + assert no error output)
 DEMO_TRANSCRIPT_ONLY=alife_worked_example AFIELD_DEMO_TRANSCRIPT_VERBOSE=alife_worked_example \
-  python3 tools/run_field_tests.py --id examples.demo-transcript.exec --port 952x
+  python3 tools/run_field_tests.py --tag demo-transcript --port 952x
 ```
 
 `AlifeGallery` writes to a temp dir by default (the "tests: no committed writes" invariant) and to

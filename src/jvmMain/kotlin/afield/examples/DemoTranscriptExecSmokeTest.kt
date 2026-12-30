@@ -22,18 +22,6 @@ import java.io.File
 import kotlin.script.experimental.api.ScriptDiagnostic
 import kotlin.system.exitProcess
 
-/*
-FIELD_TEST
-id: examples.demo-transcript.exec
-runner: jvm-main
-entrypoint: afield.examples.DemoTranscriptExecSmokeTest
-tags: [smoke, agents, transcript, docs, verification]
-timeoutSec: 2400
-expect:
-  exitCode: 0
-  stdoutContains:
-    - "DemoTranscriptExecSmokeTest ok"
-*/
 /**
  * Verification-integrity harness: executes / compiles the box bodies of *every* shipped demo
  * transcript under `dev_docs/agents/transcripts/` and asserts they carry no diagnostics.
@@ -64,7 +52,13 @@ expect:
  * overrun had also been hiding two real reds behind it (explainer_sound's editable drawings, broken
  * by a parameter reorder in `Box.lines`), which is the cost of a cap that is too tight.
  *
- * If it times out again, **measure before trimming**. `AFIELD_DEMO_TRANSCRIPT_VERBOSE=1` echoes what
+ * 2400 ran out on 2026-12-29 and again on 2026-12-30: with 515 transcripts, at a load average of 30-50,
+ * the sweep was at `faust_polyphony` after 34 minutes. No demo was stuck. So the catalog runs it as
+ * [DEMO_PARTS] parts, `examples.demo-transcript.exec-1` to `-4` ([DemoTranscriptExecPart1] and its
+ * siblings), each every fourth transcript under its own 2400 s limit. `run_field_tests.py --tag
+ * demo-transcript` runs them all; add a part when one gets near its limit.
+ *
+ * If a part times out, **measure before trimming**. `AFIELD_DEMO_TRANSCRIPT_VERBOSE=1` echoes what
  * the boxes printed, and the `evaluate=<n>s` lines in the run's stdout attribute the time to the
  * transcript being replayed when they were emitted — which is how the two numbers above were found.
  * And note the harness caches the catalog: a `timeoutSec` edit does nothing until
@@ -1518,8 +1512,19 @@ object DemoTranscriptExecSmokeTest {
         "create", "new-box", "box", "connect", "disconnect", "edit", "set", "set-string", "move", "frame", "set-rect", "wait",
     )
 
+    /** How many catalog tests share the sweep. */
+    internal const val DEMO_PARTS = 4
+
     @JvmStatic
-    fun main(args: Array<String>) {
+    fun main(args: Array<String>) = sweep(args, part = null)
+
+    /** Every [DEMO_PARTS]th transcript in name order, starting from [part] (1-based). */
+    internal fun runPart(part: Int) {
+        require(part in 1..DEMO_PARTS) { "part $part of $DEMO_PARTS" }
+        sweep(emptyArray(), part)
+    }
+
+    private fun sweep(args: Array<String>, part: Int?) {
         // First line, before anything can touch an AWT class, and for the same reason every jvm-main
         // gallery does it: this harness runs under `-XstartOnFirstThread` (added for GLFW by
         // `requiredAgentJvmArgs` in agent_backdoor.kt:856) and opens no window, so nothing pumps the
@@ -1554,6 +1559,7 @@ object DemoTranscriptExecSmokeTest {
 
         val yamls = (transcriptsDir.listFiles { f -> f.isFile && f.extension == "yaml" } ?: emptyArray())
             .sortedBy { it.name }
+            .filterIndexed { index, _ -> part == null || index % DEMO_PARTS == part - 1 }
             .filter { only == null || it.nameWithoutExtension in only }
         require(yamls.isNotEmpty()) { "No transcript yaml files found in ${transcriptsDir.absolutePath}" }
 
@@ -1591,8 +1597,9 @@ object DemoTranscriptExecSmokeTest {
             failures.forEach { System.err.println("  - $it") }
             exitProcess(1)
         }
-        println("DemoTranscriptExecSmokeTest ok — ${yamls.size} demos verified " +
-            "(${EXECUTE.size} executed, ${COMPILE_ONLY.size} compiled, ${KOTLINJS.size} kotlinjs)")
+        val names = yamls.map { it.nameWithoutExtension }
+        println("DemoTranscriptExecSmokeTest ok — ${yamls.size} demos verified${part?.let { " in part $it of $DEMO_PARTS" } ?: ""} " +
+            "(${names.count { it in EXECUTE }} executed, ${names.count { it in COMPILE_ONLY }} compiled, ${names.count { it in KOTLINJS }} kotlinjs)")
     }
 
     // ---- KOTLINJS: build the graph, then compile each kotlinjs box body Kotlin -> JS for real ----
@@ -1922,4 +1929,76 @@ object DemoTranscriptExecSmokeTest {
 
     private fun stripHtml(html: String): String =
         html.replace(Regex("<[^>]+>"), " ").replace("&lt;", "<").replace("&gt;", ">").trim()
+}
+
+/*
+FIELD_TEST
+id: examples.demo-transcript.exec-1
+runner: jvm-main
+entrypoint: afield.examples.DemoTranscriptExecPart1
+tags: [smoke, agents, transcript, docs, verification, demo-transcript]
+timeoutSec: 2400
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "DemoTranscriptExecSmokeTest ok"
+*/
+/** Part 1 of the demo sweep; see [DemoTranscriptExecSmokeTest]. */
+internal object DemoTranscriptExecPart1 {
+    @JvmStatic
+    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.runPart(1)
+}
+
+/*
+FIELD_TEST
+id: examples.demo-transcript.exec-2
+runner: jvm-main
+entrypoint: afield.examples.DemoTranscriptExecPart2
+tags: [smoke, agents, transcript, docs, verification, demo-transcript]
+timeoutSec: 2400
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "DemoTranscriptExecSmokeTest ok"
+*/
+/** Part 2 of the demo sweep; see [DemoTranscriptExecSmokeTest]. */
+internal object DemoTranscriptExecPart2 {
+    @JvmStatic
+    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.runPart(2)
+}
+
+/*
+FIELD_TEST
+id: examples.demo-transcript.exec-3
+runner: jvm-main
+entrypoint: afield.examples.DemoTranscriptExecPart3
+tags: [smoke, agents, transcript, docs, verification, demo-transcript]
+timeoutSec: 2400
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "DemoTranscriptExecSmokeTest ok"
+*/
+/** Part 3 of the demo sweep; see [DemoTranscriptExecSmokeTest]. */
+internal object DemoTranscriptExecPart3 {
+    @JvmStatic
+    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.runPart(3)
+}
+
+/*
+FIELD_TEST
+id: examples.demo-transcript.exec-4
+runner: jvm-main
+entrypoint: afield.examples.DemoTranscriptExecPart4
+tags: [smoke, agents, transcript, docs, verification, demo-transcript]
+timeoutSec: 2400
+expect:
+  exitCode: 0
+  stdoutContains:
+    - "DemoTranscriptExecSmokeTest ok"
+*/
+/** Part 4 of the demo sweep; see [DemoTranscriptExecSmokeTest]. */
+internal object DemoTranscriptExecPart4 {
+    @JvmStatic
+    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.runPart(4)
 }
