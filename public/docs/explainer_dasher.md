@@ -523,7 +523,7 @@ When you go back in the box above, letters leave this one too.
 A better guesser makes the likely places bigger, and you get there sooner. This box asks a language model on your own machine, at every space,
 which words it expects next, and gives them most of the room:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_whisper" capture-box="dasher_whisper" name="explainer-dasher-whisper" screenshot="assets/explainer_dasher/whisper.png" wait="12" w="860" padding="12" alt="Dasher after the words the capital of france is. The boxes for paris, located, not, a and what stand out, already spelled some way in. Below it says: after the capital of france is it expects paris, located, not, actually, a, what."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml" run-box="dasher_whisper" capture-box="dasher_whisper" name="explainer-dasher-whisper" screenshot="assets/explainer_dasher/whisper.png" wait="12" w="860" padding="12" alt="Dasher after the words the capital of france is. The boxes that begin located, not and paris are by far the biggest, already spelled some way in. Below it says: after the capital of france is it expects paris, located, not, actually, a, what."}
 import afield.math.coding.*
 import java.net.URI
 import java.net.http.HttpClient

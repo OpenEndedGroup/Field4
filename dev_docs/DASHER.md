@@ -57,13 +57,14 @@ to the browser, looking at the screen thirty times a second.
 | `thank you, david mackay.` | 87.6 | 39 |
 | `the whale is one number` | 35.7 | 26 |
 | `it is a kind of flying` | 48.3 | 37 |
+| `call me a cab` | 38.1 | 9 |
 
-Every one came out letter for letter, and flying back took the first four off again down to nothing or to where it was told to stop. The first notes of *Twinkle, Twinkle* and a hexagon were
+Every one came out letter for letter. Five were then flown back out of, letter by letter, to nothing or to the word asked for. How long a sentence takes depends mostly on how often the script sees the screen. The first notes of *Twinkle, Twinkle* and a hexagon were
 steered the same way.
 
 The page needs about 1 ms of work a frame for some 190 boxes. When the graphics processor was free it drew 118 to 120 frames a second with no gap over 28 ms. While
 the smoke suite was using it, the rate fell to between 15 and 90, with gaps up to 450 ms, and the profile showed the page idle and waiting.
-@@CLEAN@@
+Later, with only compiles running, it wrote `call me a cab` at 93 frames a second and came back out of it at 85.
 
 ## A guesser that takes its time
 
