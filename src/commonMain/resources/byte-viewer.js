@@ -141,13 +141,13 @@
     style.textContent = `
 .field-byte-view{box-sizing:border-box;background:#000;color:rgba(255,255,255,.8);font:11px/1.4 "Iosevka Web","IBM Plex Mono",ui-monospace,monospace;padding:10px 12px;border-radius:4px}
 .field-byte-view .fbv-bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:8px}
-.field-byte-view .fbv-title{flex:1;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.field-byte-view .fbv-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
 .field-byte-view label{display:flex;gap:5px;align-items:center;color:rgba(255,255,255,.55)}
 .field-byte-view button,.field-byte-view select,.field-byte-view input{box-sizing:border-box;height:24px;margin:0;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:#0c0c0c;color:rgba(255,255,255,.88);font:inherit;padding:0 7px}
 .field-byte-view button{min-width:24px;cursor:pointer}
 .field-byte-view button:hover{border-color:#63c7dc}
 .field-byte-view button[aria-pressed=true]{background:#17414a;border-color:#63c7dc}
-.field-byte-view input{width:74px;text-align:right;-moz-appearance:textfield}
+.field-byte-view input{width:58px;text-align:right;-moz-appearance:textfield}
 .field-byte-view input::-webkit-inner-spin-button{display:none}
 .field-byte-view :focus-visible{outline:1px solid #63c7dc;outline-offset:1px}
 .field-byte-view canvas{display:block;touch-action:none}
@@ -187,7 +187,7 @@
   stage.style.height = H + 'px'; gutter.style.width = GUTTER + 'px'; map.style.width = STRIP + 'px';
 
   let state = config.state, picture = null, widths = null, view = {row: config.page.row || 0, column: config.page.column || 0, zoom: config.page.zoom || 0};
-  let column = false, hover = null, asked = 0, dirty = true, mapDirty = true, loaded = -1, loading = false, held = false;
+  let column = false, hover = null, asked = 0, dirty = true, mapDirty = true, loaded = -1, loading = false, held = false, fitted = !config.page.zoom;
   const small = document.createElement('canvas'), smallContext = small.getContext('2d', {willReadFrequently: true});
   // For measuring a drag: how long each redraw took, and when it happened.
   const frames = root.fieldByteFrames = [];
@@ -199,7 +199,7 @@
   const fit = () => {
     const c = picture.columns, w = viewWidth() - 16;
     view.zoom = c <= w ? clamp(Math.floor(w / c), 1, 8) : 1 / Math.ceil(c / w);
-    view.column = 0;
+    view.column = 0; fitted = true;
   };
   const settle = () => {
     view.row = clamp(view.row, 0, Math.max(0, picture.rows - Math.min(4, rowsShown())));
@@ -238,7 +238,7 @@
     waiting = setTimeout(() => {
       waiting = null;
       const send = window.sendViaAfield || (() => { try { return window.parent.sendViaAfield; } catch (_) { return null; } })();
-      send?.('string-update', {controlId: 'byte-view-' + config.id, value: JSON.stringify({width: state.width, offset: state.offset, look: state.look, little: state.little, pick: state.pick, again, page: view})});
+      send?.('string-update', {controlId: 'byte-view-' + config.id, value: JSON.stringify({width: state.width, offset: state.offset, look: state.look, little: state.little, pick: state.pick, again, page: {...view, zoom: fitted ? 0 : view.zoom}})});
       again = false;
     }, 40);
   };
@@ -288,7 +288,7 @@
     for (let y = Math.ceil(view.row / every) * every; y < picture.rows && (y - view.row) * z < H - 4; y += every) a.fillText(hex(state.offset + y * state.width, 6), GUTTER - 4, (y - view.row) * z + Math.max(z / 2, 5));
     if (dirty) { fields(); drawCurve(); dirty = false; }
     drawMap(); say();
-    root.setAttribute('aria-busy', String(loading || !widths));
+    root.setAttribute('aria-busy', String(!widths));
     root.dataset.width = state.width; root.dataset.row = view.row; root.dataset.zoom = z;
     frames.push([began, performance.now() - began]); if (frames.length > 2000) frames.splice(0, 1000);
   };
@@ -465,7 +465,7 @@
   const SIZES = [1 / 32, 1 / 24, 1 / 16, 1 / 12, 1 / 8, 1 / 6, 1 / 4, 1 / 3, 1 / 2, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32];
   const zoomTo = (up, x = viewWidth() / 2, y = H / 2) => {
     const z = view.zoom, next = up ? SIZES.find(s => s > z * 1.001) ?? 32 : [...SIZES].reverse().find(s => s < z * .999) ?? 1 / 32;
-    view.column = Math.round(view.column + x / z - x / next); view.row = Math.round(view.row + y / z - y / next); view.zoom = next;
+    view.column = Math.round(view.column + x / z - x / next); view.row = Math.round(view.row + y / z - y / next); view.zoom = next; fitted = false;
     settle(); draw(); report(false);
   };
   let left = 0;
@@ -511,13 +511,19 @@
         const first = !view.zoom;
         change({}, {tell: false});
         if (first) reveal();
+        measure(first);
       }
-      loading = false; draw();
-      // Bytes that keep changing are measured once they pause.
-      const version = loaded; if (widths) await new Promise(done => setTimeout(done, 300));
-      if (version === loaded) { const found = await (await get('widths')).json(); if (version === loaded) { widths = found; dirty = true; draw(); } }
     } catch (error) { if (root.isConnected) { foot.textContent = String(error.message || error); root.setAttribute('aria-busy', 'false'); } }
     loading = false;
+  };
+  // Bytes that keep changing are measured again every second or two.
+  let measuring = 0;
+  const measure = now => {
+    if (measuring) return;
+    measuring = setTimeout(async () => {
+      try { const found = await (await get('widths')).json(); widths = found; dirty = true; draw(); } catch (_) { /* the box has gone */ }
+      measuring = 0;
+    }, now ? 0 : 1500);
   };
   const heard = event => {
     if (!root.isConnected) { window.removeEventListener('field-byte-view', heard); return; }
@@ -529,6 +535,6 @@
     change(next, {tell: false, refit}); if (picked && picture) reveal(); if (fresh) load();
   };
   window.addEventListener('field-byte-view', heard);
-  new ResizeObserver(() => { if (picture) { if (!view.zoom) fit(); dirty = true; draw(); } }).observe(stage);
+  new ResizeObserver(() => { if (picture && stage.clientWidth) { if (fitted) { fit(); settle(); } dirty = true; draw(); } }).observe(stage);
   load();
 })();

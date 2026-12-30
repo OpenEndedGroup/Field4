@@ -367,6 +367,7 @@ object DemoTranscriptExecSmokeTest {
         "imaging_cv_examples",
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
+        "files_as_pictures", // Nine CPU boxes: files as pictures, records read out of them, and glitches in four formats and a sound.
         "explainer_gif", // Nine CPU boxes: GIF encoding, its dictionary, its bits per pixel, and a price slider.
         "explainer_machines", // Fourteen CPU boxes, thirteen of them a launched `loop { }`: linkages, legs, a machine search and machines built from plates. The deck is not launched.
         "explainer_moire", // Ten CPU boxes, each a launched `loop { }`: stripes, rings, lenses, strips and dots. The deck is not launched.

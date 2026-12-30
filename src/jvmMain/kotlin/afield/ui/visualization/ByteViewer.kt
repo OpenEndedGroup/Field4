@@ -73,7 +73,10 @@ class ByteView internal constructor(private val box: Box, val channel: String, b
     /** What is on show. Setting it changes the picture in place, keeping the width and the picked bytes. */
     var bytes: ByteArray
         get() = held
-        set(value) { require(value.isNotEmpty()) { "there are no bytes to show" }; held = value; version = versions.incrementAndGet(); tell() }
+        set(value) { require(value.isNotEmpty()) { "there are no bytes to show" }; held = value; version = versions.incrementAndGet(); if (!awaited) { awaited = shown; tell() } }
+
+    /** True from telling the page there are new bytes until it asks for them, so that a loop writing thousands of times a second sends only what is seen. */
+    @Volatile private var awaited = false
 
     /** The likely record lengths of [bytes], best first; see [likelyWidths]. */
     val widths: List<WidthGuess> get() = measured().third
@@ -163,7 +166,7 @@ class ByteView internal constructor(private val box: Box, val channel: String, b
 
     /** What the page asks for: the bytes, the version to compare with, or how alike the rows are at each width. */
     internal fun served(part: String): ByteArray? = when (part) {
-        "bytes" -> held
+        "bytes" -> { awaited = false; held }
         "original" -> original
         "widths" -> measured().let { (_, curve, guesses) ->
             json.writeValueAsBytes(mapOf("likeness" to curve, "guesses" to guesses.map { mapOf("width" to it.width, "likeness" to it.likeness, "strength" to it.strength, "multiples" to it.multiples.take(6)) }))
