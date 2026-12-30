@@ -23,7 +23,7 @@ drawn by hand on [the drawing layer](#light-what-you-drew-by-hand).
 `LitDrawing` is the lit picture. Put the box
 [beneath a renderer](tour_gpu_graphics.md#a-renderer-and-a-box-beneath-it), make one, and draw in it:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" screenshot="assets/drawn_light/three-kinds.png" native-wait-frames="20" wait="1" timeout="200" trim-native=true graphics-context=true embed=true name="drawn-light-three-kinds" alt="A curved orange lamp on the left and a round blue one at the upper right, with a vertical wall between them. The lower half of the wall is a strip of red glass; orange light passes through it as a red fan, and the wall above keeps the orange and the blue apart."}
+```diffstatic_runner {data-lang=kotlin capture="native-window" screenshot="assets/drawn_light/three-kinds.png" max-width="1600" native-wait-frames="20" wait="1" timeout="200" trim-native=true graphics-context=true embed=true name="drawn-light-three-kinds" alt="A curved orange lamp on the left and a round blue one at the upper right, with a vertical wall between them. The lower half of the wall is a strip of red glass; orange light passes through it as a red fan, and the wall above keeps the orange and the blue apart."}
 import afield.graphics.lighting.*
 
 val light = LitDrawing(980, 600)
@@ -117,7 +117,7 @@ marks by how they look: black and grey ones are walls, coloured ones are lamps, 
 their opacity turned down are glass. This box draws a tree to start from. Launch it, then draw
 around the tree; the window follows the pen.
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" execution="launch" screenshot="assets/drawn_light/tree.png" native-wait-frames="30" wait="3" timeout="240" trim-native=true graphics-context=true embed=true name="drawn-light-tree" alt="A black branching tree on a ground line. A pale moon at the upper right lights the sky and throws the tree into blue shadow; a red lantern under the branches lights everything to its left red; a strip of blue glass turns the moonlight behind it blue-green."}
+```diffstatic_runner {data-lang=kotlin capture="native-window" execution="launch" screenshot="assets/drawn_light/tree.png" max-width="1600" native-wait-frames="30" wait="3" timeout="240" trim-native=true graphics-context=true embed=true name="drawn-light-tree" alt="A black branching tree on a ground line. A pale moon at the upper right lights the sky and throws the tree into blue shadow; a red lantern under the branches lights everything to its left red; a strip of blue glass turns the moonlight behind it blue-green."}
 import afield.graphics.lighting.*
 import afield.ui.notation.NotationBuilder
 

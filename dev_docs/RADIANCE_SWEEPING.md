@@ -95,7 +95,8 @@ bounce, drew and lit 108 frames a second (300 frames), 4 ms of each on the CPU; 
 
 - **The film's codec draws a grid of 16.** H.264 works in blocks of 16 pixels, and a 900-pixel film of a 900-cell
   drawing puts them 16 cells apart, which is also `SWEEP_BLOCK`. In the house film at crf 26 the small steps between
-  neighbouring pixels were 1.6 to 1.8 times larger at every 16th; at every 15th or 17th, no more than 1.07. The sweep is not the cause: the GPU's own light read
+  neighbouring pixels were 1.6 to 1.8 times larger at every 16th; at every 15th or 17th, no more than 1.07. The sweep
+  is not the cause (conjecture, 2026-12-30; measured once by hand, no committed reproducer): the GPU's own light read
   back has no such grid, and in a NumPy copy of the sweep with one lamp, blurring every column instead of every 16
   changed no pixel by more than one 8-bit level.
   Filming at 1200 pixels and crf 20 moves the blocks to 12 cells and smooths what is inside them. It does not remove

@@ -6120,7 +6120,9 @@ and fourteen beetles run from it, each reading `light.at` where it stands. Slide
 softness and bounces. *Light the drawing layer* is a second scene to launch instead of the house: it
 draws a tree under a moon with `notation`, and lights whatever you add with ++alt+d++.
 
-![A house plan in dim blue lines with a lamp in one room, its light falling through doorways and turning red, amber and green where it crosses stained glass](assets/drawn_light/house-poster.png)
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_light/house.mp4" type="video/mp4">
+</video>
 
 [Open →](offline.html?file=assets/agent_transcripts/light_a_drawing/metadata.edn)
 
