@@ -259,7 +259,7 @@ presentation(title = "Pictures that mend themselves") {
             }
             cue("And one more") { control("cliff", "tiles gone", 38.0) }
             markdownNote(
-                "Wait before you press next. Count it down if you like. Then the same again with noise in place of holes: nothing tells it which tiles are noise, and it finds all 37. And one more. [[back]] [[next]]",
+                "Wait before you press next. Count it down if you like. Then the same again with noise in place of holes: nothing tells it which tiles are noise, and it finds all 37. And one more. About one word in seven still mends at 38: noise is right by luck once in 256, so those words have only 37 mistakes. [[back]] [[next]]",
             )
         }
         step("On every wall", id = "qr") {

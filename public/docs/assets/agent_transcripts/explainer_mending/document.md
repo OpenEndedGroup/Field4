@@ -606,7 +606,7 @@ draw()
 <!-- field-box id="mending_deck" index="5" -->
 
 ```edn [field-box id="mending_deck" role="properties"]
-{"id" "mending_deck" "index" 5 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [4080.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_deck_code_.kt" "lines" 305 "characters" 16039 "sha256" "1511f7279193c302c65b717ca611a396cb4a4fcefef40a74545f9d65edc3e69e"}]}
+{"id" "mending_deck" "index" 5 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [4080.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_deck_code_.kt" "lines" 305 "characters" 16156 "sha256" "5136ee1b91140f654b2b5d371117591360ef8f3c6f70da06c94399349c8f9102"}]}
 ```
 
 ```kotlin [field-property box="mending_deck" name="code" path="mending_deck_code_.kt"]
@@ -871,7 +871,7 @@ presentation(title = "Pictures that mend themselves") {
             }
             cue("And one more") { control("cliff", "tiles gone", 38.0) }
             markdownNote(
-                "Wait before you press next. Count it down if you like. Then the same again with noise in place of holes: nothing tells it which tiles are noise, and it finds all 37. And one more. [[back]] [[next]]",
+                "Wait before you press next. Count it down if you like. Then the same again with noise in place of holes: nothing tells it which tiles are noise, and it finds all 37. And one more. About one word in seven still mends at 38: noise is right by luck once in 256, so those words have only 37 mistakes. [[back]] [[next]]",
             )
         }
         step("On every wall", id = "qr") {

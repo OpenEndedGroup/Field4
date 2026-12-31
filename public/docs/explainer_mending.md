@@ -322,7 +322,7 @@ loop {
 ```
 
 By 2 you visit every byte except 0, and after 255 steps you are home. By 3 you are home after 51, and the other 204 never saw
-you. Slide to 10, which takes five, or 214, which takes three.
+you. Slide to 10, which takes five, or 214, which takes three. The arrow keys move a slider by one.
 
 Now tick **put the bytes in the order that 2 visits them**, and doubling is one step round the ring. That is how the code
 multiplies: it looks up how many steps each byte is from 1, adds the steps, and looks up where that is.
@@ -386,6 +386,9 @@ It isn't *nearly* the same photograph. Drag **times** and watch the right-hand p
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_times" name="mending-times-ordinary" hidden=true screenshot="assets/explainer_mending/times_ordinary.png" wait="4" w="860" padding="12" alt="By ordinary multiplication and starting again at 256, the right-hand picture is almost black, with faint edges where the cat was."}
 // The box above, one step on: explainer_mending_after.yaml runs a line in it.
 ```
+
+Any even number does this. Two different bytes give the same answer, and then nobody can say which it was. (The odd ones come back even the
+ordinary way. In our field you never have to ask.)
 
 The file is on the first line, so try it with a photograph of yours.
 
@@ -608,7 +611,8 @@ fun draw() {
         "left",
         if (left.size >= 4)
             "**${left.size}** points left. Any four of them draw the same curve, so the rest are still there to be read off it."
-        else "**${left.size}** points left. All of these curves go through them. The message could be anything.",
+        else
+            "**${left.size}** ${if (left.size == 1) "point" else "points"} left. All of these curves go through what is left. The message could be anything.",
     )
 }
 
@@ -1565,7 +1569,7 @@ You have pointed a phone at one of these. It is a Reed–Solomon word in the sam
 import afield.math.coding.*
 
 // A QR code is a word like the ones before, drawn as squares. Scribble on it, and it goes on saying the same thing.
-var text = "https://openendedgroup.com"
+var message = "https://openendedgroup.com"
 var level = 4
 var light = false
 var tinted = true
@@ -1573,7 +1577,7 @@ var tinted = true
 // Everything painted on it is a fat line: from a to b, r wide each way, in squares of the code.
 class Mark(val a: Vec2, val b: Vec2, val r: Double, val light: Boolean)
 
-var code = QrCode.of(text)
+var code = QrCode.of(message)
 val marks: MutableList<Mark> = []
 
 // Look at the middle of each square, as a camera would. The last mark there is what shows.
@@ -1589,7 +1593,7 @@ fun seen(x: Int, y: Int): Boolean {
 }
 
 fun make() {
-    code = QrCode.of(text, QrLevel.entries[level - 1])
+    code = QrCode.of(message, QrLevel.entries[level - 1])
     draw(QrCode.read(code.size) { x, y -> seen(x, y) })
 }
 
@@ -1715,8 +1719,8 @@ var last = vec(0, 0)
 :::endfold
 
 controlGroup {
-    text("it says", text, everyKey = true) {
-        text = it.take(100)
+    text("it says", message, everyKey = true) {
+        message = it.take(100)
         make()
     }
     slider("how much is spare", 1.0, 4.0, step = 1.0, initialValue = level.d) {
@@ -1735,13 +1739,13 @@ controlGroup {
         }
     }
 }
-code = QrCode.of(text, QrLevel.H)
+code = QrCode.of(message, QrLevel.H)
 cat()
 make()
 ```
 
-Each colour is one byte. Nearly two thirds of the bytes in this one are spare, so the cat is only damage, and a phone reads past it. OpenCV's QR reader does too: it reads
-this figure from a screenshot.
+Each colour is one byte. Nearly two thirds of the bytes in this one are spare, so the cat is only damage. OpenCV's QR reader gets past it: it reads
+this figure from a screenshot. Try your phone.
 
 Type an address, and scribble on it. The bars count the wrong bytes. The reader here already knows where the squares are; a phone has to find
 them, so it gives up sooner if you draw over the three big corners or the dotted lines that join them.

@@ -545,7 +545,8 @@ operations:
                   "left",
                   if (left.size >= 4)
                       "**${left.size}** points left. Any four of them draw the same curve, so the rest are still there to be read off it."
-                  else "**${left.size}** points left. All of these curves go through them. The message could be anything.",
+                  else
+                      "**${left.size}** ${if (left.size == 1) "point" else "points"} left. All of these curves go through what is left. The message could be anything.",
               )
           }
 
@@ -1313,7 +1314,7 @@ operations:
           import afield.math.coding.*
 
           // A QR code is a word like the ones before, drawn as squares. Scribble on it, and it goes on saying the same thing.
-          var text = "https://openendedgroup.com"
+          var message = "https://openendedgroup.com"
           var level = 4
           var light = false
           var tinted = true
@@ -1321,7 +1322,7 @@ operations:
           // Everything painted on it is a fat line: from a to b, r wide each way, in squares of the code.
           class Mark(val a: Vec2, val b: Vec2, val r: Double, val light: Boolean)
 
-          var code = QrCode.of(text)
+          var code = QrCode.of(message)
           val marks: MutableList<Mark> = []
 
           // Look at the middle of each square, as a camera would. The last mark there is what shows.
@@ -1337,7 +1338,7 @@ operations:
           }
 
           fun make() {
-              code = QrCode.of(text, QrLevel.entries[level - 1])
+              code = QrCode.of(message, QrLevel.entries[level - 1])
               draw(QrCode.read(code.size) { x, y -> seen(x, y) })
           }
 
@@ -1459,8 +1460,8 @@ operations:
           var last = vec(0, 0)
 
           controlGroup {
-              text("it says", text, everyKey = true) {
-                  text = it.take(100)
+              text("it says", message, everyKey = true) {
+                  message = it.take(100)
                   make()
               }
               slider("how much is spare", 1.0, 4.0, step = 1.0, initialValue = level.d) {
@@ -1479,7 +1480,7 @@ operations:
                   }
               }
           }
-          code = QrCode.of(text, QrLevel.H)
+          code = QrCode.of(message, QrLevel.H)
           cat()
           make()
   - create:
@@ -1661,8 +1662,8 @@ operations:
 
                                   Divide by 87, and here it is again. Not nearly: every one of half a million bytes.
 
-                                  Ordinary multiplication can't do that. Two different bytes give the same answer, and then
-                                  nobody can say which it was.""".md
+                                  Ordinary multiplication can't promise that. By 88, two different bytes can give the same
+                                  answer, and then nobody can say which it was.""".md
                           }
                       }
                       control("times", "times", 87.0)
@@ -1670,7 +1671,7 @@ operations:
                       cue("Times 88") { control("times", "times", 88.0) }
                       cue("The ordinary way") { control("times", "the ordinary way, and start again at 256", true) }
                       markdownNote(
-                          "Drag the slider while they watch the right hand picture: it never moves. Next is 88. Next again multiplies by 88 in the ordinary way and starts again at 256, and dividing cannot bring back the cat. [[back]] [[next]]",
+                          "Drag the slider while they watch the right hand picture: it never moves. Next is 88. Next again multiplies by 88 in the ordinary way and starts again at 256, and dividing cannot bring back the cat. Any even number does that; the odd ones do come back. [[back]] [[next]]",
                       )
                   }
               }
