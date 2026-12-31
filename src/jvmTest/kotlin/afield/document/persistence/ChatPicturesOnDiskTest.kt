@@ -265,6 +265,31 @@ class ChatPicturesOnDiskTest {
         assertEquals(chatOf(*pictures.take(10).toTypedArray()) + (0 until 12).joinToString("") { "edit $it\n" }, open(unpinned).history.let { it })
     }
 
+    @Test fun aSavedBoxStateThatNamesAPictureKeepsIt() {
+        val info = session("states")
+        val inState = blob(info, 70, week); val loose = blob(info, 71, week)
+        val states = File(info.dir, "ai4_blobs/state").apply { mkdirs() }
+        java.util.zip.GZIPOutputStream(File(states, "0123456789abcdef01234567.state.gz").outputStream()).use {
+            it.write("{\"chat\":\"![x](ai4_blobs/$inState)\"}".toByteArray())
+        }
+        val result = AiImageBlobs.sweepPictures(info.dir, emptyList(), now = System.currentTimeMillis() + 10 * week)!!
+        assertEquals(listOf(loose), result.removed.map { it.name })
+        assertTrue(File(info.dir, "ai4_blobs/$inState").isFile && File(states, "0123456789abcdef01234567.state.gz").isFile, "states are read, never swept here")
+    }
+
+    @Test fun aSweepSaysWhatItRemovedAndHowMuch() {
+        val info = session("logged")
+        val a = blob(info, 80, week); val b = blob(info, 81, week)
+        File(info.dir, "ai4_blobs/$a").let { it.writeBytes(ByteArray(5000) { i -> i.toByte() }.also { _ -> }); it.setLastModified(System.currentTimeMillis() - week) }
+        val result = AiImageBlobs.sweepPictures(info.dir, emptyList())!!
+        assertEquals(setOf(a, b), result.removed.map { it.name }.toSet())
+        assertFalse(File(info.dir, "ai4_blobs/$a").exists(), "premise: they are gone")
+        assertTrue(result.bytes > 5000, "the size was taken before they went: ${result.bytes}")
+        val line = result.logLine(info.dir)
+        assertTrue("removed 2 chat picture(s)" in line && a in line && b in line && "MB freed" in line, line)
+        assertTrue(AiImageBlobs.sweepPictures(info.dir, emptyList(), dryRun = true)!!.logLine(info.dir).startsWith("would remove 0"))
+    }
+
     // ---- readers ----------------------------------------------------------------------------------------
 
     @Test fun loadingGivesBackTheSameTextToTheCharacter() {

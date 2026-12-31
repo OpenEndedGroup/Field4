@@ -1,0 +1,99 @@
+name: ai4_chat_pictures_travel
+description: >
+  A chat whose pictures travel with its document. Box 1 writes a six-picture AI4 chat into a box called
+  "Painter chat" without a model: the transcript is built directly, pictures inline as the panel holds them,
+  and two stray blobs are left in ai4_blobs a couple of days old. Save the document (it autosaves) and the
+  chat's file, <box>_ai4_chat_history_.md, names each picture as a relative link, ai4_blobs/<name>.png,
+  that any Markdown viewer draws. Box 2 reads that file back, checks the links resolve from the document
+  folder, shows the pictures, and runs pruneAiPictures as a dry run: it would remove the two strays and nothing
+  the chat names.
+
+  Replay it into a named document so that it writes to disk, then open the chat file in any Markdown viewer.
+docs:
+  - page: document_on_disk.md#the-pictures-in-an-ai4-chat
+    why: "The relative picture links in a chat's file and what pruning keeps."
+operations:
+  - create:
+      box: painter_chat
+      name: Painter chat
+      frame: { x: 80.0, y: 60.0, w: 300.0, h: 60.0 }
+      properties:
+        code: |
+          // The chat lives on this box; box 1 writes it.
+  - create:
+      box: chat_build
+      name: 1 · build the chat · run me
+      frame: { x: 80.0, y: 160.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.ai.conversation.AiBoxConversation
+          import java.awt.Color
+          import java.awt.GradientPaint
+          import java.awt.image.BufferedImage
+          import java.io.ByteArrayOutputStream
+          import java.io.File
+          import java.util.Base64
+          import javax.imageio.ImageIO
+
+          fun picture(n: Int): String {
+              val image = BufferedImage(160, 120, BufferedImage.TYPE_INT_RGB)
+              val g = image.createGraphics()
+              g.paint = GradientPaint(0f, 0f, Color.getHSBColor(n / 6f, 0.5f, 0.95f), 160f, 120f, Color.getHSBColor(n / 6f + 0.15f, 0.7f, 0.45f))
+              g.fillRect(0, 0, 160, 120)
+              g.dispose()
+              val bytes = ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
+              return "data:image/png;base64," + Base64.getEncoder().encodeToString(bytes)
+          }
+
+          val chat = inside.boxes.values.first { it.name == "Painter chat" }
+          val transcript = buildString {
+              append("<<you>>\nPaint a harbour at dusk, looking at the canvas as you go.\n")
+              for (n in 1..6) {
+                  append("<<ai>>\n_Output of box 'Easel' (main), stage $n of 6_\n\n![tool image](${picture(n)})\n")
+              }
+              append("<<ai>>\nHung it as 'Harbour at dusk'.\n")
+          }
+          AiBoxConversation.write(chat, transcript)
+
+          // Two blobs nothing names, two days old: what pruning is for.
+          val blobs = File(inside.filename, "ai4_blobs").apply { mkdirs() }
+          for (name in listOf("deadbeefdeadbeef.png", "feedfacefeedface.png")) {
+              File(blobs, name).apply { writeBytes(ByteArray(40_000)); setLastModified(System.currentTimeMillis() - 2 * 24 * 3600_000L) }
+          }
+          println("chat written: ${transcript.length} characters, 6 pictures inline; two stray blobs left in ${blobs.path}")
+  - execute:
+      box: chat_build
+      property: code
+      type: fragment
+  - wait:
+      millis: 12000
+  - create:
+      box: chat_read
+      name: 2 · read it back and prune (dry run) · run me
+      frame: { x: 80.0, y: 300.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.ai.conversation.pruneAiPictures
+          import java.io.File
+          import java.util.Base64
+
+          val dir = File(inside.filename)
+          val chat = inside.boxes.values.first { it.name == "Painter chat" }
+          val file = File(dir, "${chat.id}_ai4_chat_history_.md")
+          val text = file.readText()
+          val links = Regex("""!\[[^\]]*]\((ai4_blobs/[^)]+)\)""").findAll(text).map { it.groupValues[1] }.toList()
+          println("open this in any Markdown viewer: ${file.path} (${file.length()} bytes)")
+          println("pictures linked: ${links.size}, each a relative link; all resolve from the document folder: ${links.all { File(dir, it).isFile }}")
+          println("inline pictures left in the file: ${Regex("data:image").findAll(text).count()}")
+          val pruned = chat.pruneAiPictures()
+          println("pruneAiPictures() dry run: $pruned")
+          println("would remove: ${pruned?.removed?.joinToString { it.name }}")
+          display("main", "<div style='display:flex;gap:6px'>" + links.joinToString("") {
+              "<img width=120 src='data:image/png;base64," + Base64.getEncoder().encodeToString(File(dir, it).readBytes()) + "'>"
+          } + "</div>")
+  - execute:
+      box: chat_read
+      property: code
+      type: fragment
+  - wait:
+      millis: 500

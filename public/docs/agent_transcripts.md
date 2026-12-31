@@ -653,6 +653,16 @@ explains the opt-in and the tools.
 
 [Open →](offline.html?file=assets/agent_transcripts/ai4_iframe_hello/metadata.edn)
 
+### ai4_chat_pictures_travel
+
+**A chat whose pictures travel with its document.** Run box 1 to give a box called Painter chat a
+six-picture AI4 chat without a model, and let the document save. The chat's own file then links each picture as
+`ai4_blobs/<name>.png`, which any Markdown viewer draws. Run box 2 to read that file back, see the pictures, and run
+`pruneAiPictures` as a dry run: it would remove the two stray blobs box 1 left, and nothing the chat names. See
+[the pictures in an AI4 chat](document_on_disk.md#the-pictures-in-an-ai4-chat).
+
+[Open →](offline.html?file=assets/agent_transcripts/ai4_chat_pictures_travel/metadata.edn)
+
 ### ai4_marker_notes
 
 One box keeps a sparkline at the end of a line of its code and moves a glyph along a step string. A

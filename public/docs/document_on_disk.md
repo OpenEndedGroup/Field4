@@ -190,6 +190,9 @@ The first time a chat in a document stores a picture in a session, Field deletes
 - Field stored or read it earlier in this session;
 - it was written in the last 24 hours.
 
+The saved box states in `ai4_blobs/state` are read as well, unpacked, in case one holds the text of a chat. When a
+sweep removes anything, the server log (channel `info,save`) says how many files, which ones and how many megabytes.
+
 So the folder shrinks only as the backups that named a picture age out. To see what would go, or to run it
 yourself from a box, call `pruneAiPictures`; it reports and deletes nothing unless you pass `dryRun = false`:
 
@@ -214,6 +217,10 @@ work in the older one:
   rewind to a turn inside it. The earlier turns are kept as a separate branch.
 - A box that you copy there into another document, save as a template or export takes the
   references without the pictures.
+
+**A Field from before 31 December 2026 cannot show a chat file written in the new spelling.** It does not
+recognise `ai4_blobs/...` as a picture of the chat: the transcript shows broken images, and the link stays as written when it saves. Open such a document in a current Field to see the pictures. Nothing is lost,
+because the files in `ai4_blobs` are the same ones.
 
 A chat file written before this change names its pictures `ai4img:...`; Field reads both, and writes the
 relative link the next time the chat is saved. In `document.md` the chat is not shown as Markdown, so

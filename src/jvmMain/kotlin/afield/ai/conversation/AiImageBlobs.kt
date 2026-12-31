@@ -208,10 +208,14 @@ object AiImageBlobs {
     // ---- pruning --------------------------------------------------------------------------------------
 
     /** What [sweepPictures] found: the blobs it removed (or would remove), and how many it kept. */
-    data class Pruned(val kept: Int, val removed: List<File>, val dryRun: Boolean) {
-        val bytes: Long get() = removed.sumOf { it.length() }
+    data class Pruned(val kept: Int, val removed: List<File>, val dryRun: Boolean, val bytes: Long = removed.sumOf { it.length() }) {
         override fun toString() =
             "${if (dryRun) "would remove" else "removed"} ${removed.size} chat picture(s), ${"%.1f".format(bytes / 1e6)} MB; kept $kept"
+
+        /** What a sweep tells the log: how many, how big, which (the first twelve), and where from. */
+        fun logLine(document: File): String =
+            "$this from ${File(document, FOLDER).path}: ${removed.take(12).joinToString { it.name }}${if (removed.size > 12) ", ..." else ""} " +
+                "(${"%.1f".format(bytes / 1e6)} MB freed)"
     }
 
     /** A blob younger than this may belong to a save not yet written, so it is never swept. */
@@ -233,23 +237,32 @@ object AiImageBlobs {
         return out
     }
 
-    /** The blob names any text file of [document] refers to, backups included, read in chunks so a huge old chat costs no memory. */
+    private fun scanNames(reader: java.io.Reader, out: MutableSet<String>) {
+        val buffer = CharArray(1 shl 16)
+        var carry = ""
+        while (true) {
+            val n = reader.read(buffer)
+            if (n < 0) break
+            val chunk = carry + String(buffer, 0, n)
+            NAMED.findAll(chunk).mapTo(out) { it.groupValues[1] }
+            carry = chunk.takeLast(48)
+        }
+        NAMED.findAll(carry).mapTo(out) { it.groupValues[1] }
+    }
+
+    /**
+     * The blob names any file of [document] refers to, backups included, read in chunks so a huge old chat costs no
+     * memory. The saved box states under `ai4_blobs/state/` are read too, unpacked: a state is whatever an extension
+     * snapshotted, and nothing says it cannot hold a chat's text.
+     */
     internal fun namedOnDisk(document: File): Set<String> {
         val out = HashSet<String>()
         document.walkTopDown().onEnter { it.name != FOLDER }.filter { it.isFile && it.extension in TEXT_FILES }.forEach { file ->
+            runCatching { file.bufferedReader().use { scanNames(it, out) } }
+        }
+        File(document, "$FOLDER/state").listFiles { f -> f.isFile && f.name.endsWith(".state.gz") }.orEmpty().forEach { file ->
             runCatching {
-                file.bufferedReader().use { reader ->
-                    val buffer = CharArray(1 shl 16)
-                    var carry = ""
-                    while (true) {
-                        val n = reader.read(buffer)
-                        if (n < 0) break
-                        val chunk = carry + String(buffer, 0, n)
-                        NAMED.findAll(chunk).mapTo(out) { it.groupValues[1] }
-                        carry = chunk.takeLast(48)
-                    }
-                    NAMED.findAll(carry).mapTo(out) { it.groupValues[1] }
-                }
+                java.util.zip.GZIPInputStream(file.inputStream().buffered(1 shl 16)).use { scanNames(it.reader(Charsets.ISO_8859_1), out) }
             }
         }
         return out
@@ -267,14 +280,18 @@ object AiImageBlobs {
         val named = namedOnDisk(document) + live
         val files = folder.listFiles { f -> f.isFile && REF.matches("ai4img:" + f.name) }.orEmpty()
         val removed = ArrayList<File>()
+        val pruned: Pruned
         synchronized(lock) {
             for (f in files) {
                 if (f.name in named || f.path in pinned || now - f.lastModified() < graceMillis) continue
                 removed += f
             }
+            // Sizes are taken before the files go, so the report and the log say what was freed.
+            pruned = Pruned(files.size - removed.size, removed, dryRun)
             if (!dryRun) removed.forEach { f -> f.delete(); good.remove(f.path) }
         }
-        return Pruned(files.size - removed.size, removed, dryRun)
+        if (!dryRun && removed.isNotEmpty()) lprintln("info,save", pruned.logLine(document))
+        return pruned
     }
 
     /** The names the chats of every box in [box]'s document refer to, as they are in memory now. */
