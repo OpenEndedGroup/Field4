@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-264 source file(s), 850 public symbol(s), 386 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+265 source file(s), 852 public symbol(s), 386 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1528) | `--part N` runs every `DEMO_PARTS`th transcript in name order, starting from the Nth; without it, all. |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1530) | `--part N` runs every `DEMO_PARTS`th transcript in name order, starting from the Nth; without it, all. |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -1589,6 +1589,18 @@ That a [`BoidSketch`](simulation.md#boidsketch-kt-boidsketch) step on the GPU is
 | Declaration | Summary |
 | --- | --- |
 | <a id="boidsketchsmoke-kt--boidsketchsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/BoidSketchSmoke/#L108) |  |
+
+## DirectMeshSmoke.kt { #directmeshsmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/DirectMeshSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/DirectMeshSmoke/)
+
+### DirectMeshSmoke { #directmeshsmoke-kt-directmeshsmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">DirectMeshSmoke</span></code>](source/jvmMain/afield/examples/four/DirectMeshSmoke/#L36)
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="directmeshsmoke-kt--directmeshsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/DirectMeshSmoke/#L37) |  |
 
 ## DualQuaternionfSmokeTest.kt { #dualquaternionfsmoketest-kt }
 

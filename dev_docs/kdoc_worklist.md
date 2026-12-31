@@ -2,9 +2,9 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 30674 of 49657 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 30675 of 49669 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
-**2172 undocumented entry points** (types, top-level functions and values) and 15932 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
+**2173 undocumented entry points** (types, top-level functions and values) and 15942 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
 Ranking is by payoff, from signals the generator already has: files that a worked example page demonstrably calls come first, then types before functions before values, then the widest gaps. Write the KDoc next to the declaration, then run `./gradlew generateCodebaseReference` — the reference pages and this list both follow from the source.
 
@@ -668,6 +668,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [RemoteJSTemplateSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/RemoteJSTemplateSmokeTest.kt) | Examples | — | 1 | 1 | 0% |
 | [RuntimeToggleMultiParentSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/RuntimeToggleMultiParentSmokeTest.kt) | Examples | — | 1 | 1 | 0% |
 | [SemanticRetrievalSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/SemanticRetrievalSmokeTest.kt) | Examples | — | 1 | 1 | 0% |
+| [DirectMeshSmoke.kt](../src/jvmMain/kotlin/afield/examples/four/DirectMeshSmoke.kt) | Examples | — | 1 | 1 | 0% |
 | [DualQuaternionfSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/four/DualQuaternionfSmokeTest.kt) | Examples | — | 1 | 1 | 0% |
 | [FieldProbeSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/four/FieldProbeSmokeTest.kt) | Examples | — | 1 | 1 | 0% |
 | [FieldStatsSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/four/FieldStatsSmokeTest.kt) | Examples | — | 1 | 1 | 0% |
@@ -880,6 +881,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [PaintStrokes.kt](../src/jvmMain/kotlin/afield/graphics/paint/PaintStrokes.kt) | Graphics | — | 0 | 9 | 77% |
 | [DiagramTextFrustum.kt](../src/jvmMain/kotlin/afield/graphics/scene/reading/DiagramTextFrustum.kt) | Graphics | — | 0 | 9 | 30% |
 | [ReadingFrostSurface.kt](../src/jvmMain/kotlin/afield/graphics/scene/reading/ReadingFrostSurface.kt) | Graphics | — | 0 | 9 | 25% |
+| [KosmicKrispMesh.kt](../src/jvmMain/kotlin/afield/graphics/vulkan/util/KosmicKrispMesh.kt) | Graphics | — | 0 | 9 | 10% |
 | [RtpMidiCodec.kt](../src/jvmMain/kotlin/afield/io/midi/rtp/RtpMidiCodec.kt) | Networking | — | 0 | 9 | 43% |
 | [RectSLStudyRender.kt](../src/jvmMain/kotlin/afield/lang/rectsl/study/RectSLStudyRender.kt) | Languages | — | 0 | 9 | 64% |
 | [FfmCeresBackend.kt](../src/jvmMain/kotlin/afield/math/optimization/ceres/FfmCeresBackend.kt) | Internal | — | 0 | 9 | 40% |
@@ -1600,4 +1602,4 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | `StereoAudioSample` | class | `src/jvmMain/kotlin/afield/audio/synth/DirtSamples.kt:90` |
 | `DirtSampleToken` | class | `src/jvmMain/kotlin/afield/audio/synth/DirtSamples.kt:127` |
 
-…and **2052 more** undocumented entry points not listed here. This section is capped at 120 so it stays a worklist rather than a dump; the per-file table above is complete.
+…and **2053 more** undocumented entry points not listed here. This section is capped at 120 so it stays a worklist rather than a dump; the per-file table above is complete.
