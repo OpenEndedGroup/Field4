@@ -608,7 +608,7 @@ fun handle(): Pair<Double, Double> {
                 if (h) return (r.left + h.client[0]) + ',' + (r.top + h.client[1]);
             }
             return 'missing';
-        """
+        """,
                 )
                 .toString()
                 .trim('"')
@@ -621,18 +621,16 @@ fun handle(): Pair<Double, Double> {
 // where the pointer goes, in pixels from where it picked the shade up
 val stops = [0.0 to 0.0, 130.0 to 40.0, 110.0 to 150.0, -30.0 to 190.0, 70.0 to 130.0, 120.0 to -30.0, 0.0 to 0.0]
 
-ui.pause(1500)
+ui.pause(500)
 val (x, y) = handle()
-ui.moveMouse(x - 60, y - 60)
-// the film starts here
 ui.moveMouse(x, y, 8)
 ui.pause(300)
 ui.mouseDown()
-for ((a, b) in stops.zipWithNext()) for (k in 1..22) {
-    val t = k / 22.0
+for ((a, b) in stops.zipWithNext()) for (k in 1..10) {
+    val t = k / 10.0
     val s = t * t * (3 - 2 * t)
     ui.moveMouse(x + a.first + (b.first - a.first) * s, y + a.second + (b.second - a.second) * s)
-    ui.pause(45)
+    ui.pause(20)
 }
 ui.pause(300)
 ui.mouseUp()
