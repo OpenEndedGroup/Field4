@@ -728,6 +728,8 @@ tests, and that the released handwriting model writes words of a sensible size.
 
 ## Where to go next
 
+- [A sentence is one number](explainer_dasher.md#a-drawing-is-a-place) uses a small guesser of the same kind, over turns instead of points, to let you
+  steer a pen by pointing.
 - [Teaching a pen](teaching_a_pen.md) and [A pen that sees](a_pen_that_sees.md) train new LSTM
   pens on drawings Field makes. PenGPT's training code is in its repository (`pengpt.py train`),
   and the same corpora could train a PenGPT.

@@ -1192,6 +1192,7 @@ the idea of a drum you draw is [eigendrum.com](https://eigendrum.com)'s.
 
 ## Where to go next
 
+- [A bowed string](bowed_strings.md#your-own-body) hangs a violin's four strings on a shape you draw, with these modes as the body.
 - [Striking the tiling](debruijn_tilings.md#striking-the-tiling) plays a network of masses and
   springs with the same modes. It builds one from a Penrose tiling's vertices and edges, where a tenth
   of the modes share a single pitch.

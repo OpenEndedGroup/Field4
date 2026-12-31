@@ -1387,6 +1387,8 @@ loop {
 
 Listen: the string plucked at a quarter of its length, then near its end. The second pluck is brighter.
 
+A bow keeps a string sounding instead of letting it die: [A Bowed String You Can Play](bowed_strings.md) is a violin's four strings, each a bank of modes like these, under a bow you hold.
+
 ```diffstatic_runner {data-lang=kotlin audio="assets/explainer_sound/pluck.wav" audio-spec="pluck" audio-renderer="afield.audio.synth.ExplainerSoundDocs" embed=true hidden=true name="explainer-sound-pluck-audio"}
 // Offline-rendered by ExplainerSoundDocs.renderWav("pluck").
 ```

@@ -22,6 +22,8 @@ then follow the links for the details.
   through headphones. [A pattern in space](pat_spatial.md).
 * **"I want a drum of my own shape, one I can bend while it rings."** → `modal-drum`, struck from the
   mouse, a loop or a pattern. [Eigendrum](eigendrum.md#a-rhythm-on-a-changing-drum).
+* **"I want a string I can bow, or a violin's four."** → `signal-graph`, through `BowedStrings`, which
+  takes the piano's patterns or a pointer for a bow. [A Bowed String You Can Play](bowed_strings.md).
 * **"I want a whole groovebox, sequencer and all."** → `fm1-sim`. [FM-1 simulator](fm1.md).
 * **"I want to livecode it in ORCA's grid."** → `orca()` in a box, whose notes arrive in your
   Kotlin for whichever synth you choose. [ORCA](orca.md).

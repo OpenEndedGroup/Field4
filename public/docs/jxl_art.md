@@ -633,6 +633,8 @@ libjxl in the browser.
 
 ## Where to go next
 
+- [Files as pictures](files_as_pictures.md): the other direction, any file's bytes drawn as a picture you can drag until it lines up, and
+  picture files broken on purpose.
 - [JPEG XL art gallery](https://jpegxl.info/art/) and its [main gallery](https://jpegxl.info/art/big_gallery.html):
   nearly two hundred pieces, each with a link to its source.
 - [jxl-art online editor](https://www.januschka.com/jxl-art/): write a tree and see the real

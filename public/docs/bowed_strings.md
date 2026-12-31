@@ -454,6 +454,7 @@ tells you what it is on yours.
   stiffness and a length, so a cello is four lines. So is something ten metres long.
 - Put `position` on a slow sine, or let a [pattern](pattern_language.md) move the force.
 - Draw a [ring, a star or a letter](eigendrum.md) for the body.
+- [A string is many masses](explainer_sound.md#a-string-is-many-masses) builds the modes a string rings in, and [How to make sound in Field](sound_paths.md) compares this with every other way of making a sound here.
 
 ## Reference and credits
 
