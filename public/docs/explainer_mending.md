@@ -1755,13 +1755,15 @@ them, so it gives up sooner if you draw over the three big corners or the dotted
 [`QrCode`](reference/math.md#qrcode-kt--qrcode) draws one as an `FLine`, so you can plot it, cut it or knit it:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="mending-qr-line" screenshot="assets/explainer_mending/qr_line.png" wait="2" w="420" padding="12" alt="A plain black and white QR code"}
+import afield.math.coding.*
+
 val code = QrCode.of("a cat on the rail", QrLevel.Q)
 val paper = fline {
     rect(-24, -24, code.size * 8 + 48, code.size * 8 + 48)
     filled = true
     color = vec(1, 1, 1, 1)
 }
-lines([paper, code.toFLine(cell = 8.0).apply { color = vec(0, 0, 0, 1) }], w = 280.0)
+lines([paper, code.toFLine(cell = 8.0).apply { color = vec(0, 0, 0, 1) }], w = 280.0, h = 280.0, sizePanel = true)
 ```
 
 ## In a box of your own
