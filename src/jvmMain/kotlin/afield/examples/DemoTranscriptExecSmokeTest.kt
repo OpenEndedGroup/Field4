@@ -1515,13 +1515,14 @@ object DemoTranscriptExecSmokeTest {
     /** How many catalog tests share the sweep. */
     internal const val DEMO_PARTS = 4
 
+    /** `--part N` runs every [DEMO_PARTS]th transcript in name order, starting from the Nth; without it, all. */
     @JvmStatic
-    fun main(args: Array<String>) = sweep(args, part = null)
-
-    /** Every [DEMO_PARTS]th transcript in name order, starting from [part] (1-based). */
-    internal fun runPart(part: Int) {
+    fun main(args: Array<String>) {
+        val at = args.indexOf("--part")
+        if (at < 0) return sweep(args, part = null)
+        val part = args.getOrNull(at + 1)?.toIntOrNull() ?: error("--part needs a number")
         require(part in 1..DEMO_PARTS) { "part $part of $DEMO_PARTS" }
-        sweep(emptyArray(), part)
+        sweep(args.filterIndexed { i, _ -> i != at && i != at + 1 }.toTypedArray(), part)
     }
 
     private fun sweep(args: Array<String>, part: Int?) {
@@ -1946,7 +1947,7 @@ expect:
 /** Part 1 of the demo sweep; see [DemoTranscriptExecSmokeTest]. */
 internal object DemoTranscriptExecPart1 {
     @JvmStatic
-    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.runPart(1)
+    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.main(arrayOf("--part", "1"))
 }
 
 /*
@@ -1964,7 +1965,7 @@ expect:
 /** Part 2 of the demo sweep; see [DemoTranscriptExecSmokeTest]. */
 internal object DemoTranscriptExecPart2 {
     @JvmStatic
-    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.runPart(2)
+    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.main(arrayOf("--part", "2"))
 }
 
 /*
@@ -1982,7 +1983,7 @@ expect:
 /** Part 3 of the demo sweep; see [DemoTranscriptExecSmokeTest]. */
 internal object DemoTranscriptExecPart3 {
     @JvmStatic
-    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.runPart(3)
+    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.main(arrayOf("--part", "3"))
 }
 
 /*
@@ -2000,5 +2001,5 @@ expect:
 /** Part 4 of the demo sweep; see [DemoTranscriptExecSmokeTest]. */
 internal object DemoTranscriptExecPart4 {
     @JvmStatic
-    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.runPart(4)
+    fun main(args: Array<String>) = DemoTranscriptExecSmokeTest.main(arrayOf("--part", "4"))
 }
