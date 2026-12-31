@@ -170,12 +170,19 @@ class MeshMesh(var renderer: Renderer = fromContext()) : MeshTask {
 
             fun dispatchForCurrentWriter(dispatchX: Int?, dispatchY: Int?, dispatchZ: Int?) {
                 indirect?.let {
+                    require(!renderer.device.directMeshOnly) { "Experimental KosmicKrisp supports direct mesh draws only" }
                     vkCmdDrawMeshTasksIndirectEXT(cmd.vkCommandBuffer, it.getLastWritten().buffer, indirectOffset, 1, 12)
                     return
                 }
                 val xx = dispatchX ?: x
                 val yy = dispatchY ?: y
                 val zz = dispatchZ ?: z
+                if (renderer.device.directMeshOnly) {
+                    val limit = requireNotNull(renderer.device.meshShaderLimits).taskGroupLimit
+                    require(xx in 0..limit && yy in 0..limit && zz in 0..limit && xx.toLong() * yy * zz <= limit) {
+                        "KosmicKrisp task grid $xx × $yy × $zz exceeds $limit workgroups"
+                    }
+                }
                 if (xx * yy * zz > 0) {
                     vkCmdDrawMeshTasksEXT(cmd.vkCommandBuffer, xx, yy, zz)
                 } else {

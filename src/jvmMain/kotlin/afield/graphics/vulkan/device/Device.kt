@@ -176,6 +176,7 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
         val multiviewViews: Int,
         val meshInvocations: Int,
         val taskInvocations: Int,
+        val taskGroupLimit: Long,
     )
     val meshShaderLimits: MeshShaderLimits?
     /** Optional shader/vision features. SDKs are not required to enable these Vulkan features. */
@@ -214,10 +215,12 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
     var usePresentIndexing = !Options.isMac
 
     /**
-     * Mesh and task shader stages are enabled, which is Windows-only and needs `VK_EXT_mesh_shader`.
+     * Mesh and task stages require both features of `VK_EXT_mesh_shader`. On macOS only the
+     * explicitly selected KosmicKrisp experiment can enable them.
      * Construction overwrites the value here the same way [usePresentIndexing] does.
      */
     var enableMeshShading = !Options.isMac
+    internal val directMeshOnly = physicalDevice.isKosmicKrisp && System.getenv("MESA_KK_DIRECT_MESH") == "1"
 
     /**
      * Whether ray-tracing pipelines were enabled at device creation. [supportsRayTracing] is the
@@ -305,7 +308,7 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 hasExt(KHRPresentId.VK_KHR_PRESENT_ID_EXTENSION_NAME) &&
                 hasExt(KHRPresentWait.VK_KHR_PRESENT_WAIT_EXTENSION_NAME)
             enableMeshShading =
-                OS != OSType.MACOS && hasExt(EXTMeshShader.VK_EXT_MESH_SHADER_EXTENSION_NAME)
+                (OS != OSType.MACOS || directMeshOnly) && hasExt(EXTMeshShader.VK_EXT_MESH_SHADER_EXTENSION_NAME)
 
             // VK_EXT_present_timing has a strict dependency bundle. Enabling the extension
             // without every member is invalid even if presentTiming itself is supported.
@@ -432,7 +435,8 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                     VkPhysicalDeviceProperties2.calloc(stack).`sType$Default`().pNext(limits.address()))
                 MeshShaderLimits(limits.maxMeshOutputVertices(), limits.maxMeshOutputPrimitives(),
                     limits.maxTaskPayloadSize(), limits.maxMeshMultiviewViewCount(),
-                    limits.maxMeshWorkGroupInvocations(), limits.maxTaskWorkGroupInvocations())
+                    limits.maxMeshWorkGroupInvocations(), limits.maxTaskWorkGroupInvocations(),
+                    limits.maxTaskWorkGroupTotalCount().toUInt().toLong())
             } else null
             raySupport = RayDeviceSupport.probe(physicalDevice.vkPhysicalDevice, supportedExtensions)
             supportsAccelerationStructures = Options.enableRayTracing && raySupport.accelerationUsable

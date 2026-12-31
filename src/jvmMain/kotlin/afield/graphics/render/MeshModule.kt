@@ -391,7 +391,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
                     if (sz == 0L) sz = parameters.ssboSizer(it)?.toLong() ?: 0L
                     val bp = buffer(it, it.name) { size = sz; source = it; storage(); hosted() }
                     val buf = ReloadCarryOver.resolve(bp, parameters.ssboResolver) ?: throw IllegalArgumentException("can't link SSBO buffer ${it.name}, resolver returned null")
-                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.buffer, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
+                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                 } }
                 mi.ssbo.forEach { if (it.set == set) {
                     found = true
@@ -399,7 +399,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
                     if (sz == 0L) sz = parameters.ssboSizer(it)?.toLong() ?: 0L
                     val bp = buffer(it, it.name) { size = sz; source = it; storage(); hosted() }
                     val buf = ReloadCarryOver.resolve(bp, parameters.ssboResolver) ?: throw IllegalArgumentException("can't link SSBO buffer ${it.name}, resolver returned null")
-                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.buffer, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
+                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                 } }
                 fi.ssbo.forEach { if (it.set == set) {
                     found = true
@@ -407,7 +407,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
                     if (sz == 0L) sz = parameters.ssboSizer(it)?.toLong() ?: 0L
                     val bp = buffer(it, it.name) { size = sz; source = it; storage(); hosted() }
                     val buf = ReloadCarryOver.resolve(bp, parameters.ssboResolver) ?: throw IllegalArgumentException("can't link SSBO buffer ${it.name}, resolver returned null")
-                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.buffer, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
+                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                 } }
                 if (!found) return@forEach
             }
