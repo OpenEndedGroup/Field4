@@ -323,8 +323,28 @@ function axisDomain(k) {
   if (!domains.has(key)) domains.set(key, domain(col(k)));
   return domains.get(key);
 }
+// One canvas per axis for the life of the page, with a 2D context only once its row has been in view, and pixels
+// only while it is: a browser drops the contexts of a page that holds hundreds.
+const HIST = new Map();  // axis -> canvas
+const histSeen = new IntersectionObserver(es => {
+  for (const { target: cv, isIntersecting: on } of es) {
+    if (on && col(cv._k)) { cv.width = 500; cv.height = 44; drawHist(cv, cv._k); }
+    else if (cv.width) cv.width = cv.height = 0;
+  }
+}, { root: $('#axes'), rootMargin: '200px' });
+function histCanvas(k) {
+  let cv = HIST.get(k);
+  if (!cv) { cv = el('canvas', { width: 0, height: 0 }); cv._k = k; brushable(cv, k); HIST.set(k, cv); }
+  return cv;
+}
+let restoring = false;
+document.addEventListener('contextrestored', () => {   // the browser gave dropped canvases back, blank
+  if (!restoring) { restoring = true; requestAnimationFrame(() => { restoring = false; refresh(); }); }
+}, true);
 function renderAxes() {
   const box = $('#axes');
+  histSeen.disconnect();
+  for (const k of HIST.keys()) if (!col(k)) HIST.delete(k);
   const filt = $('#axis-filter').value.trim().toLowerCase();
   const keys = allAxes().filter(k => !filt || k.toLowerCase().includes(filt) || (S.axes[k]?.label || '').toLowerCase().includes(filt));
   const groups = {};
@@ -337,6 +357,7 @@ function renderAxes() {
     if (g === 'score') failed(box);
   }
   if (!groups.score) failed(box);
+  for (const cv of $$('canvas', box)) histSeen.observe(cv);  // reports every row once, which draws those in view
 }
 // a pack that could not run: its name struck out, the reason on hover, a click to try again
 function failed(box) {
@@ -355,10 +376,7 @@ function axisRow(k) {
       el('span', { class: 'v' }, focusVal != null ? fmt(focusVal) : ''),
       el('span', { class: 'tf' + (tfOf(k) !== 'lin' ? ' on' : ''), title: 'transform', onclick: () => cycleTf(k) }, tfOf(k)),
       isQ ? el('span', { class: 'x', onclick: () => removeAxis(k) }, '×') : null));
-  const cv = el('canvas', { width: 500, height: 44 });
-  r.append(cv);
-  drawHist(cv, k);
-  brushable(cv, k);
+  r.append(histCanvas(k));
   return r;
 }
 // pinned axes are the pcp's columns. The first pin adds to the default columns on screen rather than
@@ -413,18 +431,17 @@ function brushable(cv, k) {
     const ta = Math.min(a, b), tb = Math.max(a, b);
     S.brushes[k] = [ta <= lo ? -Infinity : t.inv(ta), tb >= hi ? Infinity : t.inv(tb), inv];
   };
-  cv.addEventListener('mousedown', e => { x0 = tval(e); inv = e.altKey; e.preventDefault(); });
+  const move = e => { set(x0, tval(e)); computeMask(); drawHist(cv, k); };
+  const up = e => {
+    window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up);
+    if (Math.abs(tval(e) - x0) < 1e-12) delete S.brushes[k];
+    refresh();
+  };
+  cv.addEventListener('mousedown', e => {
+    x0 = tval(e); inv = e.altKey; e.preventDefault();
+    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  });
   cv.addEventListener('dblclick', () => { delete S.brushes[k]; refresh(); });
-  window.addEventListener('mousemove', e => {
-    if (x0 == null) return;
-    set(x0, tval(e)); computeMask(); drawHist(cv, k);
-  });
-  window.addEventListener('mouseup', e => {
-    if (x0 == null) return;
-    const v = tval(e);
-    if (Math.abs(v - x0) < 1e-12) delete S.brushes[k];
-    x0 = null; refresh();
-  });
 }
 function renderChips() {
   const box = $('#chips'); box.replaceChildren();
