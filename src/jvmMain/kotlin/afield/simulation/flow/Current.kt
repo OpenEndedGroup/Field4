@@ -31,7 +31,6 @@ import afield.app.protocol.Rect
 import afield.geometry.marbling.MarblingMap
 import afield.geometry.path.FLine
 import afield.geometry.path.MapPoint
-import afield.geometry.path.cubicSplineFrom
 import afield.geometry.path.generateIsoContours
 import afield.geometry.path.smoothIsoContours
 import afield.math.linalg.Vec2
@@ -42,6 +41,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
@@ -225,6 +225,8 @@ class Current(val eddies: List<Eddy>, val drift: Vec2 = vec(0, 0)) {
     /** This flow, backwards. */
     operator fun unaryMinus() = this * -1
 
+    private val smallest by lazy { eddies.minOfOrNull { it.radius } ?: Double.POSITIVE_INFINITY }
+
     /** The most that the flow turns or stretches anything, near enough, a second. */
     internal val rate by lazy {
         val s = CurrentSample()
@@ -251,13 +253,40 @@ class Current(val eddies: List<Eddy>, val drift: Vec2 = vec(0, 0)) {
      */
     fun carry(seconds: Number, steps: Int? = null): MarblingMap = Carried(this, seconds.toDouble(), steps ?: ceil(rate * abs(seconds.toDouble()) / 0.3).toInt().coerceIn(1, 20_000))
 
-    /** The way something dropped at [from] goes in the next [seconds]. */
+    /**
+     * The way something dropped at [from] goes in the next [seconds]. Below 0 it is the way it came.
+     *
+     * It has more nodes where the flow turns sharply, and as few as seven where it hardly turns.
+     */
     fun path(from: Vec2, seconds: Number): FLine {
-        val time = seconds.toDouble()
-        val steps = ceil(rate * abs(time) / 0.3).toInt().coerceIn(6, 4000)
-        val step = Carried(this, time / steps, 1)
+        val time = abs(seconds.toDouble())
+        val way = if (seconds.toDouble() < 0) -1.0 else 1.0
+        // never finer than the step that the sharpest turn anywhere asks for
+        val least = time / ceil(rate * time / 0.3).coerceIn(6.0, 4000.0)
         val p = MapPoint(from.x.toDouble(), from.y.toDouble())
-        return cubicSplineFrom([from] + (1..steps).map { step.push(p); vec(p.x, p.y) }, closed = false)
+        val here = CurrentSample()
+        val ahead = CurrentSample()
+        fun turning(s: CurrentSample) = sqrt(2 * s.ux * s.ux + s.uy * s.uy + s.vx * s.vx)
+        val out = FLine().moveTo(from.x, from.y)
+        sample(p.x, p.y, here)
+        var left = time
+        while (left > 0) {
+            // a third of the smallest eddy at most, so that none is stepped over
+            var dt = min(time / 6, smallest / 3 / max(hypot(here.u, here.v), 1e-9))
+            dt = min(dt, 0.3 / max(turning(here), 1e-9))
+            sample(p.x + here.u * dt * way, p.y + here.v * dt * way, ahead)
+            dt = max(min(dt, 0.3 / max(turning(ahead), 1e-9)), least)
+            // two even steps to finish, and no sliver
+            if (left < dt * 1.001) dt = left else if (left < dt * 2) dt = left / 2
+            val third = dt * way / 3
+            val x1 = p.x + here.u * third
+            val y1 = p.y + here.v * third
+            Carried(this, dt * way, 1).push(p)
+            sample(p.x, p.y, here)
+            out.cubicTo(x1, y1, p.x - here.u * third, p.y - here.v * third, p.x, p.y)
+            left = if (dt == left) 0.0 else left - dt
+        }
+        return out
     }
 
     /**

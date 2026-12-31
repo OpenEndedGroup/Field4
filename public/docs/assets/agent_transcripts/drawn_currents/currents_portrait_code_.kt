@@ -1,6 +1,8 @@
 import afield.geometry.topology.vectorfield.*
 import afield.media.image.*
 import afield.simulation.flow.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg", 3).resize(272, 320)
 
@@ -32,5 +34,11 @@ fun strokes(count: Int, wide: Double, long: Double) = count { _ ->
         thickness = wide * 4
     }
 }
-// painted over the picture itself, broad strokes first
-showImg(girl.drawFLines(strokes(5000, 4.5, 26.0) + strokes(9000, 1.6, 15.0), scale = 4.0), maxSide = 900)
+
+// painted over the picture itself, broad strokes first, while Field gets on with everything else
+go {
+    val painting = runInterruptible(Dispatchers.Default) {
+        girl.drawFLines(strokes(5000, 4.5, 26.0) + strokes(9000, 1.6, 15.0), scale = 4.0)
+    }
+    showImg(painting, maxSide = 900)
+}

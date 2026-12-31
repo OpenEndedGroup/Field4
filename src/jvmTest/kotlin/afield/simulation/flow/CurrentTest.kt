@@ -303,6 +303,34 @@ class CurrentTest {
     }
 
     @Test
+    fun `a path stays on the flow with few nodes, forwards and back`() {
+        var worst = 0.0
+        for (seed in 1..20) {
+            val c = tangle(seed, 15)
+            for (time in listOf(2.0, -2.0)) for (k in 0 until 10) {
+                val from = vec(40 + k * 35, 30 + (k * 97) % 240)
+                val path = c.path(from, time)
+                val end = c.carry(time, steps = 4000)(from)
+                val last = path.endPointOf(path.nodes.size - 1)
+                worst = max(worst, hypot((last.x - end.x).toDouble(), (last.y - end.y).toDouble()))
+                // with no drift to carry it, a path runs along one contour of the stream function, between its nodes too
+                val still = Current(c.eddies)
+                val values = flat(still.path(from, time), 12).map { still.stream(it) }
+                val span = still.eddies.maxOf { abs(it.strength) * it.radius * it.radius * 3 }
+                assertTrue(values.max() - values.min() < span * 2e-3, "${values.max() - values.min()} of $span")
+            }
+        }
+        println("current: furthest a path ends from 4000 steps $worst")
+        assertTrue(worst < 0.1, "$worst")
+
+        // one fast eddy far away does not make a path here any longer
+        val slow = Current([Eddy(0, 0, radius = 100, speed = 5), Eddy(1000, 0, radius = 100, speed = 5000)])
+        assertTrue(slow.path(vec(30, 0), 2.0).nodes.size < 12)
+        assertEquals(7, Current([], vec(3, 0)).path(vec(0, 0), 2.0).nodes.size)
+        assertEquals(1, slow.path(vec(30, 0), 0).nodes.size)
+    }
+
+    @Test
     fun `topology of a current has no sources or sinks`() {
         val c = Current(tangle(5, 14).eddies)
         val topology = VectorFieldTopology.compute(c.toImg(200, 150, cell = 2), minStrength = 0.5)

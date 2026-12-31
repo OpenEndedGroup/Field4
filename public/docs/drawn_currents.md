@@ -574,12 +574,14 @@ of shape and merge, and these cannot: an eddy keeps its radius and its speed for
 [`fitCurrent`](reference/simulation.md#drawncurrent-kt--fitcurrent) goes the other way. Say where the eddies are and what the flow should do in some places, and it finds their speeds.
 `currentAlong` and `walledBy` are both this underneath. The targets can come from anywhere. These ones run along
 the contours of light and shade in Vermeer's *Girl with a Pearl Earring*, and the brush strokes then
-follow the flow:
+follow the flow. There are 14,000 of them, a few seconds' work, so the box paints inside `go { }` and off Field's main loop:
 
-```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_currents/portrait.png" scale="1.4" open-outputs="true" wait-output="true" wait-output-kind="display" wait="1" timeout="300" w="940" h="60" embed=true name="drawn-currents-portrait" alt="Vermeer's girl with a pearl earring in brush strokes that curve with her cheek, her turban and the folds of her collar"}
+```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_currents/portrait.png" scale="1.4" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="main" wait="1" timeout="300" w="940" h="60" embed=true name="drawn-currents-portrait" alt="Vermeer's girl with a pearl earring in brush strokes that curve with her cheek, her turban and the folds of her collar"}
 import afield.geometry.topology.vectorfield.*
 import afield.media.image.*
 import afield.simulation.flow.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg", 3).resize(272, 320)
 
@@ -611,8 +613,14 @@ fun strokes(count: Int, wide: Double, long: Double) = count { _ ->
         thickness = wide * 4
     }
 }
-// painted over the picture itself, broad strokes first
-showImg(girl.drawFLines(strokes(5000, 4.5, 26.0) + strokes(9000, 1.6, 15.0), scale = 4.0), maxSide = 900)
+
+// painted over the picture itself, broad strokes first, while Field gets on with everything else
+go {
+    val painting = runInterruptible(Dispatchers.Default) {
+        girl.drawFLines(strokes(5000, 4.5, 26.0) + strokes(9000, 1.6, 15.0), scale = 4.0)
+    }
+    showImg(painting, maxSide = 900)
+}
 ```
 
 ## How it works

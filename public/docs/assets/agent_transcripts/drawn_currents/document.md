@@ -390,13 +390,15 @@ void draw() {
 <!-- field-box id="currents_portrait" index="8" -->
 
 ```edn [field-box id="currents_portrait" role="properties"]
-{"id" "currents_portrait" "index" 8 "name" "a painting from its own currents" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a painting from its own currents" "_tombstone" false "frame" #afield/rect [2060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_portrait_code_.kt" "lines" 36 "characters" 1593 "sha256" "139596307497d43a38874eaf4d4c55bf213dde3cca469cabceac414d71c155c6"}]}
+{"id" "currents_portrait" "index" 8 "name" "a painting from its own currents" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a painting from its own currents" "_tombstone" false "frame" #afield/rect [2060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_portrait_code_.kt" "lines" 44 "characters" 1810 "sha256" "0792440c9128d7ea27c4a287bec90bec558b48ec4b76697cdf37b3f3e3e0c630"}]}
 ```
 
 ```kotlin [field-property box="currents_portrait" name="code" path="currents_portrait_code_.kt"]
 import afield.geometry.topology.vectorfield.*
 import afield.media.image.*
 import afield.simulation.flow.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 
 val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg", 3).resize(272, 320)
 
@@ -428,8 +430,14 @@ fun strokes(count: Int, wide: Double, long: Double) = count { _ ->
         thickness = wide * 4
     }
 }
-// painted over the picture itself, broad strokes first
-showImg(girl.drawFLines(strokes(5000, 4.5, 26.0) + strokes(9000, 1.6, 15.0), scale = 4.0), maxSide = 900)
+
+// painted over the picture itself, broad strokes first, while Field gets on with everything else
+go {
+    val painting = runInterruptible(Dispatchers.Default) {
+        girl.drawFLines(strokes(5000, 4.5, 26.0) + strokes(9000, 1.6, 15.0), scale = 4.0)
+    }
+    showImg(painting, maxSide = 900)
+}
 ```
 
 ## 10. currents_by_hand
