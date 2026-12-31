@@ -361,7 +361,8 @@ operations:
         val random = kotlin.random.Random(2)
         fun strokes(count: Int, wide: Double, long: Double) = count { _ ->
             val p = vec(random.nextDouble() * 271, random.nextDouble() * 319)
-            val speed = flow.velocity(p).length().d
+            // the 8 keeps the strokes short enough to hold her likeness; take it out and the brush runs away with her
+            val speed = flow.velocity(p).length().d * 8
             flow.path(p, long / max(speed, 2.0)).apply {
                 color = vec(
                     girl.sampleBilinear(p.x.d, p.y.d, 0),

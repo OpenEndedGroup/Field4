@@ -390,7 +390,7 @@ void draw() {
 <!-- field-box id="currents_portrait" index="8" -->
 
 ```edn [field-box id="currents_portrait" role="properties"]
-{"id" "currents_portrait" "index" 8 "name" "a painting from its own currents" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a painting from its own currents" "_tombstone" false "frame" #afield/rect [2060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_portrait_code_.kt" "lines" 44 "characters" 1810 "sha256" "0792440c9128d7ea27c4a287bec90bec558b48ec4b76697cdf37b3f3e3e0c630"}]}
+{"id" "currents_portrait" "index" 8 "name" "a painting from its own currents" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a painting from its own currents" "_tombstone" false "frame" #afield/rect [2060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_portrait_code_.kt" "lines" 45 "characters" 1925 "sha256" "a6c19ffac5d050f3f9aa972a7f005a9f5bcd6cf27344ece5a00d6b4fec9ec226"}]}
 ```
 
 ```kotlin [field-property box="currents_portrait" name="code" path="currents_portrait_code_.kt"]
@@ -419,7 +419,8 @@ print("$flow, fastest ${flow.eddies.maxOf { abs(it.speed) }.f1}")
 val random = kotlin.random.Random(2)
 fun strokes(count: Int, wide: Double, long: Double) = count { _ ->
     val p = vec(random.nextDouble() * 271, random.nextDouble() * 319)
-    val speed = flow.velocity(p).length().d
+    // the 8 keeps the strokes short enough to hold her likeness; take it out and the brush runs away with her
+    val speed = flow.velocity(p).length().d * 8
     flow.path(p, long / max(speed, 2.0)).apply {
         color = vec(
             girl.sampleBilinear(p.x.d, p.y.d, 0),
