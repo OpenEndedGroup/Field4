@@ -21,6 +21,36 @@ BOXES = [
 ]
 
 
+async def check_errors(client):
+    """Exercise the real box error handlers on a disposable document only."""
+    async def expect(fragment, target):
+        for _ in range(50):
+            messages = [(e.get('uid'), str(e.get('payload'))) for e in client.event_log
+                        if e.get('name') == 'output' and fragment in str(e.get('payload'))]
+            if messages:
+                if any(uid != target for uid, _ in messages):
+                    raise RuntimeError(f"Misrouted {fragment}: {messages[0][0]}")
+                print(f"Diagnostic on {target}: {fragment}")
+                return
+            await asyncio.sleep(0.1)
+        raise RuntimeError(f"Missing {fragment} on {target}")
+
+    draw = client.resolve_uid('@draw')
+    # The driver sees no invalid submission. The box must receive a preflight error.
+    code = (ARC / 'draw.kt').read_text().replace('work.x = layers',
+        'work.x = renderer.device.meshShaderLimits!!.taskGroupLimit.toInt()/2 + 1\nwork.y = 2')
+    await client.run_box(draw, property_name='code', value=code, timeout=30)
+    await expect('Field preflight [VUID-vkCmdDrawMeshTasksEXT-TaskEXT-07325]', draw)
+    # Make both stages agree on an oversized payload. Pipeline creation must
+    # report a real validation-layer error and the native compiler's byte budget.
+    for stage in ('task', 'mesh'):
+        source = (ARC / (stage + '.glsl')).read_text().replace('jobs[256]', 'jobs[4096]')
+        await client.set_string(draw, stage, source)
+    await client.run_box(draw, property_name='code', value=None, timeout=30)
+    await expect('VUID-RuntimeSpirv-maxTaskPayloadSize-08758', draw)
+    await expect('KK task shader: payload', draw)
+
+
 async def launch(args, workspace):
     logger = field.SessionLogger(field.LOG_ROOT, sys.argv[1:])
     client = field.FieldBackdoor(port=args.port, workspace=str(workspace),
@@ -67,6 +97,8 @@ async def launch(args, workspace):
                     msg = event.get('payload', {}).get('html', '')
                     if msg and '<div' not in msg:
                         print(msg.strip())
+            if args.check_errors:
+                await check_errors(client)
             await command('stop', '@renderer')
         else:
             print('Select box 3 for the Fit controls. Type exit to close Field.', flush=True)
@@ -80,8 +112,10 @@ def main():
     parser.add_argument('--port', type=int, default=9488)
     parser.add_argument('--workspace', type=Path, default=Path.home() / '.afield/mesh-experiments')
     parser.add_argument('--check', action='store_true', help='Use a fresh document, check GPU fits and exit')
+    parser.add_argument('--check-errors', action='store_true', help='Also check expected validation failures')
     parser.add_argument('--screenshot', type=Path)
     args = parser.parse_args()
+    args.check = args.check or args.check_errors
     if os.getenv('VK_DRIVER_FILES') or os.getenv('VK_ICD_FILENAMES'):
         parser.error('Unset VK_DRIVER_FILES and VK_ICD_FILENAMES to use the installed Field driver')
     os.environ.update(AFIELD_VULKAN_DRIVER='kosmickrisp-mesh', AFIELD_TAILSCALE='off')
