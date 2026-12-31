@@ -3153,6 +3153,8 @@ class RunnerState:
                 f"Field docs runner ui drive produced no output for {page_path.name}: missing {', '.join(missing)}.\n"
                 f"Command: {shlex.join(command)}"
             )
+        if options.video and (options.video_width or options.video_crf is not None):
+            shrink_video(Path(options.video), width=options.video_width, crf=options.video_crf)
         if options.warm_completion:
             self._assert_completion_served_by_aa(
                 page_path=page_path, output_path=primary,

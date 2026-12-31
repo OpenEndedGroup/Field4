@@ -690,7 +690,7 @@ frames {
 }
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="812x1092" capture-box="currents_again" video="assets/drawn_currents/again.mp4" fps="8" video-width="640" video-crf="28" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_again.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="drawn-currents-again" alt="A slider called remember her above the girl with a pearl earring in brush strokes. She is painted again about once a second, and her mouth, her turban and the folds of her collar move each time. The slider goes to 0 and she loses her eyes and mouth and softens into large shapes; it goes back to 1 and she returns, in rough strokes at first"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="812x1092" capture-box="currents_again" video="assets/drawn_currents/again.mp4" fps="8" video-width="960" video-crf="28" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_again.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="drawn-currents-again" alt="A slider called remember her above the girl with a pearl earring in brush strokes. She is painted again about once a second, and her mouth, her turban and the folds of her collar move each time. The slider goes to 0 and she loses her eyes and mouth and softens into large shapes; it goes back to 1 and she returns, in rough strokes at first"}
 // Wait for some more paintings to be shown.
 var seen = ""
 fun paintings(count: Int) {
