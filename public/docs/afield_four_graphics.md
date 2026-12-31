@@ -3260,7 +3260,7 @@ The experimental KosmicKrisp driver is an optional native library under **Graphi
 on `/welcome`. Use an Apple silicon Mac with macOS 26+, Xcode 26+ and the LunarG Vulkan SDK
 1.4.363+ including validation layers. From the root of the Field checkout, run
 
-```sh
+```diffstatic {data-lang=sh}
 brew install bison llvm spirv-llvm-translator spirv-tools pkgconf ninja
 ./gradlew buildKosmicKrispMeshNative
 uv run --project . --group backdoor python tools/run_arc_survey.py
