@@ -187,7 +187,11 @@ class SolidAssemblyBuilder internal constructor() {
         return mate(this, other, "is at $degrees° to") { a, b -> listOf((a.normal dot b.normal) - kotlin.math.cos(Math.toRadians(degrees))) to emptyList() }
     }
 
-    /** Two parts may not go into each other: the solver pushes them until they are [clearance] apart. */
+    /**
+     * Two parts may not go into each other: the solver pushes them until they are [clearance] apart.
+     *
+     * Each further part that collides makes this several times slower, so it suits two or three of them.
+     */
     fun keepApart(a: SolidPart, b: SolidPart, clearance: Double = 0.0) {
         apart += Apart(a, b, clearance)
     }
@@ -286,7 +290,9 @@ class SolidAssembly internal constructor(val parts: List<SolidPart>, val mates: 
         // with everything knocked round, and keep the answer that moved least.
         val r = Random(20261231)
         fun moved(p: SolidPose) = p.values.indices.sumOf { ((p.values[it] / units[it]) - q0[it]).let { d -> d * d } }
-        return (1..16).map { k ->
+        // Parts that only overlap have already been tried six ways out, each of them slow, so they get fewer goes.
+        val goes = if (first.unmet.isEmpty()) 3 else 16
+        return (1..goes).map { k ->
             attempt(DoubleArray(q0.size) { i -> q0[i] + (r.nextDouble() - 0.5) * 2 * minOf(3.0, 0.4 * k) * (if (units[i] == size) 0.2 else 1.0) })
         }.filter { it.holds }.minByOrNull(::moved) ?: first
     }
@@ -298,7 +304,9 @@ class SolidAssembly internal constructor(val parts: List<SolidPart>, val mates: 
             val n = numerics(q)
             val out = mutableListOf<AD>()
             mates.forEach { out += equations(n, it) }
-            contacts.forEach { c -> out += contact(n, c) / size }
+            // one field for each part that is touched, however many points touch it
+            val fields = contacts.map { it.b }.distinct().associateWith { (base as SolidExpr.Union).children[it].toADField(n, "Union/$it/") }
+            contacts.forEach { c -> out += contact(n, c, fields.getValue(c.b)) / size }
             if (soft) {
                 if (pull != null) out += (place(n, index(pull.part), pull.local) - AD3(n.literal(pull.to.x.toDouble()), n.literal(pull.to.y.toDouble()), n.literal(pull.to.z.toDouble()))).list().map { it * (0.1 / size) }
                 q.indices.forEach { out += (q[it] - keep[it]) * 1e-3 }
@@ -357,9 +365,8 @@ class SolidAssembly internal constructor(val parts: List<SolidPart>, val mates: 
     /** A point of part [a]'s surface that has to stay [clearance] outside part [b]. */
     private class Contact(val a: Int, val local: Vec3, val b: Int, val clearance: Double)
 
-    private fun contact(n: SolidNumerics, c: Contact): AD {
+    private fun contact(n: SolidNumerics, c: Contact, f: ADField3): AD {
         val p = place(n, c.a, c.local)
-        val f = (base as SolidExpr.Union).children[c.b].toADField(n, "Union/${c.b}/")
         return max(-(f.at(p.x, p.y, p.z) - c.clearance), 0.0)
     }
 

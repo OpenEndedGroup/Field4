@@ -129,11 +129,7 @@ fun SolidExpr.marchFaces(resolution: Int = 64): SolidFaceMesh {
 
     /** Move vertex [i] to where all of [ids] are zero, if that is a sharp place on the surface close by. */
     fun snap(i: Int, ids: List<Int>): Boolean {
-        val fs = ids.map { faces.fieldOf(faces.all[it]) }
-        val q = solveAll(fs, p[i]) ?: return false
-        if (distance(q, start[i]) > 1.2 * cell || abs(field.at(q[0], q[1], q[2])) > 1e-5 * (1 + cell)) return false
-        val g = fs.map { f -> gradientOf(f, q[0], q[1], q[2]).let { v -> val l = max(sqrt(v.sumOf { it * it }), 1e-12); DoubleArray(3) { v[it] / l } } }
-        for (a in g.indices) for (b in 0 until a) if (abs((0..2).sumOf { g[a][it] * g[b][it] }) > 0.996) return false
+        val q = sharpPlace(ids, p[i], field, faces, cell, start[i]) ?: return false
         val before = touching[i].map { normal(p, index, it) }
         val was = p[i]
         p[i] = q
@@ -171,13 +167,92 @@ fun SolidExpr.marchFaces(resolution: Int = 64): SolidFaceMesh {
         order.firstOrNull { snapped[it] == null && snap(it, ids) }
     }
 
-    val positions = FloatArray(n * 3) { p[it / 3][it % 3].toFloat() }
-    val faceOf = IntArray(index.size / 3) { t ->
-        val on = (0..2).map { index[t * 3 + it] }.map { snapped[it] ?: setOf(label[it]) }
-        val shared = on.reduce { a, b -> a intersect b }
-        shared.singleOrNull() ?: ontoSurface(field, middleOf(positions, index, t), 3).let { faces.idAt(it[0], it[1], it[2]) }
+    // An edge still running across, because moving either end would have turned a triangle over, gets a vertex of its own
+    val points = p.toMutableList()
+    val on = MutableList(n) { snapped[it] ?: setOf(label[it]) }
+    val split = splitAcross(points, on, index.toMutableList(), field, faces, cell)
+
+    val positions = FloatArray(points.size * 3) { points[it / 3][it % 3].toFloat() }
+    return SolidFaceMesh(TriMesh(positions, split), faces, IntArray(split.size / 3) { t ->
+        val shared = (0..2).map { on[split[t * 3 + it]] }.reduce { a, b -> a intersect b }
+        shared.singleOrNull() ?: ontoSurface(field, middleOf(positions, split, t), 3).let { faces.idAt(it[0], it[1], it[2]) }
+    })
+}
+
+/**
+ * Mend the triangles that still span two faces. Where a mesh edge crosses from one face to another it is turned to run
+ * along the edge between them, or cut there; a triangle whose sides are on three faces gets the corner in its middle.
+ *
+ * @return the triangles afterwards; new vertices are added to [points] and their faces to [on].
+ */
+private fun splitAcross(points: MutableList<DoubleArray>, on: MutableList<Set<Int>>, index: MutableList<Int>, field: Field3, faces: SolidFaces, cell: Double): IntArray {
+    fun corners(t: Int) = List(3) { index[t * 3 + it] }
+    fun outward(t: List<Int>) = normalOf(points[t[0]], points[t[1]], points[t[2]])
+    fun agrees(t: List<Int>, was: List<DoubleArray>): Boolean {
+        val n = outward(t)
+        val face = t.map { on[it] }.reduce { a, b -> a intersect b }.firstOrNull()
+        val toward = if (face == null) was else {
+            val m = DoubleArray(3) { c -> t.sumOf { points[it][c] } / 3 }
+            // a cut's own field already points out of the solid
+            listOf(gradientOf(faces.fieldOf(faces.all[face]), m[0], m[1], m[2]))
+        }
+        return toward.all { g -> (0..2).sumOf { n[it] * g[it] } >= 0 }
     }
-    return SolidFaceMesh(TriMesh(positions, index), faces, faceOf)
+    /** Put [made] in the place of the triangles [old], if none of them faces inwards. */
+    fun replace(old: List<Int>, made: List<List<Int>>): Boolean {
+        val was = old.map { outward(corners(it)) }
+        if (!made.all { agrees(it, was) }) return false
+        made.forEachIndexed { n, t -> if (n < old.size) t.forEachIndexed { k, v -> index[old[n] * 3 + k] = v } else index += t }
+        return true
+    }
+    fun add(ids: List<Int>, q: DoubleArray): Int { points += q; on += ids.toSet(); return points.size - 1 }
+    fun drop() { points.removeLast(); on.removeLast() }
+
+    repeat(4) {
+        val sides = mutableMapOf<Pair<Int, Int>, MutableList<Int>>()
+        for (t in 0 until index.size / 3) for (k in 0..2) {
+            val a = index[t * 3 + k]; val b = index[t * 3 + (k + 1) % 3]
+            sides.getOrPut(minOf(a, b) to maxOf(a, b)) { mutableListOf() } += t
+        }
+        val changed = mutableSetOf<Int>(); val added = mutableSetOf<Pair<Int, Int>>()
+        for ((ends, both) in sides) {
+            val (a, b) = ends
+            if (both.size != 2 || both.any { it in changed } || (on[a] intersect on[b]).isNotEmpty() || -1 in on[a] || -1 in on[b]) continue
+            val (c, d) = both.map { t -> corners(t).first { it != a && it != b } }
+            val along = minOf(c, d) to maxOf(c, d)
+            if ((on[c] intersect on[d]).size > 1 && along !in sides && along !in added) {
+                val turned = both.zip(listOf(d, c)).zip(listOf(b, a)).map { (x, from) -> corners(x.first).map { if (it == from) x.second else it } }
+                if (replace(both, turned)) { changed += both; added += along; continue }
+            }
+            val middle = DoubleArray(3) { (points[a][it] + points[b][it]) / 2 }
+            val (ids, q) = on[a].flatMap { i -> on[b].map { j -> listOf(i, j) } }
+                .mapNotNull { ids -> sharpPlace(ids, middle, field, faces, cell)?.let { ids to it } }
+                .minByOrNull { (_, q) -> distance(q, middle) } ?: continue
+            val v = add(ids, q)
+            val halves = listOf(a, b).flatMap { from -> both.map { t -> corners(t).map { if (it == from) v else it } } }
+            if (replace(both, halves)) changed += both else drop()
+        }
+        for (t in 0 until index.size / 3) {
+            if (t in changed) continue
+            val c = corners(t); val ids = c.flatMap { on[it] }.distinct()
+            if (-1 in ids || ids.size != 3 || c.any { on[it].size != 2 } || c.map { on[it] }.reduce { x, y -> x intersect y }.isNotEmpty()) continue
+            val q = sharpPlace(ids, DoubleArray(3) { k -> c.sumOf { points[it][k] } / 3 }, field, faces, cell) ?: continue
+            val v = add(ids, q)
+            if (replace(listOf(t), List(3) { k -> List(3) { if (it == k) v else c[it] } })) changed += t else drop()
+        }
+        if (changed.isEmpty()) return index.toIntArray()
+    }
+    return index.toIntArray()
+}
+
+/** Where all of [ids] are zero near [from], if the faces meet at an angle there and it is on the surface. */
+private fun sharpPlace(ids: List<Int>, from: DoubleArray, field: Field3, faces: SolidFaces, cell: Double, start: DoubleArray = from): DoubleArray? {
+    val fs = ids.map { faces.fieldOf(faces.all[it]) }
+    val q = solveAll(fs, from) ?: return null
+    if (distance(q, start) > 1.2 * cell || abs(field.at(q[0], q[1], q[2])) > 1e-5 * (1 + cell)) return null
+    val g = fs.map { f -> gradientOf(f, q[0], q[1], q[2]).let { v -> val l = max(sqrt(v.sumOf { it * it }), 1e-12); DoubleArray(3) { v[it] / l } } }
+    for (a in g.indices) for (b in 0 until a) if (abs((0..2).sumOf { g[a][it] * g[b][it] }) > 0.996) return null
+    return q
 }
 
 private fun triples(ids: List<Int>): List<List<Int>> =
@@ -188,8 +263,9 @@ private fun distance(a: DoubleArray, b: DoubleArray) = sqrt((0..2).sumOf { (a[it
 private fun middleOf(p: FloatArray, index: IntArray, t: Int) =
     DoubleArray(3) { c -> (0..2).sumOf { p[index[t * 3 + it] * 3 + c].toDouble() } / 3 }
 
-private fun normal(p: Array<DoubleArray>, index: IntArray, t: Int): DoubleArray {
-    val a = p[index[t * 3]]; val b = p[index[t * 3 + 1]]; val c = p[index[t * 3 + 2]]
+private fun normal(p: Array<DoubleArray>, index: IntArray, t: Int) = normalOf(p[index[t * 3]], p[index[t * 3 + 1]], p[index[t * 3 + 2]])
+
+private fun normalOf(a: DoubleArray, b: DoubleArray, c: DoubleArray): DoubleArray {
     val u = DoubleArray(3) { b[it] - a[it] }; val v = DoubleArray(3) { c[it] - a[it] }
     return doubleArrayOf(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
 }

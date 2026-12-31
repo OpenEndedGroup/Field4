@@ -225,6 +225,16 @@ class SolidSLFacesTest {
         }
     }
 
+    @Test
+    fun `a raymarched fragment can be painted by face, and without a surface is as it was`() {
+        val e = smoothUnion(cuboid(2, 2, 1) - cylinder(2, 0.4), sphere(0.6).at(1, 0, 0.3), 0.2)
+        val painted = e.toRaymarchFragment(surface = "vec3 surface(vec3 p, vec4 face) { return vec3(face.x / ${e.faces().all.size}.0, face.z, face.w); }")
+        ShaderSPIRVUtils.compileShader("painted", painted, ShaderKind.FRAGMENT_SHADER)
+        assertTrue("sdSolidFace(" in painted)
+        assertTrue("surface(" !in e.toRaymarchFragment() && "sdSolidFace" !in e.toRaymarchFragment())
+        assertEquals(e.toRaymarchFragment(), e.toRaymarchFragment(surface = " "))
+    }
+
     // ---- the cases a reader will meet --------------------------------------------------------
 
     private fun SolidExpr.name(x: Double, y: Double, z: Double) = faces().nameAt(x, y, z).orThrow()

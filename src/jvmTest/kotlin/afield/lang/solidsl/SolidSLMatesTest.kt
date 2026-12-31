@@ -141,6 +141,24 @@ class SolidSLMatesTest {
         }
     }
 
+    @Test
+    fun `no edge is left cut off, whichever way the solid is turned`() {
+        val r = Random(7)
+        val plate = cuboid(4, 2, 0.8) - cylinder(2, 0.5).at(1, 0, 0)
+        val worst = List(40) { n ->
+            val e = if (n == 0) plate.turned(20, 30, 10) else plate.turned(r.nextDouble(360.0), r.nextDouble(360.0), r.nextDouble(360.0))
+            val f = e.toField3(); val m = e.marchFaces(24).mesh
+            assertTrue(m.isWatertight(), "tilt $n")
+            (0 until m.triangleCount).maxOf { t ->
+                val c = (0..2).map { m.position(m.indices[t * 3 + it]) }.reduce { a, b -> a + b }
+                abs(f.at(c.x / 3.0, c.y / 3.0, c.z / 3.0))
+            } / (4.0 / 24)
+        }
+        println("worst triangle middle over ${worst.size} tilts, in cells: ${worst.max()}")
+        // what is left is the flat facets of the round hole; one edge cut off is 0.2 or more
+        assertTrue(worst.max() < 0.13, "$worst")
+    }
+
     // ---- mates -------------------------------------------------------------------------------
 
     @Test

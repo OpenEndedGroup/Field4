@@ -520,10 +520,10 @@ Change `0.012` and `0.02` for a heavier line, or return a pattern in `p` for som
 
 Marching cubes cuts corners off, because it never puts a vertex on an edge. With names it can. `marchFaces` finds each
 mesh edge that runs from one face to another and moves an end of it to the nearest point that is on both faces, and does
-the same with three faces for a corner. Here is one drilled plate, turned so that nothing lines up with the grid,
-marched both ways at the same resolution:
+the same with three faces for a corner. A mesh edge that still crosses is turned or cut to fit. Here is one drilled
+plate, turned so that nothing lines up with the grid, marched both ways at the same resolution:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/faces_sharp.png" wait="6.0" capture="box" open-outputs="true" padding="20" embed=true name="solidsl-faces-sharp" alt="ALT_SHARP"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/faces_sharp.png" wait="6.0" capture="box" open-outputs="true" padding="20" embed=true name="solidsl-faces-sharp" alt="A tilted plate with a round hole, twice, with mesh lines. Marched plainly, every edge is a row of small notches and the hole is ragged. Marched with names, the same plate has straight edges, sharp corners and a clean rim."}
 import afield.lang.solidsl.*
 
 val turned = (cuboid(4, 2, 0.8) - cylinder(2, 0.5).at(1, 0, 0)).turned(20, 30, 10)
@@ -588,7 +588,7 @@ Only the shade is told where to go. The handle's callback solves from the last p
 ```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/solidsl_faces.yaml" box="faces_lamp" property="code" from="handle(\"shade\"" until="camera(yaw"}
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="faces_lamp" video="assets/solid_notation/lamp_drag.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/solidsl_faces.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="solidsl-lamp-drag" alt="ALT_LAMP"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="faces_lamp" video="assets/solid_notation/lamp_drag.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/solidsl_faces.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="solidsl-lamp-drag" alt="A desk lamp with a white foot, a red lower arm, a brass upper arm and a green shade that casts a cone of light. A yellow handle on the shade is dragged right, down, round to the front of the foot and back up; the arms fold and the lamp turns on its foot to follow."}
 // Drag the shade with the real mouse, round and back to where it started.
 fun handle(): Pair<Double, Double> {
     val at =
@@ -609,7 +609,7 @@ fun handle(): Pair<Double, Double> {
 }
 
 // where the pointer goes, in pixels from where it picked the shade up
-val stops = [0.0 to 0.0, 130.0 to 40.0, 110.0 to 150.0, -60.0 to 170.0, -190.0 to 20.0, -90.0 to -60.0, 0.0 to 0.0]
+val stops = [0.0 to 0.0, 130.0 to 40.0, 110.0 to 150.0, -30.0 to 190.0, 70.0 to 130.0, 120.0 to -30.0, 0.0 to 0.0]
 
 ui.pause(1500)
 val (x, y) = handle()
@@ -647,7 +647,8 @@ leg["top"] touches shelf["-z"]
 Mates know nothing about collisions: fold the lamp up tightly and the shade passes through the arm. `keepApart(a, b)`
 adds that. When the solved parts overlap it looks for the shortest straight way out that the mates can live with, and
 then adds the points that still touch as equations. It samples the surfaces, so it is good to about a ten-thousandth of
-the parts' size, and it takes long enough that it suits settling parts more than dragging them.
+the parts' size. It is slow, and each further part that collides makes it several times slower, so use it to settle two or
+three parts and not while dragging.
 
 If the mates cannot all be met, `solve` returns the nearest attempt, `holds` is false and `unmet` lists the ones that
 failed.

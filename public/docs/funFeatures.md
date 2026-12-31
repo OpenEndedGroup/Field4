@@ -876,7 +876,7 @@ There's a font of it too. In that one, holding down the full stop plays the danc
 
 Tell Field that a bolt goes in a hole and that two bars touch side by side, and you have a hinge. Say that three times and you have a desk lamp. Nothing here is animated: the mouse holds the shade, and the arms work out where they have to be:
 
-<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="ALT_LAMP" src="assets/solid_notation/lamp_drag.mp4"></video>
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="A desk lamp with a white foot, a red lower arm, a brass upper arm and a green shade that casts a cone of light. A yellow handle on the shade is dragged right, down, round to the front of the foot and back up; the arms fold and the lamp turns on its foot to follow." src="assets/solid_notation/lamp_drag.mp4"></video>
 
 That works because every face of a solid has a name, so you can ask for one by the piece it came from:
 
