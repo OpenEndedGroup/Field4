@@ -639,6 +639,9 @@ class InteriorCloseNodeTest {
             "DensityTransportTest.kt" to
                 "counts MoveTo nodes on two lines built with only moveTo/lineTo and reads the ends of one of " +
                     "them; its closed bands are measured by lightInside, which does not branch on node type.",
+            "MeshMapTest.kt" to
+                "counts MoveTo nodes to prove three rings stay three; it reads .to off every node of a warped line, " +
+                    "and a Close among them would throw there and fail the test.",
         )
 
         val root = repoRoot()
