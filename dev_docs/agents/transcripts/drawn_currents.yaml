@@ -1,0 +1,586 @@
+name: drawn_currents
+description: >
+  A flow you can draw. Every current is a sum of soft swirls that neither create nor destroy
+  fluid, placed along a line, dragged by hand, carrying a disc, held inside a pond, carrying each
+  other, fitted to a painting, or moving 65,536 grains of dust on the GPU. The first eight boxes
+  need no renderer: run any of them on its own. The last three open a Vulkan window, where
+  dragging draws a current. Code matches public/docs/drawn_currents.md.
+docs:
+  - page: "drawn_currents.md"
+    why: "Every box on the page: ink, streamlines, a pond, eddies, a painting and GPU dust in a current you draw."
+operations:
+- create:
+    box: currents_ink
+    name: a line becomes a current
+    frame:
+      x: 60.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+        import afield.simulation.flow.*
+
+        val river = fline {
+            moveTo(60, 330)
+            cubicTo(220, 20, 380, 60, 420, 240)
+            cubicTo(450, 400, 620, 400, 700, 120)
+        }
+        val current = currentAlong(river, speed = 100, width = 44)
+
+        val inks = [hexColor("#16324f"), hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#f6efdf")]
+        val bath = marbling(760, 440, paper = hexColor("#f4ead2")) {
+            sprinkle(260, radius = 17, colors = inks, seed = 3)
+            add(current.carry(2.5))
+        }
+        showPlane(bath.lines(), window = bath.sheet, width = 760, height = 440, padding = 0.0)
+- create:
+    box: currents_lines
+    name: what the flow is doing
+    frame:
+      x: 1060.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.simulation.flow.*
+
+        val river = fline {
+            moveTo(60, 330)
+            cubicTo(220, 20, 380, 60, 420, 240)
+            cubicTo(450, 400, 620, 400, 700, 120)
+        }
+        val current = currentAlong(river, speed = 100, width = 44)
+        val sheet = Rect(0.0, 0.0, 760.0, 440.0)
+
+        val night = fline {
+            rect(sheet)
+            filled = true
+            stroked = false
+            color = hexColor("#0c1220")
+        }
+        // where the lines crowd together the flow is fast
+        val streams = current.streamlines(sheet, count = 40).onEach {
+            it.color = vec(0.45, 0.62, 0.85, 0.7)
+            it.thickness = 1.0
+        }
+        // and where a grain of dust would go in the next third of a second
+        val drifts =
+            (0..18)
+                .flatMap { i -> (0..11).map { j -> current.path(vec(20 + i * 40, j * 40), 0.33) } }
+                .onEach {
+                    it.color = hexColor("#ffb35c")
+                    it.thickness = 2.4
+                }
+        showPlane([night] + streams + drifts, window = sheet, width = 760, height = 440, padding = 0.0)
+
+        // how well it does what was asked, all along the line
+        val measured =
+            (0..200).map { k ->
+                val p = river.cursor().setD(river.length() * k / 200).position()
+                current.velocity(vec(p.x, p.y)).length()
+            }
+        print("asked for 100 along the line, and got ${measured.min().f1} to ${measured.max().f1}")
+- create:
+    box: currents_carried
+    name: a disc, carried
+    frame:
+      x: 1060.0
+      y: 1900.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.simulation.flow.*
+
+        // a stream that goes round a corner, and an eddy waiting beyond it
+        val flow = currentAlong(
+            fline {
+                moveTo(60, 90)
+                cubicTo(420, 40, 300, 330, 700, 250)
+            },
+            speed = 100,
+            width = 60,
+        ) + Eddy(520, 170, radius = 200, speed = -60)
+
+        val disc = fline { circle(130, 95, 46) }
+        val hues = [hexColor("#5b8fd6"), hexColor("#4fb3bf"), hexColor("#e9b63a"), hexColor("#dd7a35"), hexColor("#c8402f")]
+        val later =
+            hues.indices.map { k ->
+                flow.carry(k * 1.6)(disc).also {
+                    it.color = hues[k]
+                    it.filled = true
+                    it.stroked = false
+                }
+            }
+        val streams = flow.streamlines(Rect(0.0, 0.0, 760.0, 380.0), count = 26).onEach {
+            it.color = vec(0.55, 0.68, 0.9, 0.45)
+            it.thickness = 0.8
+        }
+        showPlane(streams + later, window = Rect(0.0, 0.0, 760.0, 380.0), width = 760, height = 380, padding = 0.0)
+
+        print("areas: " + later.joinToString { abs(it.area2D()).f1 })
+- create:
+    box: currents_by_hand
+    name: currents_by_hand
+    frame:
+      x: 2060.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+        import afield.simulation.flow.*
+
+        val sheet = Rect(0.0, 0.0, 640.0, 420.0)
+        val inks = [hexColor("#16324f"), hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#f6efdf")]
+        val drops = marbling(640, 420, paper = hexColor("#f4ead2")) { sprinkle(130, radius = 21, colors = inks, seed = 3) }
+
+        val eddies = [Eddy(190, 200, radius = 170, speed = 90), Eddy(400, 230, radius = 150, speed = -80)].toMutableList()
+        val drawn = mutableListOf<Current>()
+        var seconds = 2.0
+        var pen = [vec(0, 0)]
+
+        fun current() = drawn.fold(Current(eddies)) { all, one -> all + one }
+
+        fun draw(extra: Current? = null, rough: Boolean = false) {
+            val now = if (extra == null) current() else current() + extra
+            val ink =
+                marbling(640, 420, paper = drops.paper) {
+                    steps += drops.steps
+                    add(now.carry(seconds))
+                }.lines(tolerance = if (rough) 0.5 else 0.12)
+
+            val marks = eddies.map { e ->
+                fline {
+                    circle(e.x, e.y, e.radius)
+                    circle(e.x, e.y, 4)
+                    // the velocity where this eddy is fastest: pull its tip to change it
+                    moveTo(e.x + e.radius * Eddy.FASTEST, e.y)
+                    lineTo(e.x + e.radius * Eddy.FASTEST, e.y + e.speed)
+                    circle(e.x + e.radius * Eddy.FASTEST, e.y + e.speed, 5)
+                    color = vec(0, 0, 0, 0.75)
+                    thickness = 1.5
+                }
+            }
+            val handles =
+                eddies.indices.flatMap { k ->
+                    val e = eddies[k]
+                    [
+                        LinesHandle.xy("middle $k", e.x, e.y, priority = 2, radius = 14.0),
+                        LinesHandle.xy("speed $k", e.x + e.radius * Eddy.FASTEST, e.y + e.speed, priority = 3, radius = 14.0),
+                        LinesHandle.xy("edge $k", e.x - e.radius, e.y, priority = 1, radius = 14.0),
+                    ]
+                }
+            lines(
+                ink + marks,
+                channel = "pool",
+                w = sheet.w,
+                h = sheet.h,
+                sizePanel = true,
+                framing = LinesFraming.Fixed(0.0, 0.0, sheet.w, sheet.h),
+                handles = handles,
+                onDrag = ::touch,
+            )
+        }
+
+        fun touch(e: LinesDragEvent) {
+            val here = vec(e.x, e.y)
+            val done = e.phase == LinesDragEvent.Phase.END
+            val k = e.handle?.substringAfter(' ')?.toInt()
+            if (k != null) {
+                val old = eddies[k]
+                eddies[k] = when (e.handle!!.substringBefore(' ')) {
+                    "middle" -> old.at(here)
+                    "speed" -> old.copy(speed = here.y - old.y)
+                    else -> old.copy(radius = max(20.0, here.distance(old.center).d))
+                }
+                draw(rough = !done)
+                return
+            }
+            // anywhere else, draw a current
+            pen = if (e.phase == LinesDragEvent.Phase.START) [here] else pen + here
+            if (pen.size < 3) return
+            val stroke = currentAlong(polylineFrom(pen), speed = 110, width = 36)
+            if (done) drawn += stroke
+            draw(if (done) null else stroke, rough = !done)
+        }
+
+        controlGroup("time") {
+            slider("seconds", min = 0.0, max = 6.0, initialValue = seconds) {
+                seconds = it
+                draw()
+            }
+            button("clear") { down ->
+                if (down) {
+                    drawn.clear()
+                    draw()
+                }
+            }
+        }
+        draw()
+        displayOpen("time")
+        displayOpen("pool")
+- create:
+    box: currents_pond
+    name: a pond
+    frame:
+      x: 60.0
+      y: 880.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+        import afield.graphics.nile.*
+        import afield.simulation.flow.*
+
+        val sheet = Rect(0.0, 0.0, 760.0, 460.0)
+        val bank = fline {
+            moveTo(60, 230)
+            cubicTo(40, 60, 250, 20, 370, 80)
+            cubicTo(520, 0, 740, 70, 715, 240)
+            cubicTo(700, 440, 500, 440, 400, 390)
+            cubicTo(250, 460, 80, 420, 60, 230)
+            close()
+            circle(450, 235, 55) // an island
+            color = hexColor("#20160e")
+            thickness = 4.0
+        }
+        val stroke = fline {
+            moveTo(170, 310)
+            cubicTo(60, 150, 260, 90, 360, 160)
+            cubicTo(420, 200, 560, 60, 610, 190)
+            cubicTo(650, 300, 540, 370, 430, 335)
+        }
+        val free = currentAlong(stroke, speed = 100, width = 40)
+        val kept = free.walledBy(bank)
+        print("crossing the bank, at most: ${free.crossing(bank).f3} before, ${kept.crossing(bank).f3} after")
+
+        val inks = [hexColor("#1d6f8a"), hexColor("#0f3b57"), hexColor("#e9b63a"), hexColor("#dfeee8")]
+        val water = marbling(760, 460, paper = hexColor("#8ec5c1")) {
+            sprinkle(240, radius = 17, colors = inks, seed = 8)
+        }
+        // everything outside the bank, and the island, as one shape with a hole in it
+        val land = fline {
+            rect(sheet)
+            filled = true
+            stroked = false
+            color = hexColor("#d9c9a3")
+        }
+        land += bank
+        land.fillRule = FillRule.EVEN_ODD
+
+        val ink = marbling(760, 460, paper = water.paper) {
+            steps += water.steps
+            add(kept.carry(5.0))
+        }
+        showPlane(ink.lines() + land + bank, window = sheet, width = 760, height = 460, padding = 0.0)
+- create:
+    box: currents_pairs
+    name: eddies that carry each other
+    frame:
+      x: 1060.0
+      y: 880.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+        import afield.simulation.flow.*
+
+        // two opposite pairs, one behind the other: the lower eddy of each turns clockwise and the upper one the other way
+        val pairs = Current(
+            [150.0, 230.0].flatMap { x -> [Eddy(x, 175, radius = 170, speed = -70), Eddy(x, 265, radius = 170, speed = 70)] },
+        )
+        val drops = marbling(660, 440, paper = hexColor("#10182a")) {
+            rings(190, 145, count = 8, radius = 78, colors = [hexColor("#f2b134"), hexColor("#10182a")])
+            rings(190, 295, count = 8, radius = 78, colors = [hexColor("#4fb3bf"), hexColor("#10182a")])
+        }
+
+        val tick = 0.05
+        var now = pairs
+        val moves = mutableListOf<MarblingMap>()
+
+        loop {
+            // carry the ink a little way, and then the eddies
+            moves += now.carry(tick)
+            now = now.adrift(tick)
+            if (moves.size > 150) {
+                moves.clear()
+                now = pairs
+            }
+            val ink =
+                marbling(660, 440, paper = drops.paper) {
+                    steps += drops.steps
+                    steps += moves
+                }.lines(tolerance = 0.25)
+            val middles = fline {
+                now.eddies.forEach { circle(it.x, it.y, 4) }
+                color = vec(1, 1, 1, 0.9)
+                thickness = 1.5
+            }
+            showPlane(ink + middles, window = Rect(0.0, 0.0, 660.0, 440.0), width = 660, height = 440, padding = 0.0)
+            delay(50)
+        }
+- create:
+    box: currents_portrait
+    name: a painting from its own currents
+    frame:
+      x: 2060.0
+      y: 880.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.topology.vectorfield.*
+        import afield.media.image.*
+        import afield.simulation.flow.*
+        import kotlinx.coroutines.Dispatchers
+        import kotlinx.coroutines.runInterruptible
+
+        val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg", 3).resize(272, 320)
+
+        // the flow that runs along the contours of her brightness, with the light on one side
+        val shade = girl.luma().gaussianBlur(5.0)
+        val along = VectorFieldTopology.gradientOf(shade, rotate = true)
+
+        val gap = 12
+        val places = (0..320 step gap).flatMap { y -> (0..272 step gap).map { x -> Eddy(x, y, radius = 3.2 * gap, speed = 0) } }
+        val wanted =
+            (2 until 320 step 4).flatMap { y ->
+                (2 until 272 step 4).flatMap { x -> flowTargets(vec(x, y), vec(along.get(x, y, 0), along.get(x, y, 1)) * 1000) }
+            }
+        val flow = fitCurrent(places, wanted, ridge = 1e-3)
+        print("$flow, fastest ${flow.eddies.maxOf { abs(it.speed) }.f1}")
+
+        // a brush stroke from each of these points, going where the flow goes, in the colour it starts on
+        val random = kotlin.random.Random(2)
+        fun strokes(count: Int, wide: Double, long: Double) = count { _ ->
+            val p = vec(random.nextDouble() * 271, random.nextDouble() * 319)
+            // the 8 keeps the strokes short enough to hold her likeness; take it out and the brush runs away with her
+            val speed = flow.velocity(p).length().d * 8
+            flow.path(p, long / max(speed, 2.0)).apply {
+                color = vec(
+                    girl.sampleBilinear(p.x.d, p.y.d, 0),
+                    girl.sampleBilinear(p.x.d, p.y.d, 1),
+                    girl.sampleBilinear(p.x.d, p.y.d, 2),
+                    1,
+                )
+                thickness = wide * 4
+            }
+        }
+
+        // painted over the picture itself, broad strokes first, while Field gets on with everything else
+        go {
+            val painting = runInterruptible(Dispatchers.Default) {
+                girl.drawFLines(strokes(5000, 4.5, 26.0) + strokes(9000, 1.6, 15.0), scale = 4.0)
+            }
+            showImg(painting, maxSide = 900)
+        }
+- create:
+    box: currents_layer
+    name: drawn on the canvas
+    frame:
+      x: 60.0
+      y: 1900.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.marbling.*
+        import afield.simulation.flow.*
+
+        val inks = [hexColor("#16324f"), hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#f6efdf")]
+        val drops = marbling(720, 420, paper = hexColor("#f4ead2")) { sprinkle(200, radius = 18, colors = inks, seed = 5) }
+
+        // where to draw: a sheet on the canvas, to the right of the picture
+        val corner = vec(frame.x + 860, frame.y)
+
+        fun pour() {
+            val flow =
+                notation.strokes
+                    .map { stroke ->
+                        currentAlong(stroke.toFLine() - corner, speed = 110, width = 36)
+                    }
+                    .fold(Current([])) { all, one -> all + one }
+            val ink = marbling(720, 420, paper = drops.paper) {
+                steps += drops.steps
+                add(flow.carry(2.5))
+            }
+            showPlane(ink.lines(), window = ink.sheet, width = 720, height = 420, padding = 0.0)
+            print("${notation.strokes.size} strokes, $flow")
+        }
+        notation("sheet") {
+            roughness = 0.0
+            rect(corner.x, corner.y, 720, 420, label = "draw here")
+        }
+        notation.onStroke { pour() }
+        pour()
+- create:
+    box: currents_renderer
+    name: renderer
+    frame:
+      x: 2060.0
+      y: 1900.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+        Options.enableHDR = false
+        Options.profiling = false
+        once.renderer {
+            window = Window("Drawn currents", initialDimensions = Rect(80.0, 80.0, 1200.0, 760.0))
+            Renderer(window)
+        }
+        start(renderer::run)
+- create:
+    box: currents_river
+    name: river
+    frame:
+      x: 2060.0
+      y: 2060.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.graphics.vulkan.util.WindowPointer
+        import afield.simulation.flow.*
+
+        val width = 80 // of a current, in window points
+        val speed = 170 // points a second
+
+        // two currents to begin with. Drag in the window to draw more
+        var strokes = [
+            fline {
+                moveTo(130, 620)
+                cubicTo(120, 80, 560, 40, 610, 380)
+                cubicTo(650, 700, 1030, 720, 1080, 170)
+            },
+            fline { circle(930, 480, 120) },
+        ]
+        var pen = [vec(0, 0)]
+
+        // everything drawn, turned back at the edges of the window
+        val edge = fline { rect(4, 4, 1192, 752) }
+        fun flow() = strokes.map { currentAlong(it, speed, width) }.reduce { all, one -> all + one }.walledBy(edge)
+        prop(river) = flow()
+
+        // the shaders beneath read whatever `river` is now
+        currentHere("river") { river }
+
+        var drawing = false
+        WindowPointer(window, "river-pen") { p ->
+            val here = vec(p.x, p.y)
+            if (p.down && !drawing && p.inside) {
+                drawing = true
+                pen = [here]
+            } else if (p.down && drawing && here.distance(pen.last()) > 12) {
+                // the stroke so far is a current already, on top of the ones before it
+                pen = pen + here
+                if (pen.size == 3) strokes = strokes + polylineFrom(pen)
+                if (pen.size > 3) strokes = strokes.dropLast(1) + polylineFrom(pen)
+                if (pen.size > 2) river = flow()
+            } else if (!p.down) drawing = false
+        }
+
+        controlGroup("river") {
+            button("undo") { down ->
+                if (down && strokes.size > 1) {
+                    strokes = strokes.dropLast(1)
+                    river = flow()
+                }
+            }
+        }
+        displayOpen("river")
+- create:
+    box: currents_dust
+    name: dust
+    frame:
+      x: 2060.0
+      y: 2420.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        var module = computeModuleHere {}
+
+        val sketch = ParticleSketch(module) {
+            name = "dust"
+            capacity = 65_536
+            background = hexColor("#070a14")
+            damping = 1.0
+            trail = 0.86
+            paintWithMouse = false // the pointer draws currents instead
+        }
+        showControls(sketch)
+
+        // an even scatter of dust: the flow never crowds it or thins it out
+        if (sketch.isEmpty) {
+            val random = kotlin.random.Random(4)
+            repeat(sketch.capacity) { sketch.paint(random.nextDouble() * 1200, random.nextDouble() * 760) }
+        }
+      compute: |
+        #version 450
+        #include "particles/sketch"
+        #include "currents/river"
+
+        void spawn(vec2 at) {
+            p.pos = at;
+            p.radius = 0.75;
+        }
+
+        void eachPair(Particle other, Pair pair) {
+        }
+
+        void update() {
+            // the dust has no weight: its velocity is the flow's, taken half a step ahead
+            p.vel = river_velocity(river_carry(p.pos, dt * 0.5));
+            // a grain that slips past the edge starts again anywhere, so the scatter stays even
+            if (any(lessThan(p.pos, vec2(0.0))) || any(greaterThan(p.pos, world.size))) {
+                p.pos = vec2(random(), random()) * world.size;
+                p.vel = vec2(0.0);
+            }
+
+            // coloured by which way it is spinning, and brighter where it is fast
+            float spin = river_vorticity(p.pos) / 12.0;
+            float fast = clamp(length(p.vel) / 170.0, 0.0, 1.0);
+            vec3 still = vec3(0.20, 0.27, 0.42);
+            vec3 warm = vec3(1.00, 0.62, 0.20);
+            vec3 cool = vec3(0.25, 0.80, 0.90);
+            vec3 moving = mix(cool, warm, smoothstep(-0.5, 0.5, spin));
+            p.color = vec4(mix(still, moving + 0.25 * fast, smoothstep(0.02, 0.5, fast)), 0.16 + 0.6 * fast);
+        }
+
+        void draw() {
+        }
+- execute:
+    box: currents_ink
+    property: code
+- await: {}
+- connect:
+    parent: currents_renderer
+    child: currents_river
+- connect:
+    parent: currents_river
+    child: currents_dust
+- launch:
+    box: currents_renderer
+    property: code
+    strand: renderer
+- await: {}
+- launch:
+    box: currents_river
+    property: code
+- await: {}
+- launch:
+    box: currents_dust
+    property: code
+- await: {}

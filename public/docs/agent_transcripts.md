@@ -6283,6 +6283,21 @@ draws a tree under a moon with `notation`, and lights whatever you add with ++al
 
 [Open →](offline.html?file=assets/agent_transcripts/light_a_drawing/metadata.edn)
 
+### drawn_currents
+
+**Currents you can draw.** Eleven boxes. Eight need no renderer: a line that pulls a tray of ink along it, its
+streamlines, a disc carried down a stream, a pond with an island, two pairs of eddies that slip through each other, Vermeer's *Girl with a
+Pearl Earring* repainted along a flow fitted to her, a sheet to draw on with ++alt+d++, and a tray with
+two eddies to **pull about by hand**. The other three open a window of 65,536 grains of dust; **drag in it to draw a current**.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_currents/dust.mp4" type="video/mp4">
+</video>
+
+Walkthrough: [Draw a Current](drawn_currents.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/drawn_currents/metadata.edn)
+
 ### direct_lighting
 
 A floor and three boxes lit by one animated rectangle, using Fabricate's raster G-buffer and a

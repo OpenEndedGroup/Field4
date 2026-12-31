@@ -1876,6 +1876,9 @@ void main() {
 
 ## A fluid: lattice Boltzmann { #lattice-boltzmann }
 
+The next two sections simulate a fluid. To place a flow by hand and have a shader follow it, with nothing simulated, see
+[Draw a current](drawn_currents.md#pour-in-some-dust).
+
 [`ShaderLatticeBoltzmannSystem`](reference/alife.md#alife-lbm-kt-shaderlatticeboltzmannsystem) is a two-dimensional fluid. Every texel is a lattice site holding nine numbers, how much fluid there is moving in each of nine directions: still, the four neighbours, the four diagonals. A step moves each of those one site along its direction, then relaxes each site toward the equilibrium for its own density and velocity, and a population that runs into a solid site bounces back where it came from. Density and velocity are never stored; they are sums over the nine. This box builds one as a wind tunnel, wind blowing left to right across a lattice that wraps:
 
 ```diffstatic {data-lang=kotlin}
