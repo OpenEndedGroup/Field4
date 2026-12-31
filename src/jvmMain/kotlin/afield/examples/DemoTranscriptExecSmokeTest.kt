@@ -336,6 +336,8 @@ object DemoTranscriptExecSmokeTest {
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
+        // A chat with pictures written without a model; its file links ai4_blobs/ and pruning reports a dry run.
+        "ai4_chat_pictures_travel",
         // A marker sparkline and bop string, and a box printing the lines AI4 reads about them; CPU only.
         "ai4_marker_notes",
         // One CPU box rerun ten times; replay arms recordControl ten times and its count stays at 1.

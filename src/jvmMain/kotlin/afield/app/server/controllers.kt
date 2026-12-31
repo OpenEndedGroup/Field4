@@ -337,6 +337,8 @@ private fun controllerOutputPayload(message: Message): Set_output? {
     val payload: JsonElement = message.payload ?: return null
     val output = runCatching { controllerJson.decodeFromJsonElement(Set_output.serializer(), payload) }.getOrNull() ?: return null
     if (output.uid.isBlank() || output.property != "outputarea") return null
+    // A chat sent without the start the panels already show is not the whole output; the saves note the whole one.
+    if (output.live?.base != null) return null
     return output
 }
 
