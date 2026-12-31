@@ -14,6 +14,8 @@ const S = {
   query: {},          // name -> Float64Array (results of server queries)
   exprs: {},          // name -> expression text
   brushes: {},        // axis -> [lo, hi]
+  unscored: [],       // the target's ranges that its score leaves out
+  refused: [],        // brushes that can't become ranges
   sets: [],           // [{label, rows:Set, inv}] lasso / cluster filters
   tf: Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('novelty.tf') || '{}')).filter(([, v]) => v === 'log' || v === 'rank')),
   distCache: {},
@@ -1961,18 +1963,25 @@ function renderTarget() {
     el('img', { src: thumbUrl(l.id), onclick: e => e.altKey ? (l.w = -l.w, targetChanged()) : pick(l.id) }),
     el('span', { class: 'x', onclick: () => { t.landmarks = t.landmarks.filter(x => x !== l); targetChanged(); } }, '×')));
   if (!t.landmarks.length) lms.append(el('div', { class: 'empty' }, '—'));
-  const rs = $('#t-ranges'); rs.replaceChildren();
-  if (!Object.keys(t.ranges).length) rs.append(el('div', { class: 'empty' }, '—'));
-  for (const [k, [lo, hi]] of Object.entries(t.ranges)) {
-    const a = S.axes[k];
-    rs.append(el('div', { class: 'r', title: a ? `${a.low} ↔ ${a.high}` : '' }, el('span', { class: 'k' }, k), el('span', {}, `${fmt(lo)} – ${fmt(hi)}`), el('span', { class: 'x', onclick: () => { delete t.ranges[k]; targetChanged(); } }, '×')));
-  }
+  renderRanges();
   const ts = $('#t-texts'); ts.replaceChildren();
   for (const x of t.text) ts.append(el('div', { class: 'r' },
     el('span', { class: 'w' + (x.w < 0 ? ' neg' : ''), onclick: () => { x.w = -x.w; targetChanged(); } }, x.w > 0 ? '+' : '−'),
     el('span', { class: 'k' }, x.t), el('span', { class: 'x', onclick: () => { t.text = t.text.filter(y => y !== x); targetChanged(); } }, '×')));
   $('#lm-n').textContent = t.landmarks.length || '';
   renderBest();
+}
+// a target can hold ranges on the corpus's own columns: not on expressions, searches or other targets' scores
+const scorable = k => k in S.num && !S.query[k] && !(k in S.exprs) && !k.startsWith('target.');
+// struck through: ranges the score leaves out, and brushes that ⇣ filters could not copy
+function renderRanges() {
+  const t = S.target, rs = $('#t-ranges'); rs.replaceChildren();
+  if (!Object.keys(t.ranges).length && !S.refused.length) rs.append(el('div', { class: 'empty' }, '—'));
+  for (const [k, [lo, hi]] of Object.entries(t.ranges)) {
+    const a = S.axes[k];
+    rs.append(el('div', { class: 'r' + (S.unscored.includes(k) ? ' off' : ''), title: S.unscored.includes(k) ? 'not scored' : a ? `${a.low} ↔ ${a.high}` : '' }, el('span', { class: 'k' }, k), el('span', {}, `${fmt(lo)} – ${fmt(hi)}`), el('span', { class: 'x', onclick: () => { delete t.ranges[k]; targetChanged(); } }, '×')));
+  }
+  for (const k of S.refused) if (!(k in t.ranges)) rs.append(el('div', { class: 'r off', title: 'not scored' }, el('span', { class: 'k' }, k), el('span', { class: 'x', onclick: () => { S.refused = S.refused.filter(x => x !== k); renderRanges(); } }, '×')));
 }
 // the target's current best matches, from its live score column
 function renderBest() {
@@ -1998,9 +2007,9 @@ function targetChanged() {
 const targetDef = () => ({ ...S.target, space: S.target.space || S.space, learned: S.target.learned || S.like });
 async function previewTarget() {
   const t = targetDef();
-  if (!t.mix.learned && !t.landmarks.length && !Object.keys(t.ranges).length && !t.text.length) { delete S.query['target*']; $('#t-desc').textContent = ''; renderBest(); refresh(); return; }
+  if (!t.mix.learned && !t.landmarks.length && !Object.keys(t.ranges).length && !t.text.length) { delete S.query['target*']; $('#t-desc').textContent = ''; S.unscored = []; renderRanges(); renderBest(); refresh(); return; }
   const r = await api('/api/targets/preview', t);
-  $('#t-desc').textContent = r.description;
+  $('#t-desc').textContent = r.description; S.unscored = r.facts.unscored; renderRanges();
   setQuery('target*', r.columns.total, false);
   for (const k of ['sim', 'ranges', 'text', 'learned']) if (r.columns[k]) setQuery(`target*.${k}`, r.columns[k], false); else delete S.query[`target*.${k}`];
   refresh(); renderBest();
@@ -2010,8 +2019,9 @@ $('#t-notes').oninput = e => { S.target.notes = e.target.value; };
 $('#t-space').onchange = e => { S.target.space = e.target.value; targetChanged(); };
 for (const k of ['sim', 'ranges', 'text', 'learned']) $(`#t-mix-${k}`).oninput = e => { S.target.mix[k] = +e.target.value; targetChanged(); };
 $('#t-from-brush').onclick = () => {
+  S.refused = [];
   for (const [k, [lo, hi, inv]] of Object.entries(S.brushes)) {
-    if (S.query[k] || k in S.exprs || inv) continue;
+    if (inv || !scorable(k)) { S.refused.push((inv ? '¬' : '') + k); continue; }
     const [dlo, dhi] = axisDomain(k);
     S.target.ranges[k] = [isFinite(lo) ? lo : dlo - (dhi - dlo), isFinite(hi) ? hi : dhi + (dhi - dlo)];
   }
@@ -2025,10 +2035,10 @@ $('#l-name').onchange = e => {
   renderLearned(); if (S.view === 'grid') renderGrid(false); if (S.focus != null) renderInspect(S.focus);
 };
 $('#l-sort').onclick = () => { if (col(`learned.${S.like}`)) { S.sortAxis = `learned.${S.like}`; S.sortDesc = true; refresh(); } };
-$('#t-clear-ranges').onclick = () => { S.target.ranges = {}; targetChanged(); };
+$('#t-clear-ranges').onclick = () => { S.target.ranges = {}; S.refused = []; targetChanged(); };
 $('#t-text').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) { S.target.text.push({ t: e.target.value.trim(), w: 1 }); e.target.value = ''; targetChanged(); } };
 $('#t-rank').onclick = () => { if (S.query['target*']) { S.sortAxis = 'target*'; S.sortDesc = true; refresh(); } };
-$('#t-new').onclick = () => { S.target = newTarget(); $('#t-out').replaceChildren(); targetChanged(); renderTarget(); };
+$('#t-new').onclick = () => { S.target = newTarget(); S.refused = []; $('#t-out').replaceChildren(); targetChanged(); renderTarget(); };
 $('#t-save').onclick = async () => {
   if (!S.target.name) S.target.name = `target ${S.targets.length + 1}`;
   const r = await api('/api/targets', targetDef());
@@ -2042,7 +2052,7 @@ $('#t-export').onclick = async () => {
 $('#t-load').onchange = e => {
   const x = S.targets.find(t => t.id === +e.target.value);
   if (!x) return;
-  S.target = { ...newTarget(), ...JSON.parse(JSON.stringify(x)) };
+  S.target = { ...newTarget(), ...JSON.parse(JSON.stringify(x)) }; S.refused = [];
   targetChanged(); renderTarget();
 };
 async function loadTargets() { S.targets = await api('/api/targets'); }

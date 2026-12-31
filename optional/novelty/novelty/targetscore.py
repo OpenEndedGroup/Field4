@@ -5,9 +5,10 @@ from pathlib import Path
 
 import numpy as np
 
-from .axes import COSINE, SPACES
+from .axes import COSINE, SPACES, reference_space
 
 
+NO_VALUE = 3.0  # what a range costs an image that has no value on its axis, in σ
 DEFAULT_MIX = {"sim": 1.0, "ranges": 1.0, "text": 0.5, "learned": 0.0}
 
 
@@ -35,6 +36,12 @@ def needs(spec: dict, heads=None) -> tuple[set, set]:
         axes |= set(spec["heads"][h]["axes"])
     builtin = spaces & {*SPACES, "stats"}
     return builtin, (spaces - builtin) | {a[6:] for a in axes if a.startswith("score.")}
+
+
+def reference_axes(spec: dict) -> dict[str, str]:
+    """{nov.<space> or front.<space>: space} for the ranges that are distances to a reference set. The package holds
+    none, so needs() leaves them out: whoever has a set puts the distances among an image's measures."""
+    return {a: s for a in spec["ranges"] if a in spec["axes"] and (s := reference_space(a))}
 
 
 # ---------------------------------------------------------------- learned scores, applied (learned.py trains them)
@@ -88,19 +95,29 @@ def join(xs) -> str:
 
 
 def range_report(spec_axes, ranges, st: dict) -> list[dict]:
+    """The ranges an image misses, worst first. One whose axis is in neither spec_axes nor st is not scored."""
     rep = []
     for axis, (lo, hi) in ranges.items():
-        v = st.get(axis)
-        if v is None:
+        if axis not in st or axis not in spec_axes:
             continue
-        info = spec_axes.get(axis) or {}
+        v, info = st[axis], spec_axes[axis]
         sd = info.get("std", 1.0)
-        if v < lo:
+        if v is None or not np.isfinite(v):
+            rep.append({"axis": axis, "value": None, "miss_sigma": NO_VALUE, "need": f"a value on {axis}"})
+        elif v < lo:
             rep.append({"axis": axis, "value": v, "miss_sigma": (lo - v) / sd, "need": info.get("high", f"higher {axis}")})
         elif v > hi:
             rep.append({"axis": axis, "value": v, "miss_sigma": (v - hi) / sd, "need": info.get("low", f"lower {axis}")})
     rep.sort(key=lambda r: -r["miss_sigma"])
     return rep
+
+
+def advice(misses: list[dict], ranges, unscored) -> str:
+    if misses:
+        return join([f"{m['need']} ({m['miss_sigma']:.1f}σ)" for m in misses[:4]])
+    if not unscored:
+        return "within every range"
+    return "no range scored" if len(unscored) == len(ranges) else "within the ranges scored"
 
 
 def score_measures(spec: dict, vectors: dict, st: dict, emb: dict, heads: dict | None = None) -> dict:
@@ -121,7 +138,8 @@ def score_measures(spec: dict, vectors: dict, st: dict, emb: dict, heads: dict |
         r["components"]["sim"] = z
         total += mix["sim"] * z
     rep = range_report(spec["axes"], spec["ranges"], st)
-    if spec["ranges"]:
+    r["unscored"] = [a for a in spec["ranges"] if a not in st or a not in spec["axes"]]
+    if len(r["unscored"]) < len(spec["ranges"]):
         pen = sum(x["miss_sigma"] for x in rep)
         r["components"]["ranges"] = -pen
         total += mix["ranges"] * -pen
@@ -136,7 +154,7 @@ def score_measures(spec: dict, vectors: dict, st: dict, emb: dict, heads: dict |
         total += mix["learned"] * r["components"]["learned"]
     r["score"] = total
     r["misses"] = rep
-    r["advice"] = join([f"{m['need']} ({m['miss_sigma']:.1f}σ)" for m in rep[:4]]) if rep else "within every range"
+    r["advice"] = advice(rep, spec["ranges"], r["unscored"])
     return r
 
 

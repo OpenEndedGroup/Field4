@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from . import config, expr, findcache, packs, reference, sources, targetscore
-from .axes import AXES, COSINE, SPACES, STATS_SPACE_AXES
+from .axes import AXES, COSINE, SPACES, STATS_SPACE_AXES, reference_space
 
 STAGES = ("stats",) + SPACES  # cheapest first; packs come after them
 CHUNK = 32
@@ -36,6 +36,10 @@ SIZES = ("width", "height")
 
 class Usage(Exception):
     """Something the caller got wrong or has to supply. Exit code 2."""
+
+
+class NoReference(Usage):
+    """Nothing for nov.* and front.* to be distances to."""
 
 
 def note(msg):
@@ -215,7 +219,7 @@ class LocalReference:
         sha, X = self.load(space)
         if X.shape[1] != Q.shape[1]:
             raise Usage(f"--against {self.name}: its {space} vectors come from a different model than {model_of(space, self.images.packs)}")
-        return reference.nearest(space, Q, X, q_sha, sha)
+        return reference.nearest(name_of(space, self.images.packs), Q, X, q_sha, sha)
 
 
 class ServerReference:
@@ -223,14 +227,19 @@ class ServerReference:
         self.name, self.packs = url, packs
 
     def distances(self, space, Q, q_sha):
-        return reference.ask_server(self.name, space, Q, q_sha, model_of(space, self.packs))
+        return reference.ask_server(self.name, name_of(space, self.packs), Q, q_sha, model_of(space, self.packs))
+
+
+def name_of(stage, packs) -> str:
+    """A space's own name; a target package's version of a pack runs as a stage called something else."""
+    return packs[stage].name if stage in packs else stage
 
 
 def model_of(space, packs) -> str:
     return packs[space].key if space in packs else findcache.model(space)
 
 
-def choose_reference(against, needed_by, cache, pool, packs):
+def choose_reference(against, cache, pool, packs):
     """What --against names, else the explorer's corpus if one is running."""
     urls = [a for a in against if a.startswith(("http://", "https://"))]
     if urls and len(against) > 1:
@@ -245,8 +254,7 @@ def choose_reference(against, needed_by, cache, pool, packs):
     if n:
         return ServerReference(url, packs)
     why = f"no explorer answers at {url}" if n is None else f"the explorer at {url} holds no images"
-    raise Usage(f"{needed_by} is unavailable: it is a distance to a reference set, and {why}"
-                + ("" if urls else ". Pass --against with a folder of earlier renders, a novelty data directory or an explorer's address"))
+    raise NoReference(why + ("" if urls else ". Pass --against with a folder of earlier renders, a novelty data directory or an explorer's address"))
 
 
 # ---------------------------------------------------------------- the query
@@ -272,13 +280,17 @@ class Query:
         self.nodes = {}     # d(...) text -> node
         self.refs = {}
         self.reference = None
+        self.far = {}       # the target's ranges on nov.* and front.* -> the stage each is measured in
         self.scored = [None] * self.n
         self.last_stage = "stats"
 
         if opt.space not in self.spaces:
             raise Usage(f"--space {opt.space}: the spaces are {', '.join(self.spaces)}")
         if opt.target:
-            lost = [a for a in self.spec["ranges"] if a not in self.names]
+            old = [a for a in self.spec["ranges"] if a not in self.spec["axes"]]
+            lost = [a for a in self.spec["ranges"] if a not in self.names and a not in old and not reference_space(a)]
+            if old:
+                note(f"--target {opt.target}: the package has no statistics for {', '.join(old)}; those ranges are not scored")
             if lost:
                 note(f"--target {opt.target}: these images have no {', '.join(lost)}; those ranges are not scored")
 
@@ -324,8 +336,12 @@ class Query:
         if name == "target":
             if not self.opt.target:
                 raise Usage("`target` needs --target package/")
+            self.far = self.target_reference()
         if name.startswith(("nov.", "front.")) and self.reference is None:
-            self.reference = choose_reference(self.opt.against, name, self.cache, self.pool, self.packs)
+            try:
+                self.reference = choose_reference(self.opt.against, self.cache, self.pool, self.packs)
+            except NoReference as e:
+                raise Usage(f"{name} is unavailable: it is a distance to a reference set, and {e}") from None
         for s in self.stages(name):
             self.last_stage = max(self.last_stage, s, key=self.order)
         if name in self.numbers and name not in AXES:
@@ -347,6 +363,38 @@ class Query:
         for n in targetscore.wanted(self.spec):
             self.head(n)
         self.use_packs(targetscore.needs(self.spec, [])[1])
+
+    def target_reference(self) -> dict:
+        """{axis: stage} for the target's ranges on nov.* and front.*. With nothing to measure them against they are
+        left out of the score, and said to be."""
+        far = targetscore.reference_axes(self.spec)
+        if far and self.reference is None:
+            try:
+                self.reference = choose_reference(self.opt.against, self.cache, self.pool, self.packs)
+            except NoReference as e:
+                if self.opt.against:
+                    raise Usage(f"--against {self.opt.against[0]}: {e}") from None
+                return self.without(far, e)
+        self.use_packs({s for s in far.values() if s not in STAGES})
+        return {a: self.target_packs.get(s, s) for a, s in far.items()}
+
+    def without(self, far, why) -> dict:
+        note(f"--target {self.opt.target}: not scored: {', '.join(far)}, distances to a reference set: {why}")
+        return {}
+
+    def target_distances(self, ix) -> dict:
+        """axis -> values for images ix, for the target's ranges on nov.* and front.*."""
+        try:
+            got = {s: self.distances(s, ix) for s in dict.fromkeys(self.far.values())}
+        except reference.Unavailable as e:
+            if self.opt.against or any(self.scored):
+                raise
+            self.far = self.without(self.far, e)  # an explorer nobody named, which can't answer for this space
+            got = {}
+        return {a: got[s][0 if a.startswith("nov.") else 1] for a, s in self.far.items()}
+
+    def distances(self, space, ix):
+        return self.reference.distances(space, self.images.vectors(space)[ix], [self.images.sha[i] for i in ix])
 
     def use_packs(self, names):
         """Find the packs the target package was made with. One that differs from what is installed gets a stage of its own."""
@@ -395,7 +443,7 @@ class Query:
             return [self.opt.space]
         if name == "target":
             spaces, used = targetscore.needs(self.spec, [])
-            own = (["stats"] if self.spec["ranges"] else []) + sorted(spaces) + [self.target_packs[n] for n in used]
+            own = (["stats"] if self.spec["ranges"] else []) + sorted(spaces) + [self.target_packs[n] for n in used] + list(self.far.values())
             return list(dict.fromkeys(own + [s for n in targetscore.wanted(self.spec) for s in self.head_stages(n)]))
         return []
 
@@ -453,12 +501,13 @@ class Query:
             heads = {n: self.head(n) for n in targetscore.wanted(self.spec)}
             spaces, used = targetscore.needs(self.spec, heads)
             spaces |= {n for n in used if self.packs[self.target_packs[n]].kind == "embedding"}
-            for i in ix:
-                self.scored[i] = targetscore.score_measures(self.spec, self.vectors, *self.for_target(i, spaces, [f"score.{n}" for n in used - spaces]), heads)
+            far = self.target_distances(ix)
+            for j, i in enumerate(ix):
+                st, emb = self.for_target(i, spaces, [f"score.{n}" for n in used - spaces])
+                self.scored[i] = targetscore.score_measures(self.spec, self.vectors, st | {a: float(v[j]) for a, v in far.items()}, emb, heads)
             out[ok] = [self.scored[i]["score"] for i in ix]
         elif name.startswith(("nov.", "front.")):
-            space = name.split(".", 1)[1]
-            nov, front = self.reference.distances(space, im.vectors(space)[ix], [im.sha[i] for i in ix])
+            nov, front = self.distances(name.split(".", 1)[1], ix)
             out[ok] = nov if name.startswith("nov.") else front
         elif name in self.packs:
             out[ok] = im.emb[name][ix, 0]
@@ -683,7 +732,7 @@ def run(opt) -> int:
                 r["score"] = float(score[i])
             r["values"] = values(i)
             if q.scored[i]:
-                r["target"] = {k: q.scored[i][k] for k in ("components", "scores", "advice")}
+                r["target"] = {k: q.scored[i][k] for k in ("components", "scores", "advice")} | ({"unscored": u} if (u := q.scored[i]["unscored"]) else {})
             if opt.explain:
                 r["terms"] = [explain_term(q, t, vals, i) for t in flat(ast, "&&")] if ast else []
             return r

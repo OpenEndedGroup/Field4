@@ -262,8 +262,8 @@ def tool_specs():
          S({"what": {"type": "string"}, "axes": {"type": "array", "items": {"type": "string"}}}), "ui"),
         ("target", "Edit the working target and get its live description. Fields (all optional): name, notes, space, "
          "add_landmarks [{id, w: 1|-1}], remove_landmarks [ids], ranges {axis: [lo, hi]} (merged), remove_ranges [axes], "
-         "ranges_from_filters (copy current brushes), add_text [{t, w}], clear (start fresh), mix {sim, ranges, text, learned} "
-         "(learned is 0 unless set), learned (which learned.<name> that weighs), "
+         "ranges_from_filters (copy current brushes; expressions, searches and target.* can't be ranges), add_text [{t, w}], "
+         "clear (start fresh), mix {sim, ranges, text, learned} (learned is 0 unless set), learned (which learned.<name> that weighs), "
          "rank (sort by target score), save (returns target_id).",
          S({"name": {"type": "string"}, "notes": {"type": "string"}, "space": {"type": "string"},
             "add_landmarks": {"type": "array", "items": {"type": "object"}}, "remove_landmarks": ids,

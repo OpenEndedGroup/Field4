@@ -12,7 +12,7 @@ from quart import Quart, Response, jsonify, request, send_file, websocket
 
 from . import analysis, atlas, config, db, features, findcache, ingest, learned, packs, reference, targets
 from . import progress as progress_mod
-from .axes import AXES, SPACES, STATS_SPACE_AXES
+from .axes import AXES, SPACES, STATS_SPACE_AXES, reference_meaning
 from .store import STORE
 
 STATIC = Path(__file__).parent / "static"
@@ -195,8 +195,8 @@ async def table():
                 traceback.print_exc()
         axes = {k: {"label": v[0], "low": v[1], "high": v[2]} for k, v in AXES.items()}
         for s in STORE.spaces():
-            axes[f"nov.{s}"] = {"label": f"novelty in {s} (mean dist to {5} nearest)", "low": "typical", "high": "isolated"}
-            axes[f"front.{s}"] = {"label": f"frontier in {s} (dist to nearest image from an earlier batch)", "low": "already seen", "high": "new ground"}
+            for k in (f"nov.{s}", f"front.{s}"):
+                axes[k] = dict(zip(("label", "low", "high"), reference_meaning(k)))
         for p in STORE.packs.values():
             if p.kind == "scalar":
                 axes[p.axis]["label"] += f" · {p.name} {p.version} · {p.license}"
@@ -342,6 +342,21 @@ async def distance():
     return jsonify({"column": _clean(col)})
 
 
+def corpus_vectors(space):
+    """(sha1s, vectors) of the corpus, as reference.nearest wants them: for `stats`, the raw axis values."""
+    with STORE.lock:
+        if space == "stats":
+            t = STORE.table()
+            ids, blank = t["ids"], np.full(len(t["ids"]), np.nan)
+            X = np.stack([t["num"].get(a, blank) for a in STATS_SPACE_AXES], 1).astype(np.float32)
+        elif space in STORE.emb:
+            ids, X = STORE.ids.tolist(), STORE.emb[space]
+        else:
+            raise reference.Unavailable(f"it has no {space} embeddings")
+    sha = {r["id"]: r["sha1"] for r in db.q("SELECT id, sha1 FROM images")}
+    return [sha.get(i) for i in ids], X
+
+
 @app.post("/api/reference")
 async def reference_distances():
     """`novelty find`'s nov.* and front.*: how far vectors measured elsewhere are from this corpus."""
@@ -352,22 +367,9 @@ async def reference_distances():
             raise reference.Unavailable(f"it has no {space} embeddings")
         return findcache.model(space)
 
-    def corpus(space):
-        with STORE.lock:
-            if space == "stats":
-                t = STORE.table()
-                ids, blank = t["ids"], np.full(len(t["ids"]), np.nan)
-                X = np.stack([t["num"].get(a, blank) for a in STATS_SPACE_AXES], 1).astype(np.float32)
-            elif space in STORE.emb:
-                ids, X = STORE.ids.tolist(), STORE.emb[space]
-            else:
-                raise reference.Unavailable(f"it has no {space} embeddings")
-        sha = {r["id"]: r["sha1"] for r in db.q("SELECT id, sha1 FROM images")}
-        return [sha.get(i) for i in ids], X
-
     blob = await request.get_data()
     try:
-        return jsonify(await blocking(reference.answer, blob, model_of, corpus, gpu=False))
+        return jsonify(await blocking(reference.answer, blob, model_of, corpus_vectors, gpu=False))
     except reference.Unavailable as e:
         return jsonify({"error": str(e)}), 409
 
@@ -492,7 +494,7 @@ def score_paths(t, paths, do_ingest=True, source=None):
         with config.GPU_LOCK:
             c = targets.components(t)
             tab = STORE.table()
-            cols = {a: col for a in t.get("ranges") or {} if (col := targets.axis_column(a)) is not None}
+            cols, unscored = targets.range_columns(t)
             scores = {**{a: v for a, v in tab["num"].items() if a.startswith("score.")}, **learned.columns()}
             spec_axes = {a: targets.axis_info(a, col) for a, col in cols.items()}
         total = c["total"]
@@ -501,20 +503,24 @@ def score_paths(t, paths, do_ingest=True, source=None):
         out = []
         for k, i in enumerate(tab["ids"]):
             if i in new_ids or (not new_ids and tab["cat"]["name"][k] in names):
-                rep = targets.range_report(spec_axes, t.get("ranges") or {}, {a: float(v[k]) for a, v in cols.items() if np.isfinite(v[k])})
+                rep = targets.range_report(spec_axes, t.get("ranges") or {}, {a: float(v[k]) for a, v in cols.items()})
                 out.append({"id": i, "name": tab["cat"]["name"][k], "score": float(total[k]), "rank": int(rank[k]) + 1,
                             "of": len(total), "components": {n: float(v[k]) for n, v in c.items() if not n.startswith("_")},
-                            "scores": {a: float(v[k]) for a, v in scores.items() if np.isfinite(v[k])}, "misses": rep, "advice": targets._join([f"{m['need']} ({m['miss_sigma']:.1f}σ)" for m in rep[:4]]) or "within every range"})
+                            "scores": {a: float(v[k]) for a, v in scores.items() if np.isfinite(v[k])}, "misses": rep, "advice": targets.advice(rep, t.get("ranges") or {}, unscored)})
         out.sort(key=lambda r: -r["score"])
-        return {"scored": out, "corpus": len(total)}
+        return {"scored": out, "corpus": len(total), "unscored": unscored}
     files = []
     for p in paths:
         pp = Path(p)
         files += sorted(x for x in pp.rglob("*") if x.suffix.lower() in config.IMAGE_EXT) if pp.is_dir() else [pp]
     with config.GPU_LOCK:
         spec, vec, _ = targets.build_spec(t)
-        res = targets.score_spec(spec, vec, files)
-    return {"scored": [{"path": str(f), "score": r["score"], "components": r["components"], "scores": r["scores"], "misses": r["misses"], "advice": r["advice"]}
+
+        def nearest(space, Q, q_sha):
+            sha, X = corpus_vectors(space)
+            return reference.nearest(space, Q, X, q_sha, sha)
+        res = targets.score_spec(spec, vec, files, nearest)
+    return {"unscored": sorted({a for r in res for a in r["unscored"]}), "scored": [{"path": str(f), "score": r["score"], "components": r["components"], "scores": r["scores"], "misses": r["misses"], "advice": r["advice"]}
                        for f, r in zip(files, res)]}
 
 

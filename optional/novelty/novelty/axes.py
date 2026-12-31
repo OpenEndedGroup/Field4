@@ -58,5 +58,20 @@ _ax("aspect", "aspect ratio w/h", "taller", "wider")
 SPACES = ("palette", "lpips", "clip", "dino", "dino_norm")  # cheapest first; "stats" is made from the axes
 COSINE = {"clip", "dino", "dino_norm", "palette"}  # the rest: lpips is squared L2, stats is L2
 K_NOVELTY = 5
+
+
+def reference_space(axis: str) -> str | None:
+    """The space behind nov.<space> or front.<space>; None for any other axis."""
+    kind, _, space = axis.partition(".")
+    return space if kind in ("nov", "front") and space else None
+
+
+def reference_meaning(axis: str) -> tuple[str, str, str]:
+    s = reference_space(axis)
+    if axis.startswith("nov."):
+        return f"novelty in {s} (mean dist to {K_NOVELTY} nearest)", f"closer to other images in {s}", f"further from other images in {s}"
+    return f"frontier in {s} (dist to nearest image from an earlier batch)", f"closer to earlier images in {s}", f"further from earlier images in {s}"
+
+
 # axes that make up the "stats" embedding space (structure + levels/colour, z-scored)
 STATS_SPACE_AXES = [a for a in AXES if not a.startswith("boring") and a != "aspect"]

@@ -15,10 +15,11 @@ import numpy as np
 from PIL import Image
 
 from . import analysis, config, db, embed, features, learned, packs, stats
-from .axes import COSINE, SPACES
+from .axes import COSINE, SPACES, STATS_SPACE_AXES, reference_meaning, reference_space
+from .sources import sha1_file
 from .store import STORE
-from .targetscore import (DEFAULT_MIX, complete, head_of, join as _join, load_spec, needs, range_report,  # noqa: F401  (re-exported)
-                          score_measures, wanted)
+from .targetscore import (DEFAULT_MIX, NO_VALUE, advice, complete, head_of, join as _join, load_spec, needs, range_report,  # noqa: F401  (re-exported)
+                          reference_axes, score_measures, wanted)
 
 
 def _z(v):
@@ -28,15 +29,31 @@ def _z(v):
 
 
 def axis_column(name):
-    """A column a range can be set on: a measure, a recipe field, score.<pack> or learned.<name>."""
+    """A column a range can be set on: a measure, a recipe field, score.<pack>, learned.<name>, nov.<space> or
+    front.<space>. None for the rest: the page's own expressions and searches, and other targets' scores."""
     if name.startswith("learned."):
         return learned.column(name[8:])
+    if space := reference_space(name):
+        if space not in STORE.spaces():
+            return None
+        with config.GPU_LOCK:
+            c = STORE.novelty(space)[0 if name.startswith("nov.") else 1].astype(np.float64)
+        return np.where(np.isfinite(c), c, np.nan)
     return STORE.table()["num"].get(name)
+
+
+def range_columns(t: dict) -> tuple[dict, list]:
+    """({axis: column} for the ranges that can be scored, the axes of those that can't)."""
+    cols = {a: axis_column(a) for a in t.get("ranges") or {}}
+    good = {a: c for a, c in cols.items() if c is not None and np.isfinite(c).any()}
+    return good, [a for a in cols if a not in good]
 
 
 def axis_info(name, col):
     if name.startswith("learned."):
         label, low, high = learned.meaning(name[8:])
+    elif reference_space(name):
+        label, low, high = reference_meaning(name)
     else:
         label, low, high = stats.AXES.get(name, (name, f"lower {name}", f"higher {name}"))
     c = col[np.isfinite(col)]
@@ -63,14 +80,13 @@ def components(t: dict) -> dict:
         out["_sim_raw"] = (mu, sd)
         total += mix["sim"] * z
     pen = np.zeros(n)
-    for axis, (lo, hi) in (t.get("ranges") or {}).items():
-        col = axis_column(axis)
-        if col is None:
-            continue
+    cols, _ = range_columns(t)
+    for axis, col in cols.items():
+        lo, hi = t["ranges"][axis]
         sd = np.nanstd(col) + 1e-9
         o = np.maximum(0, np.maximum(lo - col, col - hi)) / sd
-        pen += np.nan_to_num(o, nan=3.0)
-    if t.get("ranges"):
+        pen += np.nan_to_num(o, nan=NO_VALUE)
+    if cols:
         out["ranges"] = -pen
         total += mix["ranges"] * -pen
     if t.get("text") and "clip" in STORE.emb:
@@ -133,19 +149,19 @@ def describe(t: dict, comps: dict | None = None) -> dict:
         facts["landmark_traits"] = [{"axis": a, "z": float(z)} for _, z, a, _ in dist[:12]]
     # the adjustments
     adj = []
-    for axis, (lo, hi) in (t.get("ranges") or {}).items():
-        col = axis_column(axis)
-        if col is None:
-            continue
+    cols, facts["unscored"] = range_columns(t)
+    for axis, col in cols.items():
+        lo, hi = t["ranges"][axis]
         info = axis_info(axis, col)
         c = 0.5 * (lo + hi)
-        ref = float(np.nanmean(col[pi])) if pi else info["p50"]
+        at = col[pi][np.isfinite(col[pi])]  # the first batch, for one, has no front.*
+        ref = float(at.mean()) if len(at) else info["p50"]
         d = (c - ref) / info["std"]
         if abs(d) < 0.25:
-            adj.append(("keep", f"keeping {info['label']} where {'they are' if pi else 'it typically is'}"))
+            adj.append(("keep", f"keeping {info['label']} where {'they are' if len(at) else 'it typically is'}"))
         else:
-            adj.append(("move", f"{_rel(d)}{info['high'] if d > 0 else info['low']}"))
-        facts.setdefault("ranges", []).append({"axis": axis, "lo": lo, "hi": hi, "landmark_mean": ref if pi else None, "shift_sigma": float(d), **info})
+            adj.append(("move", f"{_rel(d)}{info['high'] if d > 0 else info['low']}" + (" than is typical" if pi and not len(at) else "")))
+        facts.setdefault("ranges", []).append({"axis": axis, "lo": lo, "hi": hi, "landmark_mean": ref if len(at) else None, "shift_sigma": float(d), **info})
     moves = [s for k, s in adj if k == "move"]
     keeps = [s for k, s in adj if k == "keep"]
     if moves:
@@ -159,6 +175,8 @@ def describe(t: dict, comps: dict | None = None) -> dict:
     if "learned" in comps:
         n = t.get("learned") or learned.DEFAULT
         parts.append(f"and close to the user's own picks (learned.{n}, {learned.meaning(n)[0]})")
+    if facts["unscored"]:
+        parts.append(f"Not scored: {'the range' if len(facts['unscored']) == 1 else 'the ranges'} on " + _join(facts["unscored"]))
     # what in the recipes moves the score
     total = comps["total"]
     corr = recipe_correlations(total)
@@ -252,7 +270,7 @@ def build_spec(t: dict, host: str = "") -> tuple[dict, dict, dict]:
         vecs["text_w"] = np.array([x.get("w", 1) for x in t["text"]], np.float32)
     vecs = {k: np.asarray(v, np.float32) for k, v in vecs.items()}
     axes = {a: axis_info(a, tab["num"][a]) for a in list(stats.AXES) if a in tab["num"]}
-    axes |= {a: axis_info(a, c) for a in (t.get("ranges") or {}) if (c := axis_column(a)) is not None}
+    axes |= {a: axis_info(a, c) for a, c in range_columns(t)[0].items()}
     heads = {}
     for n in learned.names():
         h = learned.head(n)
@@ -277,7 +295,7 @@ def build_spec(t: dict, host: str = "") -> tuple[dict, dict, dict]:
         "server": {"url": host, "target_id": t.get("id")},
     }
     spec["packs"] = {p.name: {"key": p.key, "version": p.version, "license": p.license, "source": p.spec.get("source")}
-                     for p in STORE.packs.values() if p.name in needs(spec)[1]}
+                     for p in STORE.packs.values() if p.name in needs(spec)[1] | set(reference_axes(spec).values())}
     return spec, vecs, desc
 
 
@@ -317,6 +335,12 @@ def _readme(spec, desc):
         for r in f.get("ranges", []):
             lm = f"{r['landmark_mean']:.4g}" if r.get("landmark_mean") is not None else "—"
             L.append(f"| `{r['axis']}` | {r['low']} ↔ {r['high']} | {r['lo']:.4g} | {r['hi']:.4g} | {r.get('p05', 0):.4g}–{r.get('p95', 0):.4g} | {lm} |")
+    if f["unscored"]:
+        L += ["", "Not scored: " + ", ".join(f"`{a}`" for a in f["unscored"]) + "."]
+    if far := reference_axes(spec):
+        L += ["", ", ".join(f"`{a}`" for a in far) + ": distances to a reference set, which this package doesn't hold. `novelty score` leaves "
+              "them out and says so. This counts them, against the images you name:", "",
+              "```bash", "novelty find path/to/new --target . --against path/to/earlier", "```"]
     if spec["heads"]:
         L += ["", "## Learned from the user's picks", ""]
         for n, h in spec["heads"].items():
@@ -355,12 +379,14 @@ def _readme(spec, desc):
 
 # ---------------------------------------------------------------- scoring outside the corpus
 
-def score_spec(spec: dict, vectors: dict, paths: list) -> list[dict]:
-    """Score image files against an exported spec, without the corpus."""
+def score_spec(spec: dict, vectors: dict, paths: list, reference=None) -> list[dict]:
+    """Score image files against an exported spec, without the corpus. reference(space, vectors, sha1s) -> (nov, front)
+    measures the ranges on nov.* and front.*; without it they are left out, and each result names them in `unscored`."""
     spec = complete(spec)
+    far = reference_axes(spec) if reference else {}
     # heads the score doesn't depend on are reported too, when their packs are here
     heads = wanted(spec)
-    used = packs.resolve(spec, needs(spec, heads)[1])
+    used = packs.resolve(spec, needs(spec, heads)[1] | (set(far.values()) - {*SPACES, "stats"}))
     for n in spec["heads"]:
         if n not in heads:
             try:
@@ -368,7 +394,7 @@ def score_spec(spec: dict, vectors: dict, paths: list) -> list[dict]:
                 heads.append(n)
             except packs.Missing:
                 pass
-    spaces = sorted(needs(spec, heads)[0] & set(SPACES))
+    spaces = sorted((needs(spec, heads)[0] | set(far.values())) & set(SPACES))
     heads = {n: head_of(spec, vectors, n) for n in heads}
     side = max([p.spec["input"]["size"] for p in used.values()], default=0)
     out = []
@@ -384,6 +410,13 @@ def score_spec(spec: dict, vectors: dict, paths: list) -> list[dict]:
             else:
                 for st, x in zip(res["stats"], v):
                     st[p.axis] = float(x)
+        if far:
+            sha = [sha1_file(Path(p)) for p in paths[k:k + 32]]
+            raw = np.array([[st.get(a, np.nan) for a in STATS_SPACE_AXES] for st in res["stats"]], np.float32)
+            dist = {s: reference(s, raw if s == "stats" else res["emb"][s], sha) for s in set(far.values())}
+            for a, s in far.items():
+                for st, v in zip(res["stats"], dist[s][0 if a.startswith("nov.") else 1]):
+                    st[a] = float(v)
         out += [score_measures(spec, vectors, st, {s: m[i] for s, m in res["emb"].items()}, heads) for i, st in enumerate(res["stats"])]
     return out
 
