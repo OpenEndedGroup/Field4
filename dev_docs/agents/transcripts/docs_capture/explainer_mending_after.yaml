@@ -576,7 +576,8 @@ operations:
       box: mending_curve
       type: fragment
       code: |
-        lost += [2.0, 6.0]
+        lost += 2.0
+        lost += 6.0
         draw()
   - execute:
       box: mending_scratch

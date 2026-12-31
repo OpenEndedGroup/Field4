@@ -1453,6 +1453,8 @@ And one more:
 Tick **nobody says which**, and the missing tiles are filled with noise. Nothing points them out. Now 37 is the most it can find: half as many, as with the
 letters. It finds all 37.
 
+At 38 something odd happens: about one word in seven still mends. Noise is right by luck one time in 256, so in those words only 37 of the bytes are wrong.
+
 ### On the drawing layer
 
 Field has a [drawing layer](drawing_and_notation.md) over the whole canvas. Put the photograph under it, and any pen stroke is
