@@ -42,5 +42,6 @@ test's line was 6.1 for 100 along it, against 3.3 with 96 (exact tangents, 4,002
 
 ## Rebuilding the figures
 
-`drawn_currents.yaml` is the demo; `docs_capture/currents_by_hand.yaml` and `docs_capture/currents_dust.yaml` hold the same boxes alone, for the two films.
+`drawn_currents.yaml` is the demo; `currents_by_hand.yaml`, `currents_layer.yaml` and `currents_dust.yaml` in `docs_capture/` hold the same boxes alone, for
+the page's captures.
 Change a box in all the places it appears.

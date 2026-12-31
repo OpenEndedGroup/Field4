@@ -1,6 +1,6 @@
 name: currents_layer
 description: >
-  The box that reads the drawing layer from drawn_currents.yaml, on its own, for the film on
+  The box that reads the drawing layer from drawn_currents.yaml, on its own, for the picture on
   public/docs/drawn_currents.md.
 operations:
 - create:

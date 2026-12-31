@@ -149,24 +149,24 @@ fun at(x: Double, y: Double): Pair<Double, Double> {
 }
 
 // Drag through points on the sheet, as a hand would.
-fun drag(points: List<Pair<Double, Double>>, ms: Long = 60) {
+fun drag(points: List<Pair<Double, Double>>, ms: Long = 14) {
     val page = points.map { at(it.first, it.second) }
     ui.moveMouse(page[0].first, page[0].second, 12)
-    ui.pause(300)
+    ui.pause(80)
     ui.mouseDown()
     for (p in page.drop(1)) {
         ui.moveMouse(p.first, p.second, 1)
         ui.pause(ms)
     }
-    ui.pause(300)
+    ui.pause(80)
     ui.mouseUp()
-    ui.pause(600)
+    ui.pause(200)
 }
 
 fun line(x0: Double, y0: Double, x1: Double, y1: Double, n: Int) =
     (0..n).map { x0 + (x1 - x0) * it / n to y0 + (y1 - y0) * it / n }
 
-ui.pause(500)
+ui.pause(200)
 // turn the left eddy faster, then backwards
 drag(line(230.0, 290.0, 230.0, 335.0, 16) + line(230.0, 335.0, 230.0, 95.0, 44))
 // carry the right one about
@@ -175,7 +175,7 @@ drag((0..48).map { 400.0 + 70 * sin(it * 0.1309) to 230.0 + 60 * (1 - cos(it * 0
 drag(line(250.0, 230.0, 180.0, 230.0, 24))
 // and draw a current through the lot
 drag((0..60).map { 40.0 + it * 9.3 to 330.0 - 60.0 * sin(it * 0.12) })
-ui.pause(900)
+ui.pause(300)
 ```
 
 [`Eddy(x, y, radius, speed)`](reference/simulation.md#current-kt-eddy) has its fastest place a little under a quarter of the way out, and does nothing at all
@@ -375,7 +375,7 @@ notation.onStroke { pour() }
 pour()
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1850x640" capture-box="currents_layer" video="assets/drawn_currents/canvas.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_layer.yaml" hide-toasts=true padding="0" wait="0" timeout="400" embed=true hidden=true name="drawn-currents-canvas" alt="Field's canvas with the drawing tools open. On the right a pencil draws a wave, then a ring, then a short straight stroke in an empty frame; each time it lifts, the ink in the picture on the left is pulled along the same line"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1850x640" capture-box="currents_layer" screenshot="assets/drawn_currents/canvas.png" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_layer.yaml" hide-toasts=true padding="0" wait="0" timeout="400" embed=true hidden=true name="drawn-currents-canvas" alt="Field's canvas with the drawing tools open. On the right, in a frame labelled draw here, a pencil has drawn a wave, a ring and a short straight stroke. On the left the ink has been pulled along the same three lines"}
 // The page position of a point on the canvas; the camera has not moved, so they are the same.
 fun stroke(points: List<Pair<Double, Double>>) {
     ui.moveMouse(points[0].first, points[0].second, 12)
@@ -422,7 +422,7 @@ Assign a new current to `river` and the shader has it on the next frame. In the 
 of a [particle sketch](agent_transcripts.md#particles_sketchbook), orange where the water turns one way and blue where it turns the
 other. **Drag in the window to draw another current**, and press **undo** to take it back.
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="currents_renderer" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_dust.yaml" video="assets/drawn_currents/dust.mp4" video-width="1200" video-crf="24" duration="10" wait="6" timeout="400" embed=true hidden=true name="drawn-currents-dust" alt="Thousands of grains on black. An arch of bright dust climbs from the lower left, falls and runs into a small round whirl at the right, orange on the inside of each bend and blue on the outside, with faint grains drifting back around it"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="currents_renderer" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_dust.yaml" video="assets/drawn_currents/dust.mp4" video-width="960" video-crf="31" duration="8" wait="6" timeout="400" embed=true hidden=true name="drawn-currents-dust" alt="Thousands of grains on black. An arch of bright dust climbs from the lower left, falls and runs into a small round whirl at the right, orange on the inside of each bend and blue on the outside, with faint grains drifting back around it"}
 // The transcript builds the window, the river and the dust, and launches them.
 ```
 
@@ -576,7 +576,7 @@ of shape and merge, and these cannot: an eddy keeps its radius and its speed for
 the contours of light and shade in Vermeer's *Girl with a Pearl Earring*, and the brush strokes then
 follow the flow:
 
-```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_currents/portrait.png" open-outputs="true" wait-output="true" wait-output-kind="display" wait="1" timeout="300" w="940" h="60" embed=true name="drawn-currents-portrait" alt="Vermeer's girl with a pearl earring in brush strokes that curve with her cheek, her turban and the folds of her collar"}
+```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_currents/portrait.png" max-width="1400" open-outputs="true" wait-output="true" wait-output-kind="display" wait="1" timeout="300" w="940" h="60" embed=true name="drawn-currents-portrait" alt="Vermeer's girl with a pearl earring in brush strokes that curve with her cheek, her turban and the folds of her collar"}
 import afield.geometry.topology.vectorfield.*
 import afield.media.image.*
 import afield.simulation.flow.*
