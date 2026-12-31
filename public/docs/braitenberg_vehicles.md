@@ -739,7 +739,8 @@ creature, the timing of its feet and the curves its joints bend to, all in one g
 
 ## See also
 
-[Evolving creatures](evolving_creatures.md) evolves bodies as well as controllers.
+[Evolving creatures](evolving_creatures.md) evolves bodies as well as controllers. [Light a drawing](drawn_light.md) puts
+moths that fly to a lamp, and beetles that run from it, in a house you drew.
 
 ## API reference
 

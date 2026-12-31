@@ -2199,7 +2199,7 @@ What an L-system does have is a turtle, and a turtle walks in an order.
 fraction of their total segment count in walk order, so both panels below are drawn by a pen, in the
 sequence the pen moved.
 
-Which makes the bracket pair visible in the right-hand panel. `[` pushes the turtle's state and `]` pops
+Which makes the bracket pair visible in the right-hand panel. (For a turtle you steer with commands rather than letters, see [Logo in a Box](logo.md).) `[` pushes the turtle's state and `]` pops
 it, so a plant is drawn **depth-first**: the pen runs all the way out to the tip of one branch, then jumps
 back to a fork it remembered and runs out to the next. You can watch it do exactly that, and the jumps are
 the stack. The Koch snowflake on the left has no brackets at all and is therefore one
