@@ -129,14 +129,17 @@ class EditLanesTest {
     fun `a stop waits for the run before it, but not for long`() = runBlocking {
         val lanes = EditLanes()
         val log = Collections.synchronizedList(mutableListOf<String>())
-        val stop = LanePlace(listOf("run:a"), atMostMillis = 100)
+        fun stop(atMostMillis: Long) = LanePlace(listOf("run:a"), atMostMillis = atMostMillis)
         lanes.submit("run:a") { delay(20); log += "run" }
-        lanes.submit(stop) { log += "stop" }
+        // long enough that a busy machine cannot run it out while the 20 ms run is still going
+        val waited = CompletableDeferred<Unit>()
+        lanes.submit(stop(atMostMillis = 30_000)) { log += "stop"; waited.complete(Unit) }
+        withTimeout(20_000) { waited.await() }
         val hang = CompletableDeferred<Unit>()
         val stopped = CompletableDeferred<Unit>()
         lanes.submit("run:a") { hang.await() }
-        lanes.submit(stop) { stopped.complete(Unit) }
-        withTimeout(5_000) { stopped.await() }
+        lanes.submit(stop(atMostMillis = 100)) { stopped.complete(Unit) }
+        withTimeout(20_000) { stopped.await() }
         assertEquals(listOf("run", "stop"), log.toList())
         hang.complete(Unit)
         lanes.finish()

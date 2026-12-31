@@ -11,6 +11,7 @@ import kotlin.test.assertTrue
 class ShaderPigmentsTest {
     @Test
     fun `random layers of random pigments are the engine's to within a float`() {
+        requirePaintLibrary()
         val case = PigmentCases.mixtures(100_000, 12, Random(12))
         val engine = PaintNative.legacy.kmLayers(case.optics, case.grounds)
         val worst = case.worst(engine) { ks, ground -> layer(ks, ground) }
@@ -23,6 +24,7 @@ class ShaderPigmentsTest {
 
     @Test
     fun `a dried wash is the colour its amount says`() {
+        requirePaintLibrary()
         PaintCanvas.paper(160, aspect = 1.0, paper = Paper.HotPress, sizeMm = 40.0, seed = 3).use { sheet ->
             val paint = Watercolors.quinacridoneRose * 3.0
             val bare = sheet.render()
@@ -43,6 +45,7 @@ class ShaderPigmentsTest {
 
     @Test
     fun `gouache shows its colour on black, and watercolour does not`() {
+        requirePaintLibrary()
         val black = afield.math.linalg.Vec4(0f, 0f, 0f, 1f)
         for (name in Gouaches.names) {
             val thick = (Gouaches[name] * 200.0).over(black)
