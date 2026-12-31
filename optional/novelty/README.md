@@ -262,6 +262,8 @@ splits) and shimmers with elapsed time when it isn't (UMAP, t-SNE, linkage).
   128px tier takes over when thumbnails are large enough. On a Mac, a frame with 2,500 thumbnails
   takes about 5 ms, 100k about 17 ms and 250k about 43 ms. The 2D views sit on Field's dot grid,
   which brightens while you pan, with a thin box around the whole dataset.
+  When the browser drops their WebGL contexts (the GPU was reset, or too many are open), they come back
+  when it returns them, or with new ones as soon as you use the view.
 - **xy**: any two axes, each with its own transform (the tag next to it), with density
   isocontours at 10/30/50/70/90% of points. The full set's contours stay in gray when filtered.
   Points and/or thumbnails; lasso filters and selection as in the map. `⇄` swaps the axes. A
