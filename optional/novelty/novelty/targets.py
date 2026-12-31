@@ -12,11 +12,11 @@ import time
 from pathlib import Path
 
 import numpy as np
-import torch
 from PIL import Image
 
 from . import analysis, config, db, embed, features, stats
-from .store import COSINE, STORE
+from .store import STORE
+from .targetscore import join as _join, load_spec, range_report, score_measures  # noqa: F401  (re-exported)
 
 DEFAULT_MIX = {"sim": 1.0, "ranges": 1.0, "text": 0.5}
 
@@ -158,13 +158,6 @@ def describe(t: dict, comps: dict | None = None) -> dict:
     if t.get("notes"):
         text += "\n\n" + t["notes"].strip()
     return {"text": text, "facts": facts}
-
-
-def _join(xs):
-    xs = list(xs)
-    if len(xs) <= 1:
-        return "".join(xs)
-    return ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
 def _rank(v):
@@ -312,70 +305,12 @@ def _readme(spec, desc):
 
 # ---------------------------------------------------------------- scoring outside the corpus
 
-def range_report(spec_axes, ranges, st: dict) -> list[dict]:
-    rep = []
-    for axis, (lo, hi) in ranges.items():
-        v = st.get(axis)
-        if v is None:
-            continue
-        info = spec_axes.get(axis) or {}
-        sd = info.get("std", 1.0)
-        if v < lo:
-            rep.append({"axis": axis, "value": v, "miss_sigma": (lo - v) / sd, "need": info.get("high", f"higher {axis}")})
-        elif v > hi:
-            rep.append({"axis": axis, "value": v, "miss_sigma": (v - hi) / sd, "need": info.get("low", f"lower {axis}")})
-    rep.sort(key=lambda r: -r["miss_sigma"])
-    return rep
-
-
 def score_spec(spec: dict, vectors: dict, arrs: list[np.ndarray]) -> list[dict]:
     """Score raw images (256x256 uint8 arrays) against an exported spec, without the corpus."""
-    space = spec["space"]
-    need = [space] + (["clip"] if spec.get("text") else [])
-    res = features.compute(arrs, sorted(set(need)))
-    mix = spec["mix"]
-    out = []
-    for i, st in enumerate(res["stats"]):
-        r = {"stats": st, "components": {}}
-        total = 0.0
-        if f"{space}__pos" in vectors and spec["normalisation"].get("sim"):
-            e = torch.from_numpy(res["emb"][space][i:i + 1])
-            P = torch.from_numpy(vectors[f"{space}__pos"])
-            d = _dist(space, e, P).mean()
-            if f"{space}__neg" in vectors:
-                d = d - 0.5 * _dist(space, e, torch.from_numpy(vectors[f"{space}__neg"])).mean()
-            mu, sd = spec["normalisation"]["sim"]
-            z = (float(-d) - mu) / sd
-            r["components"]["sim"] = z
-            total += mix["sim"] * z
-        rep = range_report(spec["axes"], spec["ranges"], st)
-        if spec["ranges"]:
-            pen = sum(x["miss_sigma"] for x in rep)
-            r["components"]["ranges"] = -pen
-            total += mix["ranges"] * -pen
-        if spec.get("text") and "text" in vectors and spec["normalisation"].get("text"):
-            s = float((vectors["text"] @ res["emb"]["clip"][i] * vectors["text_w"]).sum())
-            mu, sd = spec["normalisation"]["text"]
-            r["components"]["text"] = (s - mu) / sd
-            total += mix["text"] * r["components"]["text"]
-        r["score"] = total
-        r["misses"] = rep
-        r["advice"] = _join([f"{m['need']} ({m['miss_sigma']:.1f}σ)" for m in rep[:4]]) if rep else "within every range"
-        out.append(r)
-    return out
-
-
-def _dist(space, e, P):
-    if space in COSINE:
-        return 1 - (e @ P.T)[0]
-    d2 = ((e - P) ** 2).sum(1)
-    return d2 if space == "lpips" else d2.sqrt()
-
-
-def load_spec(d: Path):
-    spec = json.loads((d / "target.json").read_text())
-    z = np.load(d / "vectors.npz")
-    return spec, {k: z[k] for k in z.files}
+    need = {spec["space"]} | ({"clip"} if spec.get("text") else set())
+    res = features.compute(arrs, sorted(need))
+    return [score_measures(spec, vectors, st, {s: m[i] for s, m in res["emb"].items()})
+            for i, st in enumerate(res["stats"])]
 
 
 def load_arrays(paths):

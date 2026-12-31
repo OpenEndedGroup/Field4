@@ -17,24 +17,24 @@ def to_tensor(arrs: list[np.ndarray]) -> torch.Tensor:
     return x.to(config.device())
 
 
-def compute_local(arrs: list[np.ndarray], spaces: list[str]) -> dict:
+def compute_local(arrs: list[np.ndarray], spaces: list[str], want_stats=True, want_patches=True) -> dict:
     with config.GPU_LOCK:
-        return _compute_local(arrs, spaces)
+        return _compute_local(arrs, spaces, want_stats, want_patches)
 
 
-def _compute_local(arrs, spaces):
+def _compute_local(arrs, spaces, want_stats=True, want_patches=True):
     x = to_tensor(arrs)
-    out = {"stats": stats.compute(x), "emb": {}, "patches": None}
+    out = {"stats": stats.compute(x) if want_stats else None, "emb": {}, "patches": None}
     if "palette" in spaces:
         out["emb"]["palette"] = stats.palette(x)
     if "clip" in spaces:
         out["emb"]["clip"] = embed.clip_image(x)
     if "dino" in spaces:
-        out["emb"]["dino"], p = embed.dino(x, patches=PATCH_SPACE == "dino")
+        out["emb"]["dino"], p = embed.dino(x, patches=want_patches and PATCH_SPACE == "dino")
         if p is not None:
             out["patches"] = p
     if "dino_norm" in spaces:
-        out["emb"]["dino_norm"], p = embed.dino(x, normalise_levels=True, patches=PATCH_SPACE == "dino_norm")
+        out["emb"]["dino_norm"], p = embed.dino(x, normalise_levels=True, patches=want_patches and PATCH_SPACE == "dino_norm")
         if p is not None:
             out["patches"] = p
     if "lpips" in spaces:
@@ -63,9 +63,10 @@ def unpack(blob: bytes) -> dict:
     return res
 
 
-def compute(arrs: list[np.ndarray], spaces: list[str]) -> dict:
+def compute(arrs: list[np.ndarray], spaces: list[str], want_stats=True, want_patches=True) -> dict:
+    """want_stats/want_patches=False skips that work locally; a remote worker always returns both."""
     if not config.WORKER:
-        return compute_local(arrs, spaces)
+        return compute_local(arrs, spaces, want_stats, want_patches)
     buf = io.BytesIO()
     np.savez_compressed(buf, images=np.stack(arrs))
     req = urllib.request.Request(

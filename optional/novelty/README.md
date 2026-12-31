@@ -244,6 +244,45 @@ curl -s -X POST localhost:8077/api/targets/<id>/score -H 'content-type: applicat
 
 Each result has a score, its components and per-range advice ("denser on the right (1.2σ)").
 
+## Querying a folder from a shell
+
+`novelty find PATH... 'EXPR'` prints the images for which an expression holds, with no server and no
+ingest. It is meant for an agent's nightly loop: one call, an answer, a useful exit code.
+
+```bash
+novelty find tonight/ 'boring < 0.3 && norm.edge > 0.04' -l
+novelty find tonight/ 'boring < 0.3' --target exports/warm-and-busy --top 20 --json
+novelty find tonight/ '0.1 < norm.coverage < 0.5' --like ref.jpg --space clip --contact-sheet near.jpg
+novelty find tonight/ 'nov.dino_norm > 0.25' --against last-week/ --sort 'front.dino_norm' --explain
+```
+
+- **Expression**: the `ƒ` language above, tested against the browser's evaluator. Three differences:
+  `lo < x < hi` is a range; images are named by path, `d(clip, "ref.jpg")`, not by `#id`; and `like`
+  and `target` are the scores `--like` and `--target` give. `rank`, `z`, `norm`, `mean`, `std` and
+  `pct` work over all the images on the command line. `novelty find --axes PATH` lists every name.
+- **Exit status**: 0 something matched, 1 nothing did, 2 an error. An unreadable image (one a sweep
+  is still writing, say) is reported on stderr and skipped; it is an error only if none could be read.
+- **Order**: path order, or best first with `--like`, `--target` or `--sort`. `--top N` keeps the first N.
+- **Output**: path, score and values, tab-separated; `-l`, `-c`, `--json`, `--jsonl`; `--show GLOB` adds
+  axes; `--explain` reports every image term by term, and what each stage cost on stderr.
+- **Reference set**: `nov.*` and `front.*` are distances to `--against` (folders or archives, a data
+  directory, or an explorer's URL), else to the explorer at `$NOVELTY_URL` or `:8077`; with neither,
+  the query stops and says so. They count only reference images, never the queried images themselves,
+  so they match the explorer's `nov.*` when the folder *is* the reference. `front` is the distance
+  to the nearest. An explorer has to be new enough to have `POST /api/reference`.
+
+**How it works.** A term that isn't measured yet is *unknown*, and `false && unknown` is false. So the
+query is evaluated, the cheapest stage some image still depends on is run for just those images, and
+it is evaluated again: recipe fields, then the handcrafted measures, then palette, LPIPS, CLIP and
+DINOv2. A term under `rank()` or another whole-column function has to be measured for every image.
+
+**The cache** is `cache/find.sqlite` in the data directory (`--no-cache` ignores it; deleting it is
+safe). Entries are keyed by the image's sha1, the space, and that space's version: its model name plus
+a digest of the functions that compute it, listed in `findcache.CODE`. Changing `NOVELTY_DINO` measures
+only `dino` and `dino_norm` again. A query answered from the cache doesn't load torch.
+
+Tests: `.venv/bin/python -m unittest discover -s tests` (CPU, no downloads, about 15 s).
+
 ## Heavy lifting elsewhere
 
 `./start-background.sh` starts (or restarts) the explorer on :8077 and a feature worker on :8765,
@@ -260,4 +299,4 @@ To send only the feature computation to a GPU box, run `novelty worker --port 87
 `NOVELTY_WORKER=http://host:8765`. Batches of 256² images go over the wire and features come back
 bit-identical to local computation. `NOVELTY_DINO=vit_base_patch14_dinov2.lvd142m` and
 `NOVELTY_CLIP=ViT-L-14:laion2b_s32b_b82k` switch to larger models; delete `data/emb` after
-changing a model so its space isn't mixed. `NOVELTY_SPACES` limits which spaces are computed.
+changing a model so the corpus isn't mixed (`novelty find` keeps models apart by itself). `NOVELTY_SPACES` limits which spaces are computed.

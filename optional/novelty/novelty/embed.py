@@ -1,6 +1,5 @@
 """Embedding models. Every function takes a batch (B,3,S,S) float [0,1] tensor on the model device."""
 
-import os
 import threading
 
 import numpy as np
@@ -13,8 +12,7 @@ from .stats import levels_normalise
 _lock = threading.Lock()
 _models = {}
 
-CLIP_MODEL = os.environ.get("NOVELTY_CLIP", "ViT-B-32:laion2b_s34b_b79k")
-DINO_MODEL = os.environ.get("NOVELTY_DINO", "vit_small_patch14_dinov2.lvd142m")
+CLIP_MODEL, DINO_MODEL = config.CLIP_MODEL, config.DINO_MODEL
 LPIPS_DIM = 2048
 LPIPS_RES = 128
 
