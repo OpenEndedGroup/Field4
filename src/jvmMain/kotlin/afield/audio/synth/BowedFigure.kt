@@ -66,13 +66,13 @@ fun BowedPicture.drawing(phase: Double, w: Double = 640.0, h: Double = 300.0): L
     fun vy(v: Float) = bottom - (bottom - top) * (v - low) / (high - low)
     val trace = FLine().apply {
         val step = max(1, velocity.size / 400)
-        for (k in velocity.indices step step) { val px = x(k / (velocity.size - 1.0)); val py = vy(velocity[k]).toDouble(); if (k == 0) moveTo(px, py) else lineTo(px, py) }
+        for (k in velocity.indices step step) { val px = x(k / (velocity.size - 1.0)); val py = vy(velocity[k]); if (k == 0) moveTo(px, py) else lineTo(px, py) }
         thickness = 1.5; color = vec(0.48, 0.85, 1.0, 1.0)
     }
     trace.caption = LineCaption(if (stuck) "the bow has the string" else "the string slips back", right, top - 22, 13.0, hair, anchor = "end")
-    val zero = FLine().apply { moveTo(left, vy(0f).toDouble()); lineTo(right, vy(0f).toDouble()); thickness = 1.0; color = vec(1.0, 1.0, 1.0, 0.25) }
+    val zero = FLine().apply { moveTo(left, vy(0f)); lineTo(right, vy(0f)); thickness = 1.0; color = vec(1.0, 1.0, 1.0, 0.25) }
     zero.caption = LineCaption("velocity under the bow", left, top - 22, 13.0, vec(0.48, 0.85, 1.0, 0.9))
-    val dot = FLine().apply { val cx = x(u); val cy = vy(velocity[moment]).toDouble(); for (k in 0..24) { val a = 2 * PI * k / 24; if (k == 0) moveTo(cx + 5, cy) else lineTo(cx + 5 * cos(a), cy + 5 * sin(a)) }; filled = true; stroked = false; color = hair }
+    val dot = FLine().apply { val cx = x(u); val cy = vy(velocity[moment]); for (k in 0..24) { val a = 2 * PI * k / 24; if (k == 0) moveTo(cx + 5, cy) else lineTo(cx + 5 * cos(a), cy + 5 * sin(a)) }; filled = true; stroked = false; color = hair }
 
     return listOf(frame) + shapes.map { string(it, vec(0.48, 0.85, 1.0, 0.13), 1.0) } + ends + string(now, vec(0.48, 0.85, 1.0, 1.0), 3.0) + bow + zero + trace + dot
 }
