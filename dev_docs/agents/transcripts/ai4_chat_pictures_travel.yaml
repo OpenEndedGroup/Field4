@@ -38,7 +38,14 @@ operations:
           fun picture(n: Int): String {
               val image = BufferedImage(160, 120, BufferedImage.TYPE_INT_RGB)
               val g = image.createGraphics()
-              g.paint = GradientPaint(0f, 0f, Color.getHSBColor(n / 6f, 0.5f, 0.95f), 160f, 120f, Color.getHSBColor(n / 6f + 0.15f, 0.7f, 0.45f))
+              g.paint = GradientPaint(
+                  0f,
+                  0f,
+                  Color.getHSBColor(n / 6f, 0.5f, 0.95f),
+                  160f,
+                  120f,
+                  Color.getHSBColor(n / 6f + 0.15f, 0.7f, 0.45f),
+              )
               g.fillRect(0, 0, 160, 120)
               g.dispose()
               val bytes = ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
@@ -58,7 +65,10 @@ operations:
           // Two blobs nothing names, two days old: what pruning is for.
           val blobs = File(inside.filename, "ai4_blobs").apply { mkdirs() }
           for (name in listOf("deadbeefdeadbeef.png", "feedfacefeedface.png")) {
-              File(blobs, name).apply { writeBytes(ByteArray(40_000)); setLastModified(System.currentTimeMillis() - 2 * 24 * 3600_000L) }
+              File(blobs, name).apply {
+                  writeBytes(ByteArray(40_000))
+                  setLastModified(System.currentTimeMillis() - 2 * 24 * 3600_000L)
+              }
           }
           println("chat written: ${transcript.length} characters, 6 pictures inline; two stray blobs left in ${blobs.path}")
   - execute:
@@ -83,14 +93,23 @@ operations:
           val text = file.readText()
           val links = Regex("""!\[[^\]]*]\((ai4_blobs/[^)]+)\)""").findAll(text).map { it.groupValues[1] }.toList()
           println("open this in any Markdown viewer: ${file.path} (${file.length()} bytes)")
-          println("pictures linked: ${links.size}, each a relative link; all resolve from the document folder: ${links.all { File(dir, it).isFile }}")
+          println(
+              "pictures linked: ${links.size}, each a relative link; all resolve from the document folder: ${links.all { File(dir, it).isFile }}",
+          )
           println("inline pictures left in the file: ${Regex("data:image").findAll(text).count()}")
           val pruned = chat.pruneAiPictures()
           println("pruneAiPictures() dry run: $pruned")
           println("would remove: ${pruned?.removed?.joinToString { it.name }}")
-          display("main", "<div style='display:flex;gap:6px'>" + links.joinToString("") {
-              "<img width=120 src='data:image/png;base64," + Base64.getEncoder().encodeToString(File(dir, it).readBytes()) + "'>"
-          } + "</div>")
+          display(
+              "main",
+              "<div style='display:flex;gap:6px'>" +
+                  links.joinToString("") {
+                      "<img width=120 src='data:image/png;base64," +
+                          Base64.getEncoder().encodeToString(File(dir, it).readBytes()) +
+                          "'>"
+                  } +
+                  "</div>",
+          )
   - execute:
       box: chat_read
       property: code
