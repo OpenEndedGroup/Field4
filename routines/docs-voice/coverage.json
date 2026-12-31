@@ -12,8 +12,8 @@
   "code": false,
   "files": {
     "public/docs/afield_four_graphics.md": {
-      "blob": "6f81c2b87835237b7dfe32c2731bc75ebf22a3de",
-      "reviewed": "2026-12-29",
+      "blob": "bb94efb086722ddad715db21b2cba6db03dc6a43",
+      "reviewed": "2026-12-31",
       "edited": false
     },
     "public/docs/agent_transcripts.md": {
@@ -22,9 +22,9 @@
       "edited": true
     },
     "public/docs/ai4_chat_archive.md": {
-      "blob": "479e60b28513408c7bb1f8914d749f75d2614c1e",
-      "reviewed": "2026-12-30",
-      "edited": false
+      "blob": "b8bc05127f1ec8e00cfe8dada169dcfd143f2e77",
+      "reviewed": "2026-12-31",
+      "edited": true
     },
     "public/docs/ai4_painting.md": {
       "blob": "412bcc4c02705a63567bde16d2bcf13cb9be6a9a",
@@ -47,9 +47,9 @@
       "edited": false
     },
     "public/docs/alife_examples.md": {
-      "blob": "b77830aa82abd48f4e117ea09abc307875e1b6a7",
-      "reviewed": "2026-12-29",
-      "edited": false
+      "blob": "cd3949e1f8b4a359f0f9afc18875eaa2d9d8c5dd",
+      "reviewed": "2026-12-31",
+      "edited": true
     },
     "public/docs/animation_time_model.md": {
       "blob": "7baa678354ffd1b408f96cc1da53bd06772e0f3a",
@@ -97,8 +97,8 @@
       "edited": false
     },
     "public/docs/chain_implicit_painting.md": {
-      "blob": "3394db835550a216edcb7e50d1bb2afa6eba601a",
-      "reviewed": "2026-12-30",
+      "blob": "f7613227f3758990de2aa802cfbb07a1db555a47",
+      "reviewed": "2026-12-31",
       "edited": false
     },
     "public/docs/chain_lambda_sound.md": {
@@ -112,13 +112,13 @@
       "edited": false
     },
     "public/docs/chain_marbled_alphabet.md": {
-      "blob": "1a7fcdf6a1affb0667a7446a68ac4b00ee10d096",
-      "reviewed": "2026-12-30",
+      "blob": "cc0f9506861c2eec1163f0bef04d1264c1c285f1",
+      "reviewed": "2026-12-31",
       "edited": false
     },
     "public/docs/chain_paper_dancer.md": {
-      "blob": "63a5842f5917396cf89412f5beb5748664809fbe",
-      "reviewed": "2026-12-30",
+      "blob": "f6a9be6449be91a25ffa1fcb5b765a055a4f3856",
+      "reviewed": "2026-12-31",
       "edited": false
     },
     "public/docs/chain_pattern_particles.md": {
@@ -142,8 +142,8 @@
       "edited": false
     },
     "public/docs/chains.md": {
-      "blob": "465d7eb60e9fd0c2c5cc6a322adfa06eada621b2",
-      "reviewed": "2026-12-30",
+      "blob": "747e99a8a14c5e8bd738d7d618ec450a13e56449",
+      "reviewed": "2026-12-31",
       "edited": false
     },
     "public/docs/changelog.md": {
@@ -157,8 +157,8 @@
       "edited": false
     },
     "public/docs/document_on_disk.md": {
-      "blob": "d401b318d6f430846f6ffa4badf7aa52c4519ace",
-      "reviewed": "2026-12-30",
+      "blob": "efdc177819e1758ecd153a4dc39100146aa20b39",
+      "reviewed": "2026-12-31",
       "edited": true
     },
     "public/docs/drawing_and_notation.md": {
@@ -167,8 +167,8 @@
       "edited": true
     },
     "public/docs/eigendrum.md": {
-      "blob": "ff8e10093ceb53f10bad97fc1f5dffc98e9e2ead",
-      "reviewed": "2026-12-26",
+      "blob": "314d6859467616339a125b355bd6e71044edf6da",
+      "reviewed": "2026-12-31",
       "edited": false
     },
     "public/docs/explainer_mojo.md": {
@@ -187,8 +187,8 @@
       "edited": false
     },
     "public/docs/physics.md": {
-      "blob": "07d8e6b519811726d386745f561041fbb1bacc05",
-      "reviewed": "2026-12-30",
+      "blob": "cfca45718d3a6fa2a6f6b9a665db9dba3391e891",
+      "reviewed": "2026-12-31",
       "edited": false
     },
     "public/docs/pusht_planning.md": {
