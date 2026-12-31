@@ -596,22 +596,26 @@ Only the shade is told where to go. The handle's callback solves from the last p
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="faces_lamp" video="assets/solid_notation/lamp_drag.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/solidsl_faces.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="solidsl-lamp-drag" alt="A desk lamp with a white foot, a red lower arm, a brass upper arm and a green shade that casts a cone of light. A yellow handle on the shade is dragged right, down, round to the front of the foot and back up; the arms fold and the lamp turns on its foot to follow."}
 // Drag the shade with the real mouse, round and back to where it started.
+// Where the handle is on the page, once the view that has one has drawn it.
 fun handle(): Pair<Double, Double> {
-    val at =
-        ui.eval(
-                """
-        const f = document.querySelector('iframe[src*="/threejs"]');
-        if (!f || !f.contentWindow.FieldHandles) return 'missing';
-        const r = f.getBoundingClientRect();
-        const h = f.contentWindow.FieldHandles.list().find((h) => h.id === 'shade');
-        return h ? (r.left + h.client[0]) + ',' + (r.top + h.client[1]) : 'missing';
-    """,
-            )
-            .toString()
-            .trim('"')
-    check(at != "missing") { "no handle in the three view" }
-    val (x, y) = at.split(',').map { it.toDouble() }
-    return x to y
+    repeat(40) {
+        val at =
+            ui.eval(
+                    """
+            for (const f of document.querySelectorAll('iframe')) {
+                const h = f.contentWindow?.FieldHandles?.list().find((h) => h.id === 'shade');
+                const r = f.getBoundingClientRect();
+                if (h) return (r.left + h.client[0]) + ',' + (r.top + h.client[1]);
+            }
+            return 'missing';
+        """
+                )
+                .toString()
+                .trim('"')
+        if (at != "missing") return at.split(',').map { it.toDouble() }.let { (x, y) -> x to y }
+        ui.pause(500)
+    }
+    error("no handle in any three view")
 }
 
 // where the pointer goes, in pixels from where it picked the shade up
