@@ -2,9 +2,9 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 30562 of 49517 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 30563 of 49517 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
-**2172 undocumented entry points** (types, top-level functions and values) and 15915 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
+**2172 undocumented entry points** (types, top-level functions and values) and 15914 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
 Ranking is by payoff, from signals the generator already has: files that a worked example page demonstrably calls come first, then types before functions before values, then the widest gaps. Write the KDoc next to the declaration, then run `./gradlew generateCodebaseReference` — the reference pages and this list both follow from the source.
 
@@ -1242,7 +1242,6 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [ContextResolutionLedgerSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/ContextResolutionLedgerSmokeTest.kt) | Examples | — | 0 | 1 | 50% |
 | [ContextSearchOrderLedgerSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/ContextSearchOrderLedgerSmokeTest.kt) | Examples | — | 0 | 1 | 50% |
 | [CrossBoxContextInheritanceSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/CrossBoxContextInheritanceSmokeTest.kt) | Examples | — | 0 | 1 | 50% |
-| [DemoTranscriptExecSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/DemoTranscriptExecSmokeTest.kt) | Examples | — | 0 | 1 | 50% |
 | [DocsPanelCodeLinksSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/DocsPanelCodeLinksSmokeTest.kt) | Examples | — | 0 | 1 | 50% |
 | [DocsSearchRetrievalHarness.kt](../src/jvmMain/kotlin/afield/examples/DocsSearchRetrievalHarness.kt) | Examples | — | 0 | 1 | 50% |
 | [DocumentOnDiskSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/DocumentOnDiskSmokeTest.kt) | Examples | — | 0 | 1 | 75% |
