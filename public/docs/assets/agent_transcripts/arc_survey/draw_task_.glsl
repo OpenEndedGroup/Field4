@@ -1,11 +1,13 @@
 #version 460
 #extension GL_EXT_mesh_shader : require
 layout(local_size_x = 32) in;
-layout(set = 0, binding = 0, std430) readonly buffer Paths { vec4 data[]; };
+layout(set = 0, binding = 0, std430) readonly buffer Paths {
+    vec4 data[];
+};
 layout(push_constant) uniform Controls {
-    vec4 fit;     // tolerance, quadratic cost, depth cap, view
-    vec4 camera;  // clock, aspect, source and knot bits, two pixels in clip space
-    vec4 batch;   // overstroke (diagnostic start in readback), batch size, vec4 capacity, diagnostic path count
+    vec4 fit; // tolerance, quadratic cost, depth cap, view
+    vec4 camera; // clock, aspect, source and knot bits, two pixels in clip space
+    vec4 batch; // overstroke (diagnostic start in readback), batch size, vec4 capacity, diagnostic path count
 } pc;
 
 // A level-order tree. Children of i are 2i+1 and 2i+2.
@@ -55,13 +57,19 @@ void fitNode(uint node, uint depth, uint cap) {
         float ds = r.w-q.w;
         if (ds <= 0) continue;
         float gap = abs(q.w-start.w-total*0.5);
-        if (q.w>start.w && q.w<end.w && gap<midGap) { midGap=gap; halfway=i; }
+        if (q.w>start.w && q.w<end.w && gap<midGap) {
+            midGap=gap;
+            halfway=i;
+        }
         for (int j=0; j<=4; ++j) {
             float s = float(j)*0.25;
             float t = (q.w - start.w + s*ds)/total;
             vec3 diff = mix(q.xyz,r.xyz,s) - mix(a,b,t);
             float err = length(diff);
-            if (err>linePeak) { linePeak=err; worst=i+uint(j>=2); }
+            if (err>linePeak) {
+                linePeak=err;
+                worst=i+uint(j>=2);
+            }
             float w = ds * ((j==0 || j==4) ? 0.125 : 0.25) / total;
             float basis = 2*t*(1-t);
             offset += diff*(w*basis);
@@ -101,12 +109,20 @@ void fitNode(uint node, uint depth, uint cap) {
                             float angle=(t-0.5)*sweep;
                             float sh=sin(0.5*angle);
                             vec3 approx = mid + axis*(radius*sin(angle))
-                                          + up*(bow-2*radius*sh*sh);
+                            + up*(bow-2*radius*sh*sh);
                             float err=distance(approx,mix(q.xyz,r.xyz,s));
-                            if (err>e) { e=err; at=i+uint(j>=2); }
+                            if (err>e) {
+                                e=err;
+                                at=i+uint(j>=2);
+                            }
                         }
                     }
-                    if (e<peak) { kind=2; model=vec4(up,sweep); peak=e; worst=at; }
+                    if (e<peak) {
+                        kind=2;
+                        model=vec4(up,sweep);
+                        peak=e;
+                        worst=at;
+                    }
                 }
             }
         }
@@ -147,7 +163,10 @@ void fitNode(uint node, uint depth, uint cap) {
                         float u=(float(seg-1)+clamp((t*len-d0)/max(d1-d0,1e-10),0,1))/128;
                         vec3 diff=mix(q.xyz,r.xyz,s)-bezier(a,k,b,u);
                         float err=length(diff);
-                        if (err>e) { e=err; at=i+uint(j>=2); }
+                        if (err>e) {
+                            e=err;
+                            at=i+uint(j>=2);
+                        }
                         float w=ds*((j==0 || j==4) ? 0.125 : 0.25)/total;
                         delta+=diff*(w*2*t*(1-t));
                     }
@@ -155,7 +174,10 @@ void fitNode(uint node, uint depth, uint cap) {
                 if (e>=prior) break;
                 prior=e;
                 if ((returning && iter==0) || e*pc.fit.y < peak*(kind==3 ? pc.fit.y : 1)) {
-                    kind=3; model=vec4(k,0); peak=e; worst=at;
+                    kind=3;
+                    model=vec4(k,0);
+                    peak=e;
+                    worst=at;
                 }
                 if (e<=tol) break;
                 k+=delta/max(denom,1e-12);
@@ -186,7 +208,7 @@ void main() {
     uint stroke=(diagnostic ? uint(pc.batch.x) : view)+id;
     uvec2 path=uvec2(data[stroke].xy);
     if (path.y<2 || path.y>1025 || path.x+path.y>uint(pc.batch.z))
-        EmitMeshTasksEXT(0,1,1);
+    EmitMeshTasksEXT(0,1,1);
     uint cap=min(6u,uint(pc.fit.z));
     if (lane==0) {
         tree.stroke=stroke;
@@ -208,12 +230,12 @@ void main() {
             uint depth=rows==1 ? cap : min(2*row,cap);
             if ((uint(pc.camera.z)&1u)!=0 && pc.batch.w==0) {
                 for (uint i=0; i<path.y-1; i+=32)
-                    tree.jobs[used++]=(row<<8)|128u|(i/32);
+                tree.jobs[used++]=(row<<8)|128u|(i/32);
             }
             for (uint i=0; i<(2u<<depth)-1; ++i) {
                 uvec4 span=tree.span[i];
                 if (span.z!=0 && (span.w==0 || i>=(1u<<depth)-1 || pc.batch.w!=0))
-                    tree.jobs[used++]=(row<<8)|i;
+                tree.jobs[used++]=(row<<8)|i;
             }
         }
         tree.used=used;

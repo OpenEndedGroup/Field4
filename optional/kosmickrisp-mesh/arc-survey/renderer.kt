@@ -12,6 +12,8 @@ once.renderer {
     Renderer(window)
 }
 println(renderer.physicalDevice.driverInfo)
-check(renderer.device.enableMeshShading && renderer.physicalDevice.driverInfo.contains("(experimental direct mesh)")) { "Choose the experimental task + mesh driver." }
+check(renderer.device.enableMeshShading && renderer.physicalDevice.driverInfo.contains("(experimental direct mesh)")) {
+    "Choose the experimental task + mesh driver."
+}
 println(renderer.device.meshShaderLimits.toString())
 start(renderer::run)

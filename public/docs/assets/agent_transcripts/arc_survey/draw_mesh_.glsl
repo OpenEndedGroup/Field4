@@ -1,11 +1,13 @@
 #version 460
 #extension GL_EXT_mesh_shader : require
 layout(local_size_x = 32) in;
-layout(set = 0, binding = 0, std430) readonly buffer Paths { vec4 data[]; };
+layout(set = 0, binding = 0, std430) readonly buffer Paths {
+    vec4 data[];
+};
 layout(push_constant) uniform Controls {
-    vec4 fit;     // tolerance, quadratic cost, depth cap, view
-    vec4 camera;  // clock, aspect, source and knot bits, two pixels in clip space
-    vec4 batch;   // overstroke (diagnostic start in readback), batch size, vec4 capacity, diagnostic path count
+    vec4 fit; // tolerance, quadratic cost, depth cap, view
+    vec4 camera; // clock, aspect, source and knot bits, two pixels in clip space
+    vec4 batch; // overstroke (diagnostic start in readback), batch size, vec4 capacity, diagnostic path count
 } pc;
 
 // A level-order tree. Children of i are 2i+1 and 2i+2.
@@ -68,7 +70,7 @@ void main() {
     // either end with a finer pen. At most 96 body + 18 tail + 14 knot lines.
     float over=clamp(pc.batch.x,0.0,0.5);
     uint tail=(report || source || over==0) ? 0u :
-              (span.z==1 ? 1u : uint(clamp(ceil(segments*over),2,9)));
+    (span.z==1 ? 1u : uint(clamp(ceil(segments*over),2,9)));
     uint body=segments*copies;
     uint prim=report ? 4 : body + 2*tail + 2*marks;
     SetMeshOutputsEXT(2*prim,prim);
@@ -81,8 +83,9 @@ void main() {
             p0=vec2(node/64.0-1,y);
             p1=vec2((node+1)/64.0-1,y);
             ink=i==0 ? vec4(span) : i==1 ? model : i==2 ?
-                vec4(tree.peak[node],tree.used,stroke,gl_NumWorkGroups.x) : data[span.x];
-        } else {
+            vec4(tree.peak[node],tree.used,stroke,gl_NumWorkGroups.x) : data[span.x];
+        }
+        else {
             float px=pc.camera.w;
             if (i<body+2*tail) {
                 uint j=i%segments;
@@ -94,10 +97,12 @@ void main() {
                     float stepT=(left ? -over : over)/float(tail);
                     v0=pointOnPiece(a,b,model,span.z,base+stepT*k);
                     v1=pointOnPiece(a,b,model,span.z,base+stepT*(k+1));
-                } else if (source) {
+                }
+                else if (source) {
                     v0=data[start+j].xyz;
                     v1=data[start+j+1].xyz;
-                } else {
+                }
+                else {
                     v0=pointOnPiece(a,b,model,span.z,float(j)/segments);
                     v1=pointOnPiece(a,b,model,span.z,float(j+1)/segments);
                 }
@@ -108,16 +113,17 @@ void main() {
                 p0=q0.xy+off;
                 p1=q1.xy+off;
                 vec3 tone=span.z==1 ? vec3(0.29,1,0.71) :
-                          span.z==2 ? vec3(1,0.44,0.085) : vec3(0.15,0.52,1);
+                span.z==2 ? vec3(1,0.44,0.085) : vec3(0.15,0.52,1);
                 float value=bundle ? clamp(0.55+0.004*q0.z,0.16,0.96) : 0.96;
                 ink=source ? vec4(0.64,0.68,0.76,bundle ? 0.08 : 0.55) : vec4(tone,value);
-            } else {
+            }
+            else {
                 uint k=i-body-2*tail;
                 float dy=float(k%marks)-3;
                 float dx=sqrt(12.25-dy*dy);
                 vec2 center=projectPoint(k<marks ? a : b,row).xy;
                 p0=center+vec2(-dx,dy)*px;
-                p1=center+vec2( dx,dy)*px;
+                p1=center+vec2(dx,dy)*px;
                 ink=vec4(1);
             }
             p0.x/=pc.camera.y;
