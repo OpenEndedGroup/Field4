@@ -84,7 +84,7 @@ target, and a description underneath says in words what the landmarks share.
 
 `save` keeps the target, and `export` writes it as a package: the landmark embeddings, the
 ranges, the words and the description. A sweep scores its renders against that package without a
-server, and a later night can steer towards it.
+server ([`novelty find --target`](#asking-from-a-shell)), and a later night can steer towards it.
 
 ### Asking AI4
 
@@ -173,6 +173,61 @@ sketch, a colour histogram, and the measures themselves. `nov.<space>` is its di
 nearest neighbours, and `front.<space>` its distance to the nearest image from an earlier batch:
 did it break new ground on the night it arrived? Type `name = expression` in the rail's `ƒ` field to
 add an axis of your own, such as `interest = (1 - boring) * rank(front.dino_norm)`.
+
+## Asking from a shell
+
+`novelty find` asks a question of a folder of renders in one command. It needs no server and no
+ingest, so a script or an agent can run it in the middle of a night, on renders that finished a
+minute ago:
+
+```diffstatic {data-lang=bash}
+novelty find tonight/ 'boring < 0.3 && norm.edge > 0.04'
+```
+
+The paths come first, folders, sweep archives or single images, and the expression last. It is the
+language of the rail's `ƒ` field, over the same measures; `0.1 < norm.coverage < 0.5` also works as a
+range, and `lane.count > 5000` reads the render's own keys. `novelty find --axes tonight/` lists
+every name you can use. (The command is `optional/novelty/.venv/bin/novelty`.)
+
+| | |
+|---|---|
+| `--like ref.jpg` | rank by similarity to an image, in `dino_norm` or the space `--space` names |
+| `--target package/` | rank by a target you exported, with advice on what each image misses |
+| `--sort 'norm.edge * (1 - boring)'` | rank by any expression, highest first |
+| `--top 20` | keep the first 20 |
+| `-l`, `-c` | print only the paths, or only how many matched |
+| `--json`, `--jsonl` | each match with its score and values; `--show 'norm.*'` adds more measures |
+| `--contact-sheet out.jpg` | also draw the matches as one labelled picture, for an agent to look at |
+| `--explain` | every image, with the value of each term and why it passed or failed |
+
+It exits with 0 if anything matched, 1 if nothing did and 2 if something went wrong, as `grep`
+does. A script can say "if there is anything new, draw it":
+
+```diffstatic {data-lang=bash}
+novelty find tonight/ 'boring < 0.3 && nov.dino_norm > 0.25' --against last-week/ --contact-sheet new.jpg -l
+```
+
+`nov.<space>` and `front.<space>` are distances to a set of images you already have. `--against`
+names that set: a folder or archive (repeat it for several), a Novelty data directory, or an
+explorer's address. Without it, `find` uses the corpus of the explorer at `$NOVELTY_URL` or
+`http://127.0.0.1:8077`, and stops with exit code 2 if none is running. Here `nov` is the mean
+distance to the five nearest images *in that set*, so tonight's renders do not count as each other's
+neighbours, and `front` is the distance to the nearest one.
+
+The cheap measures run first, and a model runs only on the images that still need it. With
+`--explain` you can see it happen. Here `d()` asks how far each render is from `best.png`, and this one
+failed before that mattered:
+
+```diffstatic {data-lang=text}
+FAIL  tonight/renders/000000-15f302/still.png
+  ✓ boring < 0.3                    boring = 0.005782
+  ✗ norm.edge > 0.05                norm.edge = 0.03103  (off by 0.01897)
+  · d(dino_norm, "best.png") < 0.2  not needed: already settled
+```
+
+Everything measured is remembered by the image's content, in `find.sqlite` under Novelty's data
+directory. Asking again of the 2,400 renders in ten archives takes well under a second, and
+switching to another DINO or CLIP measures again only what that model produces.
 
 ## Installing
 

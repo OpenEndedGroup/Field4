@@ -16,9 +16,9 @@ import traceback
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
-from . import analysis, config, db, ingest, targets
+from . import analysis, config, db, ingest, sheet, targets
 from .stats import AXES
 from .store import STORE
 
@@ -93,24 +93,7 @@ def contact_sheet(ids, cols=None, cell=220):
     ids = [int(i) for i in ids][:48]
     if not ids:
         raise ValueError("no ids")
-    cols = cols or min(6, len(ids))
-    rows = (len(ids) + cols - 1) // cols
-    ch = int(cell * 0.78)
-    sheet = Image.new("RGB", (cols * cell, rows * (ch + 14)), (20, 20, 20))
-    draw = ImageDraw.Draw(sheet)
-    try:
-        font = ImageFont.load_default(size=12)
-    except TypeError:
-        font = ImageFont.load_default()
-    for k, i in enumerate(ids):
-        p = config.THUMBS / f"{i}.jpg"
-        x, y = (k % cols) * cell, (k // cols) * (ch + 14)
-        if p.exists():
-            im = Image.open(p).convert("RGB")
-            im.thumbnail((cell - 4, ch - 4))
-            sheet.paste(im, (x + (cell - im.width) // 2, y + (ch - im.height) // 2))
-        draw.text((x + 3, y + ch), f"#{i}", fill=(0, 229, 255), font=font)
-    return sheet
+    return sheet.compose([(config.THUMBS / f"{i}.jpg", f"#{i}") for i in ids], cols or min(6, len(ids)), cell)
 
 
 def _columns():
@@ -278,9 +261,9 @@ async def run_tool(name, a, ctx):
         rows = [_axis_summary(k, v) for k, v in (await th(_columns)).items() if not f or f in k.lower()]
         return [_text(rows[:120])]
     if name == "look":
-        sheet = await th(contact_sheet, a["ids"])
+        im = await th(contact_sheet, a["ids"])
         await ctx.send({"type": "show", "ids": [int(i) for i in a["ids"]][:48]})
-        return [_img_block(sheet), _text(f"{min(48, len(a['ids']))} images, labelled by id")]
+        return [_img_block(im), _text(f"{min(48, len(a['ids']))} images, labelled by id")]
     if name == "image_info":
         r = db.get_image(int(a["id"]))
         if r is None:
