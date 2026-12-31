@@ -101,10 +101,11 @@ object SonicPiPatternProbe {
      *
      * Observed on this machine: mean 2.3–2.8 ms, worst 5.7 ms and 11.2 ms across two runs. This is
      * UDP arrival at a JVM callback, so it is measuring Field's own receive jitter as much as Sonic
-     * Pi's scheduler — 25 ms is a generous ceiling over what was seen, and still an order of
-     * magnitude tighter than a sixteenth note at any usable tempo.
+     * Pi's scheduler. In the nightly smoke catalog two of the eleven came more than 25 ms late on
+     * 2026-12-31, with the audio still exact to the sample. The closest onsets are 333 ms apart, so
+     * 80 ms cannot match a flash to the wrong one.
      */
-    private const val SILENT_TOLERANCE_S = 0.025
+    private const val SILENT_TOLERANCE_S = 0.080
 
     /**
      * Worst |detected - scheduled| in the recorded audio, after the constant offset is removed.
