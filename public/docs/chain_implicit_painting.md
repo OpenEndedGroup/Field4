@@ -88,13 +88,17 @@ Launch **compare**. Here is the middle third of the picture three times, all at 
 Launch **compare** again. Try **filter** at 1 and vary **reach**, the distance to look
 in each direction in wall units. Turn **filter** down to bring the separate marks back.
 **Mix** takes you from the middle calculation to the one on the right. **Paint** changes
-how much goes down. The image is cleared and painted afresh every frame.
+how much goes down. **Black** turns the paper black; watercolours are nearly invisible there,
+so in **deposits** change the three pigments to `Gouaches.turquoise`, `Gouaches.naplesYellow` and
+`Gouaches.rose` and launch it again. The image is cleared and painted afresh every frame.
 
 ## Take a print
 
 Wait for a turn you like and launch **printmaking**. You can leave the animation running.
 The box takes one copy of the 128 × 64 grid of velocities that **wash** uses. It takes a
-little longer for the impression to appear in the box's output.
+little longer for the impression to appear in the box's output: about 20 seconds when the machine
+is quiet and several times that when it is busy. The box says which stroke it is on, and stops
+with a message after five minutes.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/implicit_painting/paper.png" capture="box" open-outputs="true" padding="12" hidden=true embed=true timeout="300" requires="paint" name="implicit-paper" macro-file="../../dev_docs/agents/transcripts/implicit_painting.yaml" run-box="implicit_painting_printmaking" execution="launch" capture-box="implicit_painting_printmaking" wait-output="true" wait-output-channel="impression" alt="On cold-pressed paper, narrow sumi lines bend through broader, broken-edged strokes of wet colour."}
 // Wait for the native brushes to finish the impression.
