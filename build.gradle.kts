@@ -4838,3 +4838,9 @@ tasks.register<Exec>("prepareNovelty") {
     description = "Install the separate novelty image-explorer environment (optional/novelty) and verify a CPU ingest."
     commandLine(nativeBuildPython, "tools/prepare_novelty.py")
 }
+
+tasks.register<Exec>("buildKosmicKrispMeshNative") {
+    group = "build"
+    description = "Build and test the optional direct mesh Vulkan driver on Apple silicon."
+    commandLine(resolvedUvExecutable, "run", "--no-project", "--script", "tools/build_kosmickrisp_mesh.py")
+}

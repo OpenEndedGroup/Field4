@@ -1,0 +1,42 @@
+From 5c728f51c27550320f35ec029ada01a3a79982d8 Mon Sep 17 00:00:00 2001
+From: Marc <marc@openendedgroup.com>
+Date: Thu, 31 Dec 2026 16:28:59 +0000
+Subject: [PATCH 5/6] kk: accept task shaders that omit the payload on an early
+ exit
+
+Exercise a zero-grid launch without a payload and another launch with a full payload in the same shader.
+
+Generated-by: LLM
+
+diff --git a/src/kosmickrisp/tests/direct-mesh/amplify.task b/src/kosmickrisp/tests/direct-mesh/amplify.task
+index 38bc4c4c07d9a6aa8f109fbb8f44a1dc99d56a96..bcb40dc305dbfc461cc9ab9da4f4d2703f343afd 100644
+--- a/src/kosmickrisp/tests/direct-mesh/amplify.task
++++ b/src/kosmickrisp/tests/direct-mesh/amplify.task
+@@ -19,6 +19,10 @@ void main()
+    uint lane = gl_LocalInvocationIndex;
+    uint id = gl_WorkGroupID.x;
+    vec4 record = data[first + id];
++   // No payload is needed on this branch. A zero height still takes
++   // the path through shared memory and the payload-bearing launch.
++   if (record.z == 0)
++      EmitMeshTasksEXT(0, 1, 1);
+    if (lane == 0) {
+       batch.base = origin + record.xy;
+       batch.parent = id;
+diff --git a/src/kosmickrisp/vulkan/kk_shader.c b/src/kosmickrisp/vulkan/kk_shader.c
+index a9c426da43b5daff9e12f25e424ca50f1b760bd4..ac86fcbd20280779e7a747c30306c9a9490f332b 100644
+--- a/src/kosmickrisp/vulkan/kk_shader.c
++++ b/src/kosmickrisp/vulkan/kk_shader.c
+@@ -1143,8 +1143,11 @@ kk_direct_mesh_supported(nir_shader *nir)
+          nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
+          switch (intr->intrinsic) {
+          case nir_intrinsic_launch_mesh_workgroups:
++            /* Payload is optional per launch, including early zero grids.
++             * Only launches with a payload need the declared layout. */
+             if (!task || nir_intrinsic_base(intr) != 0 ||
+-                nir_intrinsic_range(intr) != nir->info.task_payload_size)
++                (nir_intrinsic_range(intr) &&
++                 nir_intrinsic_range(intr) != nir->info.task_payload_size))
+                return false;
+             launches = true;
+             break;
