@@ -1508,7 +1508,7 @@ At 38 something odd happens: about one word in seven still mends. Noise is right
 ### On the drawing layer
 
 Field has a [drawing layer](drawing_and_notation.md) over the whole canvas. Put the photograph under it, and any pen stroke is
-damage. Press **Alt+D**, take the pencil, and draw across the cat:
+damage. Press ++alt+d++, take the pencil, and draw across the cat:
 
 ```diffstatic {data-lang=kotlin name="explainer-mending-drawn"}
 import afield.math.coding.*
