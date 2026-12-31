@@ -134,7 +134,7 @@ displayOpen("time")
 displayOpen("pool")
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="720x640" capture-box="currents_by_hand" video="assets/drawn_currents/by_hand.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_by_hand.yaml" hide-toasts=true padding="8" wait="0" timeout="400" embed=true hidden=true name="drawn-currents-by-hand" alt="A tray of ink with two eddies drawn on it as circles. The pointer pulls the left eddy's arrow down, then up past its middle, and the ink there unwinds and winds the other way; it carries the right eddy round in a loop, pulls its edge wider, and draws a wavy line across the sheet that pulls the ink along behind it"}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="720x640" capture-box="currents_by_hand" video="assets/drawn_currents/by_hand.mp4" fps="30" video-width="960" video-crf="28" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_by_hand.yaml" hide-toasts=true padding="8" wait="0" timeout="400" embed=true hidden=true name="drawn-currents-by-hand" alt="A tray of ink with two eddies drawn on it as circles. The pointer pulls the left eddy's arrow down, then up past its middle, and the ink there unwinds and winds the other way; it carries the right eddy round in a loop, pulls its edge wider, and draws a wavy line across the sheet that pulls the ink along behind it"}
 // The page position of a point on the sheet, in the drawing's own coordinates.
 fun at(x: Double, y: Double): Pair<Double, Double> {
     val r =
@@ -151,7 +151,7 @@ fun at(x: Double, y: Double): Pair<Double, Double> {
 // Drag through points on the sheet, as a hand would.
 fun drag(points: List<Pair<Double, Double>>, ms: Long = 14) {
     val page = points.map { at(it.first, it.second) }
-    ui.moveMouse(page[0].first, page[0].second, 12)
+    ui.moveMouse(page[0].first, page[0].second, 3)
     ui.pause(80)
     ui.mouseDown()
     for (p in page.drop(1)) {
@@ -168,13 +168,13 @@ fun line(x0: Double, y0: Double, x1: Double, y1: Double, n: Int) =
 
 ui.pause(200)
 // turn the left eddy faster, then backwards
-drag(line(230.0, 290.0, 230.0, 335.0, 16) + line(230.0, 335.0, 230.0, 95.0, 44))
+drag(line(230.0, 290.0, 230.0, 335.0, 8) + line(230.0, 335.0, 230.0, 95.0, 24))
 // carry the right one about
-drag((0..48).map { 400.0 + 70 * sin(it * 0.1309) to 230.0 + 60 * (1 - cos(it * 0.1309)) })
+drag((0..28).map { 400.0 + 70 * sin(it * 0.2244) to 230.0 + 60 * (1 - cos(it * 0.2244)) })
 // make it wider
-drag(line(250.0, 230.0, 180.0, 230.0, 24))
+drag(line(250.0, 230.0, 180.0, 230.0, 12))
 // and draw a current through the lot
-drag((0..60).map { 40.0 + it * 9.3 to 330.0 - 60.0 * sin(it * 0.12) })
+drag((0..36).map { 40.0 + it * 15.5 to 330.0 - 60.0 * sin(it * 0.2) })
 ui.pause(300)
 ```
 
@@ -576,7 +576,7 @@ of shape and merge, and these cannot: an eddy keeps its radius and its speed for
 the contours of light and shade in Vermeer's *Girl with a Pearl Earring*, and the brush strokes then
 follow the flow:
 
-```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_currents/portrait.png" max-width="1400" open-outputs="true" wait-output="true" wait-output-kind="display" wait="1" timeout="300" w="940" h="60" embed=true name="drawn-currents-portrait" alt="Vermeer's girl with a pearl earring in brush strokes that curve with her cheek, her turban and the folds of her collar"}
+```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/drawn_currents/portrait.png" scale="1.4" open-outputs="true" wait-output="true" wait-output-kind="display" wait="1" timeout="300" w="940" h="60" embed=true name="drawn-currents-portrait" alt="Vermeer's girl with a pearl earring in brush strokes that curve with her cheek, her turban and the folds of her collar"}
 import afield.geometry.topology.vectorfield.*
 import afield.media.image.*
 import afield.simulation.flow.*
