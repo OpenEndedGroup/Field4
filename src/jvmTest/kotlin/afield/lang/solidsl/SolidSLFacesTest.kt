@@ -35,12 +35,19 @@ class SolidSLFacesTest {
             is SolidExpr.Shell -> only(e.child, rest).let { f -> Field3 { x, y, z -> abs(f.at(x, y, z)) - e.thickness } }
             is SolidExpr.Translate, is SolidExpr.Rotate, is SolidExpr.Scale, is SolidExpr.Mirror, is SolidExpr.Fold, is SolidExpr.Repeat ->
                 moveField(e, only(e.children().single(), rest))
-            // the ends alone, by making the profile so big that its walls are nowhere near
-            is SolidExpr.Extrude -> if (rest.isEmpty()) e.copy(profile = Profile.Rect(1e6, 1e6)).toField3() else e.copy(profile = only(e.profile, rest.removePrefix("profile/"))).toField3()
-            is SolidExpr.Revolve -> if (rest.isEmpty()) e.copy(profile = Profile.Rect(1e6, 1e6)).toField3() else e.copy(profile = only(e.profile, rest.removePrefix("profile/"))).toField3()
+            // An end alone, by making the profile so big that its walls are nowhere near; a wall alone, by putting the ends
+            // out of reach. A twist or a taper is over the height, so those walls keep their ends: see [keepsEnds].
+            is SolidExpr.Extrude -> when {
+                rest.isEmpty() -> e.copy(profile = Profile.Rect(1e6, 1e6)).toField3()
+                keepsEnds(e) -> e.copy(profile = only(e.profile, rest.removePrefix("profile/"))).toField3()
+                else -> e.copy(profile = only(e.profile, rest.removePrefix("profile/")), height = 1e6).toField3().let { f -> Field3 { x, y, z -> f.at(x, y, z + 5e5) } }
+            }
+            is SolidExpr.Revolve -> if (rest.isEmpty()) e.copy(profile = Profile.Rect(1e6, 1e6)).toField3() else e.copy(profile = only(e.profile, rest.removePrefix("profile/")), degrees = 360.0).toField3()
             else -> e.toField3()
         }
     }
+
+    private fun keepsEnds(e: SolidExpr): Boolean = if (e is SolidExpr.Extrude) e.twistDegrees != 0.0 || e.scaleTop != 1.0 else e.children().any(::keepsEnds)
 
     /** A profile with every boolean replaced by the child on the way to [leaf]; a subtracted child is `everything - child`. */
     private fun only(p: Profile, leaf: String): Profile {
@@ -100,6 +107,7 @@ class SolidSLFacesTest {
     @Test
     fun `on random solids the named leaf makes the surface, and its rival does not`() {
         var sharp = 0; var blends = 0; var flips = 0; var facing = 0
+        val wrong = mutableListOf<String>()
         for ((seed, e, points) in trees) {
             val faces = e.faces()
             for (p in points) {
@@ -115,20 +123,23 @@ class SolidSLFacesTest {
 
                 // the wrong name is wrong by at least the margin it lost by
                 val rival = name.rival
-                if (rival != null && rival.leaf != name.face.leaf && name.margin > 1e-3 && !under(e, "Smooth")) {
+                val told = rival != null && !(keepsEnds(e) && rival.leaf.startsWith("${name.face.leaf}/profile"))
+                if (told && rival.leaf != name.face.leaf && name.margin > 1e-3 && !under(e, "Smooth")) {
                     flips++
-                    assertTrue(abs(only(e, rival.leaf).at(p[0], p[1], p[2])) > 1e-4, "the rival fits as well, $at")
+                    if (abs(only(e, rival.leaf).at(p[0], p[1], p[2])) <= 1e-4) wrong += "the rival fits as well, $at"
                 }
                 // and the face looks the way the surface does there
                 if (name.margin > 1e-3 && smoothAt(e, p)) {
                     val g = gradient(e.toField3(), p); val n = gradient(faces.fieldOf(name.face), p)
                     val cos = (0..2).sumOf { g[it] * n[it] } / (g.length() * n.length())
-                    assertTrue(cos > 0.999, "the face looks another way ($cos), $at")
+                    if (cos <= 0.999) wrong += "the face looks another way ($cos), $at"
                     facing++
                 }
             }
         }
+        println("faces: ${wrong.size} wrong")
         println("faces: ${trees.size} trees, $sharp sharp points, $blends on blends, $flips flips, $facing directions")
+        assertTrue(wrong.isEmpty(), wrong.sortedBy { it.length }.take(4).joinToString("\n"))
         assertTrue(sharp > 8000 && blends > 500 && flips > 1500 && facing > 5000, "$sharp $blends $flips $facing")
     }
 

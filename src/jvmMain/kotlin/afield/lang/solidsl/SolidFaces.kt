@@ -567,9 +567,13 @@ private fun nameCylinder(e: SolidExpr.Cylinder, base: Int, grown: Boolean): Name
     val (nr, nz) = wallNormal(2 * h, e.radiusLow, e.radiusHigh)
     return Namer3 { x, y, z ->
         val r = hypot(x, y)
-        val up = z >= 0
+        // Outside a leaning wall the nearer rim can be the one at the far end, so go by where along the wall this is.
+        val outside = (r - e.radiusLow) * nr + (z + h) * nz > 0
+        val along = (r - e.radiusLow) * (e.radiusHigh - e.radiusLow) + (z + h) * 2 * h
+        val length2 = (e.radiusHigh - e.radiusLow).let { it * it } + 4 * h * h
+        val up = if (outside && along > length2) true else if (outside && along < 0) false else z >= 0
         val end = if (up) e.radiusHigh else e.radiusLow
-        val cap = abs(z) - h
+        val cap = (if (up) z else -z) - h
         val out = r - end
         // how far off the wall's line, measured from its rim at this end
         val wall = out * nr + cap * (if (up) nz else -nz)

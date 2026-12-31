@@ -205,9 +205,15 @@ private class NameEmitter(val w: GlslWriter) {
         val h = abs(e.height) / 2
         val (nr, nz) = wallNormal(2 * h, e.radiusLow, e.radiusHigh)
         val r = t("sqrt(${p.x} * ${p.x} + ${p.y} * ${p.y})")
-        val up = flag("${p.z} >= 0.0")
+        // outside a leaning wall the nearer rim can be the one at the far end, so go by where along the wall this is
+        val dr = e.radiusHigh - e.radiusLow
+        val past = t("$r - ${w.lit(e.radiusLow)}"); val over = t("${p.z} + ${w.lit(h)}")
+        val outside = flag("$past * ${w.lit(nr)} + $over * ${w.lit(nz)} > 0.0")
+        val along = t("$past * ${w.lit(dr)} + $over * ${w.lit(2 * h)}")
+        val low = pick(t("$outside * ${flag("$along < 0.0")}"), "0.0", flag("${p.z} >= 0.0"))
+        val up = pick(t("$outside * ${flag("$along > ${w.lit(dr * dr + 4 * h * h)}")}"), "1.0", low)
         val end = pick(up, w.lit(e.radiusHigh), w.lit(e.radiusLow))
-        val cap = t("abs(${p.z}) - ${w.lit(h)}")
+        val cap = t("(($up > 0.5) ? ${p.z} : -${p.z}) - ${w.lit(h)}")
         val out = t("$r - $end")
         val lean = pick(up, w.lit(nz), w.lit(-nz))
         val wall = t("$out * ${w.lit(nr)} + $cap * $lean")

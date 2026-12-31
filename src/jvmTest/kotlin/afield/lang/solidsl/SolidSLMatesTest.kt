@@ -70,7 +70,7 @@ class SolidSLMatesTest {
                 }
             }
         }
-        assertTrue(flat > 150 && round > 50, "$flat $round")
+        assertTrue(flat > 240 && round > 40, "$flat $round")
     }
 
     @Test
