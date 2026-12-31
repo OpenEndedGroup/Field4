@@ -132,8 +132,8 @@ terminal("server", "python3 -m http.server 8000", keep = true)
 started.
 
 !!! note
-    At most four terminals run at once across Field, including any that Field's own pages have
-    opened. A fifth `terminal()` throws; kill one first.
+    At most sixteen terminals run at once across Field, including any that Field's own pages have
+    opened. A seventeenth `terminal()` throws; kill one first.
 
 Look up the arguments to `terminal()` and the methods on `FieldTerminal` in
 [terminalOutput.kt](reference/visualization.md#terminaloutput-kt).
