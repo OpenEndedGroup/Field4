@@ -18,6 +18,10 @@ lines](#in-a-box-of-your-own).
 
 ## Sixteen numbers
 
+<figure class="field-margin-figure" markdown>
+![The slide “Sixteen numbers”: its prose on the left, and on the right a coloured times table of sixteen numbers, with 6 times 7 is 1 picked out.](assets/explainer_mending/slides/tables.png)
+</figure>
+
 A computer keeps numbers in boxes of a fixed size. Suppose there were only sixteen of them, 0 to 15. You can still have an
 arithmetic in which you add, take away, multiply and divide, and always land on one of the sixteen:
 
@@ -158,6 +162,10 @@ GF16.over(1, 6) // 7
 
 ## A byte is a number too
 
+<figure class="field-margin-figure" markdown>
+![The slide “A byte is a number too”: its prose on the left, and on the right two square quilts, one of every sum of two bytes and one of every product.](assets/explainer_mending/slides/quilt.png)
+</figure>
+
 The same works for 256 numbers, which is how many a byte can be. Here are all the sums and all the products of two bytes, one
 pixel each:
 
@@ -210,6 +218,10 @@ Every other multiplication is doubling and adding. `0x11D` says which bits chang
 the slider runs through them. This is the first, and it's the one QR codes use.
 
 ## Round and round
+
+<figure class="field-margin-figure" markdown>
+![The slide “Keep doubling”: its prose on the left, and on the right 255 dots round a circle, joined by coloured lines in the order that doubling visits them.](assets/explainer_mending/slides/wheel.png)
+</figure>
 
 Start at 1 and keep doubling. Where do you go?
 
@@ -329,6 +341,10 @@ multiplies: it looks up how many steps each byte is from 1, adds the steps, and 
 
 ## A photograph times a number
 
+<figure class="field-margin-figure" markdown>
+![The slide “A photograph times 87”: its prose on the left, and on the right a cat turned to coloured noise, and the same cat again.](assets/explainer_mending/slides/times.png)
+</figure>
+
 Here is what being able to divide buys you. Multiply every byte of a photograph by 87, and then divide by 87:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-times" screenshot="assets/explainer_mending/times.png" scale="1.8" wait="3" w="860" padding="12" alt="On the left, a photograph multiplied by 87: coloured noise with a few faint streaks. On the right, the same bytes divided by 87: a tabby cat on a red railing. Below: every one of the 523,776 bytes is back."}
@@ -394,6 +410,10 @@ ordinary way. In our field you never have to ask.)
 The file is on the first line, so try it with a photograph of yours.
 
 ## First, notice
+
+<figure class="field-margin-figure" markdown>
+![The slide “First, notice”: its prose on the left, and on the right the bits of a message with two letters swapped; the sum saw nothing and the remainder caught it.](assets/explainer_mending/slides/checksum.png)
+</figure>
 
 Before you can mend anything, you have to know that it broke. So send a little extra with the message, worked out from it:
 
@@ -524,6 +544,10 @@ Press squares to flip bits, and try to fool either. The sum is easy: flip a bit 
 Knowing is not mending, though. The remainder says that something is wrong and has no idea what.
 
 ## A curve remembers
+
+<figure class="field-margin-figure" markdown>
+![The slide “A curve remembers”: its prose on the left, and on the right a curve with two bends through seven dots, some white and some blue.](assets/explainer_mending/slides/curve.png)
+</figure>
 
 Two points settle a straight line. Four settle a curve with two bends. So take four numbers you care about, draw the curve through them,
 and read off three more places along it. Those are your **spares**:
@@ -660,6 +684,10 @@ Lose a fourth, and this happens:
 They all go through the three points that are left. The message could be anything.
 
 ### The same with letters
+
+<figure class="field-margin-figure" markdown>
+![The slide “The same, with letters”: its prose below, and above that a row of letters with three missing, and the same row with cat put back.](assets/explainer_mending/slides/letters.png)
+</figure>
 
 The heights of a real curve are awkward, like 7.25, and they soon get enormous. But look at what `through` does with them: it
 adds, takes away, multiplies and divides. We have an arithmetic of bytes that can do all four, and every height in it is a byte:
@@ -804,6 +832,10 @@ more spares, or fewer.
 code**, and that is all there is to the idea.
 
 ### If nobody says which
+
+<figure class="field-margin-figure" markdown>
+![The slide “If nobody says which”: its prose below, and above that the words a cot on the rail, corrected to a cat on the rail.](assets/explainer_mending/slides/lies.png)
+</figure>
 
 A smudge is easy to see. A *wrong* letter looks like any other. Can the spares find it?
 
@@ -979,6 +1011,10 @@ bytes out.
 
 ### Deal it out
 
+<figure class="field-margin-figure" markdown>
+![The slide “Deal it out”: its prose on the left, and on the right a sound wave with an orange scratch through it, and the same wave mended.](assets/explainer_mending/slides/scratch.png)
+</figure>
+
 A scratch takes everything in one place. If a word is a run of neighbours, the scratch takes all of it. So deal the bytes out
 like cards, one to each word in turn. Then a scratch takes a few from every word, and each of them can spare a few:
 
@@ -1145,6 +1181,10 @@ codes, and can lose [about two and a half millimetres](https://www.bramjacobse.n
 without a sound being wrong.
 
 ### Now scribble
+
+<figure class="field-margin-figure" markdown>
+![The slide “Now scribble”: its prose on the left, and on the right a photograph of a cat with an orange scribble across it, and below it the photograph mended.](assets/explainer_mending/slides/scribble.png)
+</figure>
 
 For a picture, cut it into tiles, and give each word one byte from the same place in every tile. Here there are twelve columns of
 tiles for the photograph, and five more, on the right, for the spares:
@@ -1354,6 +1394,10 @@ words and those are still fine.
 All 2,880 words are mended again each time you move the pen.
 
 ### There is no nearly
+
+<figure class="field-margin-figure" markdown>
+![The slide “There is no nearly”: its prose on the left, and on the right the cat with 75 tiles missing, and below it the whole cat.](assets/explainer_mending/slides/cliff.png)
+</figure>
 
 Take away whole tiles and every word loses the same number of bytes. So either all of them can be mended or none can:
 
@@ -1580,6 +1624,10 @@ ui.pause(2500)
 move the box, the strokes stay where they are and the damage moves.
 
 ## On every wall
+
+<figure class="field-margin-figure" markdown>
+![The slide “On every wall”: its prose on the left, and on the right a colourful QR code with a cat in the middle of it.](assets/explainer_mending/slides/qr.png)
+</figure>
 
 You have pointed a phone at one of these. It is a Reed–Solomon word in the same 256 numbers, drawn as squares:
 
