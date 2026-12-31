@@ -10,7 +10,11 @@ import afield.math.autodiff.cos
 import afield.math.autodiff.sin
 import afield.math.autodiff.sq
 import afield.math.autodiff.sqrt
+import afield.math.linalg.Vec2
 import afield.math.linalg.Vec3
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -58,10 +62,9 @@ data class SolidFaceFrame(
     fun point(a: Double, b: Double, lift: Double = 0.0): Vec3 = when (shape) {
         SolidFaceShape.PLANE -> mix(a, b, lift)
         SolidFaceShape.CYLINDER -> {
-            val turn = (if (isCut) -a else a) / radius
+            val turn = a / radius
             val r = radius + (if (isCut) -lift else lift)
-            // the axis is up; a = 0 is where cross(u, v) points
-            val out = Vec3(u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x)
+            val out = middle()
             val c = r * cos(turn); val s = r * sin(turn)
             Vec3(
                 (origin.x + c * out.x + s * u.x + b * v.x).toFloat(),
@@ -69,8 +72,30 @@ data class SolidFaceFrame(
                 (origin.z + c * out.z + s * u.z + b * v.z).toFloat(),
             )
         }
-        else -> error("a drawing needs a flat face or a cylinder, and $face is a ${shape.name.lowercase()}")
+        else -> noDrawing()
     }
+
+    /** Where along the face and up it the point [p] is, the inverse of [point]: a click's position, say. */
+    fun locate(p: Vec3): Vec2 {
+        val dx = p.x - origin.x; val dy = p.y - origin.y; val dz = p.z - origin.z
+        val along = dx * u.x + dy * u.y + dz * u.z; val up = dx * v.x + dy * v.y + dz * v.z
+        return when (shape) {
+            SolidFaceShape.PLANE -> Vec2(along, up)
+            SolidFaceShape.CYLINDER -> middle().let { m -> Vec2((radius * atan2(along, dx * m.x + dy * m.y + dz * m.z)).toFloat(), up) }
+            else -> noDrawing()
+        }
+    }
+
+    /**
+     * From a cylinder's axis to where along it is 0. On the wall of a hole that is the far side from the one it would be
+     * on outside, so that both are seen from one place, right way round.
+     */
+    private fun middle(): Vec3 {
+        val s = if (isCut) -1 else 1
+        return Vec3(s * (u.y * v.z - u.z * v.y), s * (u.z * v.x - u.x * v.z), s * (u.x * v.y - u.y * v.x))
+    }
+
+    private fun noDrawing(): Nothing = error("a drawing needs a flat face or a cylinder, and $face is a ${shape.name.lowercase()}")
 
     private fun mix(a: Double, b: Double, c: Double) = Vec3(
         (origin.x + a * u.x + b * v.x + c * normal.x).toFloat(),
@@ -80,7 +105,7 @@ data class SolidFaceFrame(
 
     /**
      * A flat drawing put on this face, its x and y going along and up from the middle, [lift] off the surface. On a
-     * cylinder each segment is bent round it as [samples] short lines.
+     * cylinder a curve becomes [samples] short lines, and a straight line as many as it needs to bend round.
      */
     fun draw(line: FLine, lift: Double = 0.0, samples: Int = 24): FLine {
         fun place(p: Vec3) = point(p.x.toDouble(), p.y.toDouble(), lift + p.z)
@@ -89,9 +114,10 @@ data class SolidFaceFrame(
         var from = Vec3()
         line.nodes.forEachIndexed { i, node ->
             val to = line.endPointOf(i)
-            if (node is FLine.MoveTo) out.moveTo(place(to)) else for (k in 1..samples) {
-                val t = k.toFloat() / samples; val s = 1 - t
-                val c1 = (node as? FLine.CubicTo)?.c1; val c2 = (node as? FLine.CubicTo)?.c2
+            val c1 = (node as? FLine.CubicTo)?.c1; val c2 = (node as? FLine.CubicTo)?.c2
+            val pieces = if (c1 != null) samples else ceil(abs(to.x - from.x) / radius * STEPS_PER_RADIAN).toInt().coerceAtLeast(1)
+            if (node is FLine.MoveTo) out.moveTo(place(to)) else for (k in 1..pieces) {
+                val t = k.toFloat() / pieces; val s = 1 - t
                 fun at(a: Float, b: Float, f: (Vec3) -> Float) =
                     if (c1 == null || c2 == null) s * a + t * b
                     else s * s * s * a + 3 * s * s * t * f(c1) + 3 * s * t * t * f(c2) + t * t * t * b
@@ -103,6 +129,9 @@ data class SolidFaceFrame(
         return out
     }
 }
+
+/** A straight line round a cylinder is cut this finely. */
+private const val STEPS_PER_RADIAN = 16
 
 /** A face's place with derivatives; [SolidFaceFrame] without its drawing directions. */
 internal class ADFrame(val shape: SolidFaceShape, val origin: AD3, val normal: AD3, val v: AD3, val radius: AD, val isCut: Boolean) {

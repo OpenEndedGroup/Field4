@@ -55,12 +55,14 @@ class SolidSLMatesTest {
                 if (f.shape == SolidFaceShape.PLANE) {
                     flat++
                     for (p in listOf(f.point(0.0, 0.0), f.point(0.3, -0.2))) assertEquals(0.0, field.at(p), 1e-5, at)
+                    f.locate(f.point(0.3, -0.2)).let { assertEquals(0.3, it.x.toDouble(), 1e-5, at); assertEquals(-0.2, it.y.toDouble(), 1e-5, at) }
                     assertTrue(field.at(f.point(0.0, 0.0, 0.05)) > 0, "the normal points into the material, $at")
                 } else {
                     round++
                     if (f.shape == SolidFaceShape.SPHERE) assertEquals(-f.radius, field.at(f.origin) * (if (f.isCut) -1 else 1), 1e-5, at)
                     if (f.shape == SolidFaceShape.CYLINDER) {
                         for (p in listOf(f.point(0.0, 0.0), f.point(0.4, 0.05))) assertEquals(0.0, field.at(p), 1e-5, at)
+                        f.locate(f.point(0.4, 0.05)).let { assertEquals(0.4, it.x.toDouble(), 1e-5, at); assertEquals(0.05, it.y.toDouble(), 1e-5, at) }
                         assertTrue(field.at(f.point(0.1, 0.0, 0.03)) > 0, "lift goes into the material, $at")
                     }
                 }
