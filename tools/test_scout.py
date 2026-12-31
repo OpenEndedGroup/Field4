@@ -255,6 +255,11 @@ class Nearest(unittest.TestCase):
 
 
 class Pages(Journal):
+    def test_a_link_with_a_valueless_href_does_not_stop_the_page(self) -> None:
+        _, text, links = scout.html_to_text('<p><a href>one</a> <a href="https://github.com/a/b">two</a></p>')
+        self.assertIn("one two", text)
+        self.assertEqual(links, ["https://github.com/a/b"])
+
     def test_html_to_text_keeps_what_a_card_needs(self) -> None:
         page = ('<html><head><title>Sky</title><style>x{}</style></head><body><nav>menu</nav>'
                 '<h1>Rendering the sky</h1><p>Rayleigh &amp; Mie.</p><img alt="Sunset at 45 degrees">'

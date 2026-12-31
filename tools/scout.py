@@ -616,7 +616,7 @@ class _Text(html.parser.HTMLParser):
             self.out.append(f" [embedded: {a['src']}] ")
         elif tag == "input" and a.get("type") == "range":
             self.out.append(f" [slider{': ' + a['aria-label'] if a.get('aria-label') else ''}] ")
-        if tag == "a" and a.get("href", "").startswith("http"):
+        if tag == "a" and (a.get("href") or "").startswith("http"):
             self.links.append(a["href"])
 
     def handle_endtag(self, tag):
