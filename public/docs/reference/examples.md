@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-264 source file(s), 850 public symbol(s), 385 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+264 source file(s), 850 public symbol(s), 386 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -317,13 +317,13 @@ Regression test for cross-box context inheritance via `fromContextWithNameOrNull
 
 ### DemoTranscriptExecSmokeTest { #demotranscriptexecsmoketest-kt-demotranscriptexecsmoketest }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">DemoTranscriptExecSmokeTest</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L104)
+[<code class="highlight"><span class="k">object</span> <span class="nc">DemoTranscriptExecSmokeTest</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L98)
 
 Verification-integrity harness: executes / compiles the box bodies of *every* shipped demo transcript under `dev_docs/agents/transcripts/` and asserts they carry no diagnostics.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1522) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1520) | `--part N` runs every `DEMO_PARTS`th transcript in name order, starting from the Nth; without it, all. |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 

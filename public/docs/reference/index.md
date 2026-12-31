@@ -749,13 +749,13 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**49517 public symbols across 2231 source files**, 30562 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**49517 public symbols across 2231 source files**, 30563 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
-| [Examples](examples.md) | 264 | 850 | 385 (45%) | Runnable examples, galleries and verification programs. |
+| [Examples](examples.md) | 264 | 850 | 386 (45%) | Runnable examples, galleries and verification programs. |
 | [Internal](internal.md) | 29 | 263 | 104 (39%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
@@ -1197,7 +1197,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>learning/<wbr></small> [deepsets.kt](machine-learning.md#deepsets-kt) | Machine learning | 47 | 47 | A learned two-body interaction: the acceleration on a particle as a function of the neighbours around it, fitted by autodiff from examples of any rule that can already be evaluated. | [Neural particle systems](../neural_particles.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>orbits/<wbr></small> [DeepSpace.kt](simulation.md#deepspace-kt) | Simulation | 0 | 0 | The deep-space (SDP4) terms of SGP4: lunar and solar gravity, and the resonances of 12- and 24-hour orbits. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [DeferredCleanup.kt](graphics.md#deferredcleanup-kt) | Graphics | 0 | 0 | Releases a renderer's deferred GPU resources at shutdown, when no later frame will come to age them out. |  |
-| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [DemoTranscriptExecSmokeTest.kt](examples.md#demotranscriptexecsmoketest-kt) | Examples · internal | 2 | 1 |  |  |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [DemoTranscriptExecSmokeTest.kt](examples.md#demotranscriptexecsmoketest-kt) | Examples · internal | 2 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>functions/<wbr></small> [DenseDoubleOps.kt](math.md#densedoubleops-kt) | Math | 4 | 4 | SIMD helpers for dense `DoubleArray` arithmetic, using the JDK Vector API: `DenseDoubleOps` provides `dot`, `combine` and `scale`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spatial/<wbr></small> [density_transport.kt](graphics.md#density-transport-kt) | Graphics | 25 | 23 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [dependencies.kt](workspace.md#dependencies-kt) | Workspace · internal | 1 | 1 | One websocket handler, `dependency-graph`, which is how the dependency layer asks what it draws. |  |
