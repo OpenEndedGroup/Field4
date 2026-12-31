@@ -9,7 +9,7 @@ import kotlin.math.abs
  * QR codes drawn and read from scratch: a [ReedSolomon] code laid out in a square.
  *
  * [QrCode.of] turns a text into squares, and [QrCode.read] turns squares back into the text and mends what is wrong
- * with them. The patterns, the order of the bytes and the masks follow the QR standard (ISO/IEC 18004), so a phone can
+ * with them. The patterns, the order of the bytes and the masks follow the QR standard (ISO/IEC 18004), so an ordinary QR reader can
  * read what is drawn. The ten smallest sizes are here, up to 57 squares a side.
  */
 
