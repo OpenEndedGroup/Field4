@@ -33,7 +33,8 @@ import kotlin.math.sqrt
  * at every boolean made the surface. How far it was ahead of its sibling is a margin, and the smallest margin
  * on the path says how decisively it won. A leaf's own sides compete in the same way, a [SolidExpr.Cuboid]
  * being six half-spaces intersected. The margin is therefore zero exactly on an edge, where two faces meet, and
- * [SolidSurfaceName.rival] is the face on the other side of that edge.
+ * [SolidSurfaceName.rival] is the face on the other side of that edge. There is no edge inside a blend, and the margin
+ * does not go to zero there.
  *
  * The method follows "TorchCAD" (arXiv 2612.37246), whose leaves are half-spaces. Naming the sides of whole
  * primitives, blends, copies and offsets is this package's own.
@@ -161,6 +162,37 @@ class SolidFaces internal constructor(val solid: SolidExpr) {
     }
 
     /**
+     * The face called [side] of [piece], a solid this one was built from. Keep the piece in a `val` and there is no
+     * address to write:
+     *
+     * ```kotlin
+     * val hole = cylinder(2, 0.4).at(1, 0, 0)
+     * val faces = (cuboid(4, 2, 0.5) - hole).faces()
+     * faces[hole, "wall"]
+     * ```
+     *
+     * @param piece an expression equal to one inside this solid, with whatever moves it.
+     */
+    operator fun get(piece: SolidExpr, side: String): SolidFace {
+        val at = mutableListOf<Pair<String, Boolean>>()
+        fun walk(e: SolidExpr, prefix: String) {
+            val self = prefix + e.nodeName()
+            if (e == piece) at += self to (e === piece)
+            e.children().zip(childPrefixes(e, self)).forEach { (c, below) -> walk(c, below) }
+        }
+        walk(solid, "")
+        require(at.isNotEmpty()) { "$piece is not a piece of this solid" }
+        // two pieces can be written alike, and then the very one that was passed is meant
+        val places = at.filter { it.second }.ifEmpty { at }.map { it.first }
+        val under = table.filter { f -> places.any { f.leaf == it || f.leaf.startsWith("$it/") } }
+        val matches = under.filter { it.side == side }
+        return matches.singleOrNull() ?: throw IllegalArgumentException(
+            if (matches.isEmpty()) "$piece has no face called $side here; it has ${under.joinToString(", ") { it.side }}"
+            else "$side of $piece could be any of ${matches.joinToString(", ")}",
+        )
+    }
+
+    /**
      * The name of the surface at a point, or a refusal when the point is not on it.
      *
      * @param within how far from zero the field may be. By default 1% of the solid's size, which covers a click on a
@@ -252,14 +284,22 @@ private fun lower(a: Named, b: Named): Named = if (a.value <= b.value) beat(a, b
 private fun higher(a: Named, b: Named): Named = if (a.value >= b.value) beat(a, b, a.value - b.value) else beat(b, a, b.value - a.value)
 private fun Named.negated() = changed(value = -value)
 
-/** [a] and [b] blended with [h] of [a]; they were [gap] apart. A rounded edge is a blend of the two sides that meet there. */
-private fun blended(value: Double, a: Named, b: Named, h: Double, gap: Double = abs(a.value - b.value)): Named {
+/**
+ * [a] and [b] blended with [h] of [a]; they were [gap] apart. A rounded edge is a blend of the two sides that meet there.
+ *
+ * Where the two swap the lead there is nothing to see, so the margin does not fall to 0 there. It stays at [full], what
+ * the gap is where the blend begins, unless there is a real edge of either one nearer.
+ */
+private fun blended(value: Double, a: Named, b: Named, h: Double, full: Double, gap: Double = abs(a.value - b.value)): Named {
     if (h >= 1.0 || b.parts.isEmpty()) return beat(a, b, gap).changed(value)
     if (h <= 0.0 || a.parts.isEmpty()) return beat(b, a, gap).changed(value)
     val parts = a.parts.map { Part(it.id, it.share * h, it.copies) } + b.parts.map { Part(it.id, it.share * (1 - h), it.copies) }
     val aLeads = a.parts.maxOf { it.share } * h >= b.parts.maxOf { it.share } * (1 - h)
-    val led = if (aLeads) beat(a, b, gap) else beat(b, a, gap)
-    return Named(value, parts, led.margin, led.rival)
+    val win = if (aLeads) a else b; val lose = if (aLeads) b else a
+    val theirs = lose.margin + gap
+    val limit = min(theirs, full)
+    return if (limit >= win.margin) Named(value, parts, win.margin, win.rival)
+    else Named(value, parts, limit, if (theirs <= full) lose.rival else lose.best)
 }
 
 private fun Named.inCopy(copy: SolidCopy) = Named(value, parts.map { Part(it.id, it.share, listOf(copy) + it.copies) }, margin, rival)
@@ -460,7 +500,7 @@ private fun nameSolid(
             val a = walk(0, grows = true); val b = walk(1, grows = true); val k = max(e.k, 1e-9)
             Namer3 { x, y, z ->
                 val na = a.at(x, y, z); val nb = b.at(x, y, z)
-                blended(smoothMin(na.value, nb.value, k), na, nb, (0.5 + 0.5 * (nb.value - na.value) / k).coerceIn(0.0, 1.0))
+                blended(smoothMin(na.value, nb.value, k), na, nb, (0.5 + 0.5 * (nb.value - na.value) / k).coerceIn(0.0, 1.0), full = k)
             }
         }
 
@@ -468,7 +508,7 @@ private fun nameSolid(
             val a = walk(0, grows = true); val b = walk(1, flip = true, grows = true); val k = max(e.k, 1e-9)
             Namer3 { x, y, z ->
                 val na = a.at(x, y, z); val nb = b.at(x, y, z).negated()
-                blended(smoothMax(na.value, nb.value, k), na, nb, (0.5 - 0.5 * (nb.value - na.value) / k).coerceIn(0.0, 1.0))
+                blended(smoothMax(na.value, nb.value, k), na, nb, (0.5 - 0.5 * (nb.value - na.value) / k).coerceIn(0.0, 1.0), full = k)
             }
         }
     }
@@ -502,10 +542,12 @@ private fun nameBox(p: DoubleArray, h: DoubleArray, base: Int, grown: Boolean, v
     fun side(i: Int) = base + 2 * i + (if (p[i] >= 0) 0 else 1)
     var best = 0
     for (i in 1 until q.size) if (q[i] > q[best]) best = i
-    // its rival is the next axis, or the opposite side of the same one
-    var margin = 2 * abs(p[best])
-    var rival = if (p[best] >= 0) side(best) + 1 else side(best) - 1
-    for (i in q.indices) if (i != best && q[best] - q[i] < margin) { margin = q[best] - q[i]; rival = side(i) }
+    var next = if (best == 0) 1 else 0
+    for (i in q.indices) if (i != best && q[i] > q[next]) next = i
+    // its rival is the next axis, or the opposite side of the same one; sides that share an edge are not rivals across it
+    val gap = q[best] - (if (grown) min(q[next], 0.0) else q[next]); val across = 2 * abs(p[best])
+    val margin = min(gap, across)
+    val rival = if (gap < across) side(next) else if (p[best] >= 0) side(best) + 1 else side(best) - 1
     val out = q.sumOf { max(it, 0.0) }
     if (grown && q.count { it > 0 } > 1) {
         return Named(value, q.indices.filter { q[it] > 0 }.map { Part(side(it), q[it] / out, emptyList()) }, margin, rival)
@@ -538,7 +580,9 @@ private fun nameCylinder(e: SolidExpr.Cylinder, base: Int, grown: Boolean): Name
             // the step from the rim to here, as so much of the wall's normal and so much of the cap's
             val a = out / nr
             val b = cap - a * (if (up) nz else -nz)
-            if (a > 0 && b > 0) return@Namer3 blended(value, one(value, base), one(value, capId), a / (a + b), gap)
+            if (a > 0 && b > 0) {
+                return@Namer3 blended(value, one(value, base), one(value, capId), a / (a + b), full = max(a, b) * (1 - (if (up) nz else -nz)), gap)
+            }
         }
         if (wall >= cap) one(value, base, gap, capId)
         else if (2 * abs(z) < gap) one(value, capId, 2 * abs(z), if (up) base + 2 else base + 1)
@@ -561,7 +605,7 @@ private fun nameExtrude(e: SolidExpr.Extrude, base: Int, grown: Boolean, profile
         val cap = one(dz, if (up) base else base + 1, abs(2 * z - h), if (up) base + 1 else base)
         when {
             wall.parts.isEmpty() -> NOTHING
-            grown && wall.value > 0 && dz > 0 -> blended(hypot(wall.value, dz), wall, cap, wall.value / (wall.value + dz))
+            grown && wall.value > 0 && dz > 0 -> blended(hypot(wall.value, dz), wall, cap, wall.value / (wall.value + dz), full = max(wall.value, dz))
             else -> higher(wall, cap).let { it.changed(min(max(wall.value, dz), 0.0) + hypot(max(wall.value, 0.0), max(dz, 0.0))) }
         }
     }
@@ -681,8 +725,9 @@ private fun namePolygon(p: Profile.Polygon, base: Int, grown: Boolean): Namer2 {
             val a = (vx * nb.y - vy * nb.x) / det
             val b = (na.x * vy - na.y * vx) / det
             if (a * b <= 0) continue
-            val both = blended(value, one(value, base + before), one(value, base + corner), a / (a + b), abs(abs(a) - abs(b)))
-            return@Namer2 if (grown) both else one(value, both.best, both.margin, both.rival)
+            val gap = abs(abs(a) - abs(b))
+            if (grown) return@Namer2 blended(value, one(value, base + before), one(value, base + corner), a / (a + b), full = max(abs(a), abs(b)), gap)
+            return@Namer2 if (abs(a) >= abs(b)) one(value, base + before, gap, base + corner) else one(value, base + corner, gap, base + before)
         }
         one(value, base + best, d2 - d, if (next < 0) -1 else base + next)
     }

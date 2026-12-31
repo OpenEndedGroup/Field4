@@ -74,11 +74,18 @@ private class NameEmitter(val w: GlslWriter) {
     private fun higher(a: GlslNamed, b: GlslNamed) = choose(a, b, ">=")
     private fun GlslNamed.negated() = copy(d = t("-$d"))
 
-    private fun blended(d: String, a: GlslNamed, b: GlslNamed, h: String, gap: String = t("abs(${a.d} - ${b.d})")): GlslNamed {
+    private fun blended(d: String, a: GlslNamed, b: GlslNamed, h: String, full: String, gap: String = t("abs(${a.d} - ${b.d})")): GlslNamed {
         val a1 = t("${a.share} * $h"); val a2 = t("${a.share2} * $h")
         val b1 = t("${b.share} * (1.0 - $h)"); val b2 = t("${b.share2} * (1.0 - $h)")
         val c = flag("$a1 >= $b1")
-        val lead = beat(pick(c, a, b), pick(c, b.id, a.id), gap)
+        val lose = pick(c, b, a)
+        val inside = t("${flag("$h > 0.0")} * ${flag("$h < 1.0")}")
+        val past = t("${lose.margin} + $gap")
+        val lead = beat(
+            pick(c, a, b),
+            pick(t("$inside * ${flag("$past <= $full")}"), lose.rival, lose.id),
+            pick(inside, t("min($past, $full)"), gap),
+        )
         // the runner-up is the leader's own second, or the other one's first
         val own = pick(c, a2, b2); val theirs = pick(c, b1, a1)
         val s = flag("$own >= $theirs")
@@ -154,13 +161,13 @@ private class NameEmitter(val w: GlslWriter) {
             is SolidExpr.SmoothUnion -> {
                 val (a, b) = children(grows = true)
                 val k = max(e.k, 1e-9)
-                blended(emitSmoothMin(a.d, b.d, k, w), a, b, t("clamp(0.5 + 0.5 * (${b.d} - ${a.d}) / ${w.lit(k)}, 0.0, 1.0)"))
+                blended(emitSmoothMin(a.d, b.d, k, w), a, b, t("clamp(0.5 + 0.5 * (${b.d} - ${a.d}) / ${w.lit(k)}, 0.0, 1.0)"), full = w.lit(k))
             }
 
             is SolidExpr.SmoothDifference -> {
                 val (a, b) = children(grows = true)
                 val k = max(e.k, 1e-9)
-                blended(emitSmoothMax(a.d, b.d, k, w), a, b, t("clamp(0.5 - 0.5 * (${b.d} - ${a.d}) / ${w.lit(k)}, 0.0, 1.0)"))
+                blended(emitSmoothMax(a.d, b.d, k, w), a, b, t("clamp(0.5 - 0.5 * (${b.d} - ${a.d}) / ${w.lit(k)}, 0.0, 1.0)"), full = w.lit(k))
             }
         }
     }
@@ -180,7 +187,7 @@ private class NameEmitter(val w: GlslWriter) {
             bestId = pick(c, ids[i], bestId)
             best = pick(c, q[i], best)
         }
-        val gap = t("$best - $next")
+        val gap = t(if (grown) "$best - min($next, 0.0)" else "$best - $next")
         val across = t("2.0 * $at")
         // sides come in pairs from [base], so the opposite one is one up or one down
         val opposite = t("$bestId + 1.0 - 2.0 * (($bestId - ${id(base)}) - 2.0 * floor(($bestId - ${id(base)}) / 2.0))")
@@ -215,7 +222,7 @@ private class NameEmitter(val w: GlslWriter) {
         val b = t("$cap - $a * $lean")
         val c = t("${flag("$a > 0.0")} * ${flag("$b > 0.0")} * ${flag("$end > 0.0")}")
         val h01 = t("($c > 0.5) ? $a / ($a + $b) : 1.0")
-        return pick(c, blended(d, one(d, id(base)), one(d, capId), h01, gap), sharp)
+        return pick(c, blended(d, one(d, id(base)), one(d, capId), h01, t("max($a, $b) * (1.0 - $lean)"), gap), sharp)
     }
 
     private fun extrude(e: SolidExpr.Extrude, p: GlslPoint, base: Int, grown: Boolean): GlslNamed {
@@ -235,7 +242,7 @@ private class NameEmitter(val w: GlslWriter) {
         if (!grown) return sharp
         val c = t("${flag("${wall.d} > 0.0")} * ${flag("$dz > 0.0")}")
         val h01 = t("($c > 0.5) ? ${wall.d} / (${wall.d} + $dz) : 1.0")
-        return pick(c, blended(d, wall, cap, h01), sharp)
+        return pick(c, blended(d, wall, cap, h01, t("max(${wall.d}, $dz)")), sharp)
     }
 
     fun profile(p: Profile, x: String, y: String, base: Int, grown: Boolean): GlslNamed {
@@ -300,8 +307,12 @@ private class NameEmitter(val w: GlslWriter) {
             val here = t("${flag("sqrt($vx * $vx + $vy * $vy) - $d < 1.0E-9 * (1.0 + $d)")} * ${flag("$a * $b > 0.0")}")
             val gap = t("abs(abs($a) - abs($b))")
             val share = t("($here > 0.5) ? $a / ($a + $b) : 1.0")
-            val both = blended(value, one(value, id(base + before)), one(value, id(base + corner)), share, gap)
-            r = pick(here, if (grown) both else both.copy(share = "1.0", id2 = NONE, share2 = "0.0"), r)
+            val one = one(value, id(base + before)); val other = one(value, id(base + corner))
+            val both = if (grown) blended(value, one, other, share, t("max(abs($a), abs($b))"), gap) else {
+                val c = flag("abs($a) >= abs($b)")
+                beat(pick(c, one, other), pick(c, other.id, one.id), gap)
+            }
+            r = pick(here, both, r)
         }
         return r
     }

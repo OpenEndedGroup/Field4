@@ -27,9 +27,9 @@ class SolidSLMatesTest {
     private operator fun Vec3.minus(o: Vec3) = Vec3(x - o.x, y - o.y, z - o.z)
     private fun Field3.at(p: Vec3) = at(p.x.toDouble(), p.y.toDouble(), p.z.toDouble())
 
-    /** The least distance from [a]'s surface to [b], read from b's field at a fine marching of a: negative when they overlap. */
+    /** The least distance from [a]'s surface to [b], read from b's field at the corners of a's mesh: negative when they overlap. */
     private fun gap(a: SolidExpr, b: SolidExpr): Double {
-        val m = a.march(80); val f = b.toField3()
+        val m = a.faceMesh(resolution = 80).mesh; val f = b.toField3()
         return (0 until m.vertexCount).minOf { f.at(m.position(it)) }
     }
 

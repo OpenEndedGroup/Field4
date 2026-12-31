@@ -55,6 +55,9 @@ class SolidPart internal constructor(
     /** The face called [name], as [SolidFaces.find] looks it up. */
     operator fun get(name: String): SolidPartFace = SolidPartFace(this, faces[name])
 
+    /** The face called [side] of [piece], a solid the part's shape was built from: `bracket[hole, "wall"]`. */
+    operator fun get(piece: SolidExpr, side: String): SolidPartFace = SolidPartFace(this, faces[piece, side])
+
     /** A face found another way, for instance by a click; [copies] says which copy of it. */
     fun face(face: SolidFace, copies: List<SolidCopy> = emptyList()) = SolidPartFace(this, face, copies)
 

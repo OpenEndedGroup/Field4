@@ -252,6 +252,7 @@ class SolidSLFacesTest {
         for (p in points) {
             val n = faces.nearest(p[0], p[1], p[2])!!
             assertEquals(setOf("SmoothUnion/a/Sphere", "SmoothUnion/b/Cylinder"), n.shares.map { it.face.leaf }.toSet())
+            assertTrue(n.margin > 0.3, "there is no edge in a blend, $n")
             val g = gradient(f, p)
             val mix = DoubleArray(3)
             for (s in n.shares) gradient(faces.fieldOf(s.face), p).forEachIndexed { i, v -> mix[i] += s.share * v }
@@ -267,6 +268,7 @@ class SolidSLFacesTest {
         val edge = box.name(1 + s, 1 + s, 0.0)
         assertEquals(setOf("+x", "+y"), edge.shares.map { it.face.side }.toSet())
         assertEquals(0.5, edge.shares[0].share, 1e-9)
+        assertEquals(s, edge.margin, 1e-9, "a rounded edge is not an edge")
         val c = 0.2 / sqrt(3.0)
         assertEquals(3, box.name(1 + c, 1 + c, 1 + c).shares.size)
     }
@@ -307,6 +309,17 @@ class SolidSLFacesTest {
         assertEquals("Revolve#start", wedge.name(1.5, 0.0, 0.1).face.address)
         assertEquals("Revolve#end", wedge.name(0.0, 1.5, 0.1).face.address)
         assertEquals("Revolve/profile/Translate/Rect#+x", wedge.name(2 * Math.cos(0.7), 2 * Math.sin(0.7), 0.1).face.address)
+    }
+
+    @Test
+    fun `a face can be asked for by the piece it came from`() {
+        val hole = cylinder(2, 0.4).at(1, 0, 0); val peg = cylinder(1, 0.2)
+        val faces = (cuboid(4, 2, 0.5) - hole + peg.at(-1, 0, 0.5) + peg.at(-1, 0.5, 0.5)).faces()
+        assertTrue(faces[hole, "wall"].let { it.isCut && it.address.endsWith("Difference/1/Translate/Cylinder#wall") })
+        assertEquals("Union/1/Translate/Cylinder#top", faces[peg.at(-1, 0, 0.5), "top"].address)
+        assertTrue(runCatching { faces[peg, "top"] }.exceptionOrNull()!!.message!!.contains("could be any of"))
+        assertTrue(runCatching { faces[hole, "+x"] }.exceptionOrNull()!!.message!!.contains("wall, top, bottom"))
+        assertTrue(runCatching { faces[sphere(3), "surface"] }.exceptionOrNull() is IllegalArgumentException)
     }
 
     @Test
