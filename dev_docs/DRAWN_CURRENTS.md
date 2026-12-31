@@ -13,7 +13,8 @@ The description of a flow by divergence-free kernels follows SimDFKs (https://ar
 - the speed peaks at `r = (4 + √156)/70 ≈ 0.236`. `Eddy.speed` is the speed there; `Eddy.strength` is `s`, and is what the shader gets.
 - positive turns x towards y, the same sense as marbling's `Swirl`.
 
-`gradient` returns `−∂u/∂x` for `∂v/∂y`, so an analytic divergence of zero proves nothing. `CurrentTest` takes the divergence by finite differences.
+`gradient` returns `−∂u/∂x` for `∂v/∂y`, so an analytic divergence of zero proves nothing. `CurrentTest` takes the divergence by finite
+differences of the double-precision velocity instead: at most 2.0e-9 a second with a step of 1e-4. A coarser step measures its own error (about 2e-4 with 0.25).
 
 ## The line fit
 
@@ -35,6 +36,9 @@ test's line was 6.1 for 100 along it, against 3.3 with 96 (exact tangents, 4,002
   Use `bath.lines()`.
 - **`RecordBuffer.on` registers its per-frame producer only once the buffer exists.** It used to do so first, and a current too big for the initial
   buffer failed on every frame after. Closures, maps and pigments share that class.
+- **`path` steps by the turning rate where it is.** It used to take the step that the sharpest turn anywhere needs, which gave the portrait's short strokes
+  118 nodes each on average. `Img.drawFLines` stamps 12 capsules a node, so 14,000 strokes took 32 s of the runloop (29 s of it drawing) and
+  Field's watchdog fired. It is about 6 s now, and the box paints inside `go { }` on `Dispatchers.Default`. (Load 17 to 20 before, 11 to 12 after.)
 - **Optical flow is a poor thing to fit.** A solid body crossing the frame is not divergence-free, so the fit smears it. The turned gradient of an image is
   divergence-free already.
 - **Browsers cannot reach the native window.** Dragging in the GPU window goes through GLFW, and no automation drives it without
