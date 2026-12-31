@@ -67,7 +67,7 @@ class AiBoxConversationTest {
             val saving = SavingContext()
             saving.toTransfer(setOf(box), directory.path)
             val sidecar = directory.resolve("signal_ai4_chat_history_.md").readText()
-            assertTrue(Regex("""!\[plot]\(ai4img:[0-9a-f]{16}\.png\)""").containsMatchIn(sidecar), "the picture is a reference in the file")
+            assertTrue(Regex("""!\[plot]\(ai4_blobs/[0-9a-f]{16}\.png\)""").containsMatchIn(sidecar), "the picture is a relative link in the file")
             assertEquals(transcript, AiImageBlobs.fromDisk(sidecar, directory))
             val portable = saving.exportEdnPackage(setOf(box), directory.path)
             session.boxes.clear()

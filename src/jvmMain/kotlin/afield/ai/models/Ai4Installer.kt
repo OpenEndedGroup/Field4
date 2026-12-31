@@ -2191,6 +2191,8 @@ fun installAi4() {
             val liveLock = Any()
             val liveConversation = AiLiveConversation()
             var livePrefix: String? = null
+            // The saved transcript the panels showed before this turn began: the first send need not repeat it.
+            var shownBefore = ""
             var turnModel = (if (exec.kind == "general") chatBridge else bridge)?.modelIdentity
 
             fun baseWithoutPendingAi(): String {
@@ -2218,7 +2220,7 @@ fun installAi4() {
             fun sendToPanel(replyTail: String, done: Boolean = false) {
                 if (gardenNode != null) return // Garden reads structured updates, never replaces the linear panel.
                 val panel = panelStreams.computeIfAbsent(boxChatKey) {
-                    AiChatPanelStream(box.id, liveHead) { _send(it, document = escapedDocPath) }
+                    AiChatPanelStream(box.id, liveHead, shownBefore) { _send(it, document = escapedDocPath) }
                 }
                 synchronized(panel) {
                     // The waiting row may stand in an earlier turn, which only a full send can change.
@@ -2290,6 +2292,7 @@ fun installAi4() {
 
             fun beginVisibleAiPanel(title: String, userBlock: String) {
                 val previous = history()
+                shownBefore = previous
                 livePrefix = buildString {
                     if (previous.isNotBlank()) {
                         append(previous)

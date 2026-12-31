@@ -42,7 +42,20 @@ import java.util.concurrent.ConcurrentHashMap
  * come back the same) it stays inline. A reference whose blob is missing or damaged stays a reference: the text still
  * says which picture is meant, a later save writes it back unchanged, and the picture returns when its file does.
  *
- * Nothing here deletes a blob. The backups of a chat, and the branches a rewind left behind, refer to them too.
+ * ## Links that open anywhere
+ *
+ * In the session tree a picture is `ai4img:<sha16>.<ext>`, which only Field reads. The transcript's own file
+ * (`<box>_ai4_chat_history_.md`) sits in the document folder beside `ai4_blobs/`, so [toDisk] writes a transcript's
+ * pictures as `![tool image](ai4_blobs/<sha16>.<ext>)`, a relative link any Markdown viewer draws. [fromDisk]
+ * reads either spelling, so a file written by an older Field opens as it did, and [canonical] turns the relative
+ * spelling back into `ai4img:` for code that compares a transcript with a session tree.
+ *
+ * ## Pruning
+ *
+ * [sweepPictures] deletes a blob only when nothing names it: not a live box's chat or session tree, not any text
+ * file of the document (the chat's files, `document.md`, `metadata.edn`, every backup), and the file is older than a
+ * grace period. A rewound turn's picture, a picture a history version restores, and a blob another save has just
+ * written all stay. [AiImageBlobs.extract] runs one sweep per document per session.
  */
 object AiImageBlobs {
     const val FOLDER = "ai4_blobs"
@@ -54,7 +67,9 @@ object AiImageBlobs {
     // In a saved file only a Markdown image's address is converted, so prose that mentions a reference stays prose.
     private const val INLINE_ADDRESS = "](data:image/"
     private const val BASE64 = ";base64,"
-    private val REF_ADDRESS = Regex("(?<=\\]\\()ai4img:([0-9a-f]{16})\\.([a-z0-9.+-]+)(?=\\))")
+    private val REF_ADDRESS = Regex("(?<=\\]\\()(?:ai4img:|$FOLDER/)([0-9a-f]{16})\\.([a-z0-9.+-]+)(?=\\))")
+    private val RELATIVE_ADDRESS = Regex("(?<=\\]\\()$FOLDER/(?=[0-9a-f]{16}\\.[a-z0-9.+-]+\\))")
+    private val ABSOLUTE_ADDRESS = Regex("(?<=\\]\\()ai4img:(?=[0-9a-f]{16}\\.[a-z0-9.+-]+\\))")
     private val TYPE = Regex("[a-z0-9.+-]+")
 
     /** The document folder of [box], or null for a box in no document. */
@@ -70,6 +85,9 @@ object AiImageBlobs {
     fun extract(markdown: String, box: Box): String {
         if (!markdown.contains("data:image/")) return markdown
         val folder = if (runCatching { box.inside.writesToDisk }.getOrDefault(false)) documentOf(box)?.let { File(it, FOLDER) } else null
+        // Once per document per session, before this call stores anything, and only of what nothing names.
+        if (folder != null && swept.add(folder.path)) runCatching { sweepPictures(box) }
+            .onFailure { lprintln("warning,save", "could not sweep ${folder.path}: ${it.message}") }
         return DATA_URL.replace(markdown) { m ->
             val (type, data) = m.destructured
             val hash = sha256Hex(data)
@@ -109,6 +127,9 @@ object AiImageBlobs {
     /** Whether the sidecar called [path] holds a transcript, whose references [fromDisk] resolves on reading. */
     fun isTranscriptFile(path: String): Boolean = path.endsWith("_${AiBoxConversation.PROPERTY}_.md")
 
+    /** [text] with the relative `ai4_blobs/<name>` links of a transcript file spelled as `ai4img:<name>` references. */
+    fun canonical(text: String): String = if (text.contains("](" + FOLDER + "/")) RELATIVE_ADDRESS.replace(text, "ai4img:") else text
+
     /** Whether [property] is saved with its pictures in blobs. */
     fun isStoredByReference(property: String): Boolean =
         property == AiBoxConversation.PROPERTY || property == AiSessionTree.PROPERTY
@@ -125,13 +146,16 @@ object AiImageBlobs {
      * inline otherwise. [key] names the file, to remember its last conversion.
      */
     fun toDisk(text: String, document: File, key: String): String {
-        if (!text.contains(INLINE_ADDRESS) || ReadOnlyDocuments.blocksWritesTo(document.path)) return text
+        if (ReadOnlyDocuments.blocksWritesTo(document.path)) return text
+        // A reference left from a missing blob is spelled as a link too, so it opens where its file is put back.
+        if (!text.contains(INLINE_ADDRESS)) return if (isTranscriptFile(key)) ABSOLUTE_ADDRESS.replace(text, "$FOLDER/") else text
         val folder = File(document, FOLDER)
         val memo = File(document, key).path
         converted[memo]?.let { last ->
             if (last.from.get() === text && last.names.all { stillGood(File(folder, it)) }) return last.to
         }
         val names = LinkedHashSet<String>()
+        val scheme = if (isTranscriptFile(key)) "$FOLDER/" else "ai4img:"
         var kept = 0
         val out = StringBuilder(minOf(text.length, 1 shl 20))
         var copied = 0
@@ -147,7 +171,7 @@ object AiImageBlobs {
                 val hash = sha256Hex(data)
                 val name = "${hash.take(16)}.$type"
                 if (TYPE.matches(type) && store(folder, name, hash, data)) {
-                    out.append(text, copied, at + 2).append("ai4img:").append(name)
+                    out.append(text, copied, at + 2).append(scheme).append(name)
                     copied = dataEnd
                     names += name
                 } else kept++
@@ -155,7 +179,7 @@ object AiImageBlobs {
             at = text.indexOf(INLINE_ADDRESS, maxOf(typeStart, dataEnd))
         }
         out.append(text, copied, text.length)
-        val result = out.toString()
+        val result = out.toString().let { if (isTranscriptFile(key)) ABSOLUTE_ADDRESS.replace(it, "$FOLDER/") else it }
         // Not remembered while a picture is still inline: the next save tries again.
         if (kept == 0) {
             converted[memo] = Converted(WeakReference(text), result, names)
@@ -167,14 +191,104 @@ object AiImageBlobs {
         return result
     }
 
-    /** [text], read from a file of [document], with every picture whose blob is there and good inline again. */
+    /**
+     * [text], read from a file of [document], with every picture whose blob is there and good inline again. One whose
+     * blob is missing or damaged becomes an `ai4img:` reference whichever way the file spelled it, which the chat panel
+     * reports as a missing picture instead of asking the page for a file it cannot reach.
+     */
     fun fromDisk(text: String, document: File): String {
-        if (!text.contains("](ai4img:")) return text
+        if (!text.contains("](ai4img:") && !text.contains("]($FOLDER/")) return text
         val folder = File(document, FOLDER)
         var missing = 0
-        val out = REF_ADDRESS.replace(text) { m -> read(folder, "${m.groupValues[1]}.${m.groupValues[2]}") ?: m.value.also { missing++ } }
+        val out = REF_ADDRESS.replace(text) { m -> read(folder, "${m.groupValues[1]}.${m.groupValues[2]}") ?: "ai4img:${m.groupValues[1]}.${m.groupValues[2]}".also { missing++ } }
         if (missing > 0) lprintln("warning,save", "$missing picture(s) of a chat in ${document.path} are missing from $FOLDER or damaged; the chat keeps their references")
         return out
+    }
+
+    // ---- pruning --------------------------------------------------------------------------------------
+
+    /** What [sweepPictures] found: the blobs it removed (or would remove), and how many it kept. */
+    data class Pruned(val kept: Int, val removed: List<File>, val dryRun: Boolean) {
+        val bytes: Long get() = removed.sumOf { it.length() }
+        override fun toString() =
+            "${if (dryRun) "would remove" else "removed"} ${removed.size} chat picture(s), ${"%.1f".format(bytes / 1e6)} MB; kept $kept"
+    }
+
+    /** A blob younger than this may belong to a save not yet written, so it is never swept. */
+    const val GRACE_MILLIS = 24 * 60 * 60 * 1000L
+
+    /** Every blob this process has stored or read; one a live session might name is never deleted. */
+    private val pinned = HashSet<String>()
+    private val lock = Any()
+    private val swept = ConcurrentHashMap.newKeySet<String>()
+
+    private val NAMED = Regex("(?:ai4img:|$FOLDER/)([0-9a-f]{16}\\.[a-z0-9.+-]+)")
+    private val TEXT_FILES = setOf("md", "edn", "jsonl", "json", "txt", "yaml", "yml")
+
+    /** The blob names [text] refers to, by reference or as an inline picture. */
+    internal fun namesIn(text: String): Set<String> {
+        val out = HashSet<String>()
+        if (text.contains("ai4img:") || text.contains("$FOLDER/")) NAMED.findAll(text).mapTo(out) { it.groupValues[1] }
+        if (text.contains("data:image/")) DATA_URL.findAll(text).mapTo(out) { "${sha256Hex(it.groupValues[2]).take(16)}.${it.groupValues[1]}" }
+        return out
+    }
+
+    /** The blob names any text file of [document] refers to, backups included, read in chunks so a huge old chat costs no memory. */
+    internal fun namedOnDisk(document: File): Set<String> {
+        val out = HashSet<String>()
+        document.walkTopDown().onEnter { it.name != FOLDER }.filter { it.isFile && it.extension in TEXT_FILES }.forEach { file ->
+            runCatching {
+                file.bufferedReader().use { reader ->
+                    val buffer = CharArray(1 shl 16)
+                    var carry = ""
+                    while (true) {
+                        val n = reader.read(buffer)
+                        if (n < 0) break
+                        val chunk = carry + String(buffer, 0, n)
+                        NAMED.findAll(chunk).mapTo(out) { it.groupValues[1] }
+                        carry = chunk.takeLast(48)
+                    }
+                    NAMED.findAll(carry).mapTo(out) { it.groupValues[1] }
+                }
+            }
+        }
+        return out
+    }
+
+    /**
+     * Delete the blobs of [document] that nothing names. A blob stays when its name is in [live] (the chats of the
+     * boxes now open), in any text file of the document (see [namedOnDisk]), when this process has stored or read
+     * it, or when it is younger than [graceMillis]. Nothing is deleted when [dryRun]. Null when the document has
+     * no blob folder.
+     */
+    fun sweepPictures(document: File, live: Collection<String>, dryRun: Boolean = false, graceMillis: Long = GRACE_MILLIS,
+                      now: Long = System.currentTimeMillis()): Pruned? {
+        val folder = File(document, FOLDER).takeIf { it.isDirectory } ?: return null
+        val named = namedOnDisk(document) + live
+        val files = folder.listFiles { f -> f.isFile && REF.matches("ai4img:" + f.name) }.orEmpty()
+        val removed = ArrayList<File>()
+        synchronized(lock) {
+            for (f in files) {
+                if (f.name in named || f.path in pinned || now - f.lastModified() < graceMillis) continue
+                removed += f
+            }
+            if (!dryRun) removed.forEach { f -> f.delete(); good.remove(f.path) }
+        }
+        return Pruned(files.size - removed.size, removed, dryRun)
+    }
+
+    /** The names the chats of every box in [box]'s document refer to, as they are in memory now. */
+    private fun liveNames(box: Box): Set<String> {
+        val boxes = if (box.isInsideInitialized()) box.inside.boxes.values.toList() else listOf(box)
+        return boxes.flatMapTo(HashSet()) { b ->
+            listOf(AiBoxConversation.PROPERTY, AiSessionTree.PROPERTY).flatMap { p -> namesIn(b.getPropertyRaw(p) as? String ?: "") }
+        }
+    }
+
+    /** [sweepPictures] for the document of [box]; null for one that does not write to disk. */
+    fun sweepPictures(box: Box, dryRun: Boolean = false): Pruned? {
+        if (!runCatching { box.inside.writesToDisk }.getOrDefault(false)) return null
+        return sweepPictures(documentOf(box) ?: return null, liveNames(box), dryRun)
     }
 
     // ---- blobs ----------------------------------------------------------------------------------------
@@ -198,6 +312,7 @@ object AiImageBlobs {
      */
     private fun store(folder: File, name: String, hash: String, data: String): Boolean {
         val file = File(folder, name)
+        synchronized(lock) { pinned += file.path }
         good[file.path]?.let { if (it.hash == hash && it == statOf(file, hash)) return true }
         return try {
             // The stat comes before the bytes, so a file changed while it is read does not pass for the one compared.
@@ -229,6 +344,7 @@ object AiImageBlobs {
     /** The picture [name] as a data URL, or null when its blob is missing or is not the picture it is named for. */
     private fun read(folder: File, name: String): String? {
         val file = File(folder, name)
+        synchronized(lock) { pinned += file.path }
         val before = statOf(file, "") ?: return null
         val data = dataOf(file) ?: return null
         val hash = sha256Hex(data)

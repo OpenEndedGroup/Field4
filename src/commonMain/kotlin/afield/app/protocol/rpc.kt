@@ -1249,7 +1249,31 @@ data class Set_output(
  * [turn], and [seq] numbers the updates to everything after it.
  */
 @Serializable
-data class AiChatLive(val turn: String, val seq: Int, val prefixLength: Int)
+data class AiChatLive(val turn: String, val seq: Int, val prefixLength: Int, val base: AiChatBase? = null)
+
+/**
+ * The start of a transcript that a `set-output` leaves out because the panel already shows it: the value begins
+ * at UTF-16 unit [length] of the transcript. A panel checks that what it shows begins the same way, by [head], [tail]
+ * (the last units before [length]) and [sample] (see [AiChatBase.sampleOf]), and asks for the whole chat when it does not.
+ */
+@Serializable
+data class AiChatBase(val length: Int, val head: String, val tail: String, val sample: Int) {
+    companion object {
+        const val PROBE = 256
+        const val STRIDE = 97
+
+        /** FNV-1a over every [STRIDE]th unit of the first [length] units of [text]; outputareas2.js computes the same. */
+        fun sampleOf(text: String, length: Int): Int {
+            var h = -2128831035
+            var i = 0
+            while (i < length) { h = (h xor text[i].code) * 16777619; i += STRIDE }
+            return h
+        }
+
+        fun of(text: String, length: Int) = AiChatBase(length, text.substring(0, minOf(PROBE, length)),
+            text.substring(maxOf(0, length - PROBE), length), sampleOf(text, length))
+    }
+}
 
 /**
  * One update to a running AI4 reply (`ai-chat-append`): keep the reply's first [keep] UTF-16 units, then [text].

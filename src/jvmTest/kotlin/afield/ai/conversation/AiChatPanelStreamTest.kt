@@ -165,4 +165,27 @@ class AiChatPanelStreamTest {
             assertEquals(parseAiChatBlocks(prefix + closed), view.blocks(closed))
         }
     }
+
+    @Test
+    fun theFirstSendOmitsTheStartThePanelAlreadyShows() {
+        val saved = "<<you>>\nlook\n<<ai>>\n![tool image](data:image/png;base64,${"Q".repeat(400_000)})\nDone.\n"
+        val prefix = saved + "<<you>>\nnow blue\n<<ai>>\n"
+        val stream = AiChatPanelStream("box", prefix, saved) { sent += it }
+        stream.push("Working")
+        val set = Json.decodeFromJsonElement<Set_output>(sent.single().payload!!)
+        val base = set.live!!.base!!
+        assertEquals(saved.length, base.length)
+        assertEquals(prefix + "Working", saved.substring(0, base.length) + set.value, "the panel's copy plus the value is the whole")
+        assertTrue(Json.encodeToString(sent.single()).length < 2000, "a few hundred bytes, not the chat")
+        assertEquals(afield.app.protocol.AiChatBase.sampleOf(saved, base.length), base.sample)
+        // A panel showing a chat that differs in one picture byte gets a different sample.
+        val changed = saved.replaceRange(194_000, 194_001, "R")
+        assertNotEquals(base.sample, afield.app.protocol.AiChatBase.sampleOf(changed, base.length).takeIf { changed.length == saved.length })
+        // After a rebase only what is still shared with the last full send is left out.
+        sent.clear()
+        stream.rebase(prefix + "<<progress>>\nwaiting\n")
+        stream.push("More")
+        val again = Json.decodeFromJsonElement<Set_output>(sent.single().payload!!).live!!.base!!
+        assertEquals(prefix.length, again.length)
+    }
 }

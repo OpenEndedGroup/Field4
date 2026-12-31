@@ -129,12 +129,148 @@ class ChatPicturesOnDiskTest {
         assertEquals(chat, backup.single().readText(), "and is not converted later")
     }
 
+    // ---- links that open anywhere -----------------------------------------------------------------------
+
+    private fun sha16(data: String) = afield.data.formats.sha256Hex(data).take(16)
+
+    @Test fun aSavedTranscriptLinksItsPicturesRelativelyAndTheSessionTreeKeepsReferences() {
+        val a = picture(30)
+        val info = document("links", chatOf(a))
+        val name = "${sha16(a)}.png"
+        val text = info.sidecar.readText()
+        assertTrue("![tool image](ai4_blobs/$name)" in text, text)
+        assertFalse("ai4img:" in text, "the transcript file holds no Field-only reference")
+        assertTrue(File(info.sidecar.parentFile, "ai4_blobs/$name").isFile, "the link resolves from the file's own folder")
+        assertEquals(chatOf(a), AiImageBlobs.fromDisk(text, info.dir), "and Field reads it back to the character")
+        assertEquals("![x](ai4img:$name)", AiImageBlobs.canonical("![x](ai4_blobs/$name)"))
+        assertEquals("prose about ai4_blobs/$name stays", AiImageBlobs.canonical("prose about ai4_blobs/$name stays"))
+        val opened = open(info.dir)
+        assertEquals(chatOf(a), opened.history)
+    }
+
+    @Test fun anOlderFileWithReferencesStillOpensAndIsRewrittenRelative() {
+        val a = picture(31)
+        val info = document("older", chatOf(a))
+        val name = "${sha16(a)}.png"
+        info.sidecar.writeText(info.sidecar.readText().replace("ai4_blobs/$name", "ai4img:$name"))
+        val again = open(info.dir)
+        assertEquals(chatOf(a), again.history, "the older spelling is read")
+        again.boxes.getValue("chat").setPropertyRaw(AiBoxConversation.PROPERTY, again.history + "more\n")
+        save(again)
+        assertTrue("](ai4_blobs/$name)" in again.sidecar.readText(), "and the next save writes the relative one")
+    }
+
+    @Test fun aMissingBlobBecomesAReferenceThePanelCanReport() {
+        val a = picture(32)
+        val info = document("lost", chatOf(a))
+        val name = "${sha16(a)}.png"
+        File(info.dir, "ai4_blobs/$name").delete()
+        val text = AiImageBlobs.fromDisk(info.sidecar.readText(), info.dir)
+        assertTrue("](ai4img:$name)" in text, "not a relative link the panel would ask the server for")
+    }
+
+    // ---- pruning ----------------------------------------------------------------------------------------
+
+    private fun blob(info: SessionInformation, seed: Long, ageMillis: Long = 0): String {
+        val data = picture(seed)
+        val name = "${sha16(data)}.png"
+        val file = File(info.dir, "ai4_blobs/$name").apply { parentFile.mkdirs(); writeBytes(Base64.getDecoder().decode(data)) }
+        file.setLastModified(System.currentTimeMillis() - ageMillis)
+        return name
+    }
+
+    private val week = 7 * 24 * 3600_000L
+
+    @Test fun pruningKeepsWhatAnythingNamesAndRemovesTheRest() {
+        val kept = picture(40)
+        val info = document("prune", chatOf(kept))
+        val keptName = "${sha16(kept)}.png"
+        val orphan = blob(info, 41, week)
+        val inBackup = blob(info, 42, week)
+        val inSession = blob(info, 43, week)
+        val inMemoryOnly = blob(info, 44, week)
+        val young = blob(info, 45, 1000)
+        File(info.dir, "backups").mkdirs()
+        File(info.dir, "backups/chat_ai4_chat_history__backup_00003.md").writeText("<<ai>>\n![old](ai4_blobs/$inBackup)\n")
+        File(info.dir, "chat_ai4_session_.jsonl").writeText("""{"t":"turn","markdown":"![x](ai4img:$inSession)"}""" + "\n")
+        val dry = AiImageBlobs.sweepPictures(info.boxes.getValue("chat"), dryRun = true)!!
+        assertEquals(setOf(orphan, inMemoryOnly), dry.removed.map { it.name }.toSet(), "a dry run names them and removes none")
+        assertTrue(File(info.dir, "ai4_blobs/$orphan").isFile)
+        // A rewound turn's picture held only by an unsaved property is live.
+        info.boxes.getValue("chat").setPropertyRaw(AiSessionTree.PROPERTY, """{"t":"turn","markdown":"![x](ai4img:$inMemoryOnly)"}""")
+        val done = AiImageBlobs.sweepPictures(info.boxes.getValue("chat"))!!
+        assertEquals(listOf(orphan), done.removed.map { it.name })
+        assertEquals(setOf(keptName, inBackup, inSession, inMemoryOnly, young), info.blobs.map { it.name }.toSet())
+        assertEquals(chatOf(kept), open(info.dir).history, "the chat still opens whole")
+    }
+
+    @Test fun pruningNeverTouchesABlobThisProcessHasStoredOrRead() {
+        val a = picture(50)
+        val info = document("pinned", chatOf(a))
+        val name = "${sha16(a)}.png"
+        // Nothing on disk names it any more, as with a chat cleared in a session that still shows it.
+        info.sidecar.writeText("<<you>>\ncleared\n")
+        File(info.dir, "document.md").delete()
+        val result = AiImageBlobs.sweepPictures(info.dir, emptyList(), now = System.currentTimeMillis() + 10 * week)!!
+        assertEquals(emptyList(), result.removed.map { it.name })
+        assertEquals(listOf(name), info.blobs.map { it.name })
+    }
+
+    @Test fun pruningAFolderOfUnreadBlobsRemovesOnlyTheUnnamed() {
+        val info = session("cold")
+        val named = blob(info, 60, week); val loose = blob(info, 61, week)
+        File(info.dir, "chat_ai4_chat_history_.md").writeText("<<ai>>\n![a](ai4_blobs/$named)\n")
+        File(info.dir, "stray.png").writeBytes(byteArrayOf(1))
+        val result = AiImageBlobs.sweepPictures(info.dir, emptyList())!!
+        assertEquals(listOf(loose), result.removed.map { it.name })
+        assertEquals(1, result.kept)
+        assertTrue(File(info.dir, "stray.png").isFile && File(info.dir, "ai4_blobs/$named").isFile)
+        assertEquals(null, AiImageBlobs.sweepPictures(File(workspace, "nowhere"), emptyList()))
+    }
+
+    @Test fun pruningTheDocumentedHarbourChatKeepsEveryPictureItsBranchesName() {
+        val source = File("public/docs/assets/ai4_chat_archive/chats/harbour")
+        val copy = File(workspace, "harbour").also { source.copyRecursively(it) }
+        val before = File(copy, "ai4_blobs").listFiles()!!.count { it.extension in setOf("png", "jpeg") }
+        val named = AiImageBlobs.namedOnDisk(copy)
+        val result = AiImageBlobs.sweepPictures(copy, emptyList(), now = System.currentTimeMillis() + 10 * week)!!
+        println("harbour: $before blobs, ${named.size} named by the chat, session and metadata; $result")
+        assertEquals(before - result.removed.size, result.kept)
+        assertTrue(named.all { File(copy, "ai4_blobs/$it").isFile }, "every named picture is still there")
+        assertTrue(result.removed.none { it.name in named })
+    }
+
+    @Test fun aClearedChatsPicturesGoOnlyOnceItsBackupsHaveAgedOut() {
+        val pictures = List(30) { picture(100L + it, 100_000) }
+        val info = document("cleared", chatOf(*pictures.toTypedArray()))
+        val chat = info.boxes.getValue("chat")
+        fun bytes() = info.blobs.sumOf { it.length() }
+        val full = bytes()
+        val all = info.blobs.size
+        // Keep ten of them in the chat; the backups still hold all thirty.
+        chat.setPropertyRaw(AiBoxConversation.PROPERTY, chatOf(*pictures.take(10).toTypedArray()))
+        save(info)
+        val old = System.currentTimeMillis() + 10 * week
+        val whileBackedUp = AiImageBlobs.sweepPictures(info.dir, emptyList(), dryRun = true, now = old)!!
+        assertEquals(0, whileBackedUp.removed.size, "a backup still names them, so History can restore them")
+        repeat(12) { i -> chat.setPropertyRaw(AiBoxConversation.PROPERTY, info.history + "edit $i\n"); save(info) }
+        val aged = AiImageBlobs.sweepPictures(info.dir, emptyList(), dryRun = true, now = old)!!
+        println("cleared chat: $all blobs ${full / 1000} kB; backed up: would remove ${whileBackedUp.removed.size}; after the backups aged out: $aged")
+        // This process stored the thirty, so it keeps them; a fresh process would not have them pinned.
+        assertEquals(0, aged.removed.size, "pictures this session stored stay until it ends")
+        val unpinned = File(workspace, "cleared-copy").also { info.dir.copyRecursively(it) }
+        val gone = AiImageBlobs.sweepPictures(unpinned, emptyList(), now = old)!!
+        assertEquals(20, gone.removed.size)
+        assertEquals(10, File(unpinned, "ai4_blobs").listFiles()!!.size)
+        assertEquals(chatOf(*pictures.take(10).toTypedArray()) + (0 until 12).joinToString("") { "edit $it\n" }, open(unpinned).history.let { it })
+    }
+
     // ---- readers ----------------------------------------------------------------------------------------
 
     @Test fun loadingGivesBackTheSameTextToTheCharacter() {
         val chat = chatOf(picture(4), picture(5, 3001), picture(6, 3002))
         val info = document("load", chat)
-        assertTrue("ai4img:" in info.sidecar.readText(), "premise: the file holds references")
+        assertTrue("](ai4_blobs/" in info.sidecar.readText(), "premise: the file holds links to blobs")
         assertEquals(chat, open(info.dir).history)
     }
 
@@ -295,7 +431,7 @@ class ChatPicturesOnDiskTest {
         damaged.writeBytes(bytes.second.copyOf(100))
 
         val again = open(info.dir)
-        assertEquals(onDisk, again.history, "both references stand where the pictures were")
+        assertEquals(onDisk.replace("](ai4_blobs/", "](ai4img:"), again.history, "both references stand where the pictures were, whichever way the file spelled them")
         val html = aiChatHistoryHtml(again.history, null)
         assertTrue("Picture missing or damaged" in html && gone.name in html && damaged.name in html, html)
         again.boxes.getValue("chat").setPropertyRaw(AiBoxConversation.PROPERTY, again.history + "next\n")
@@ -344,7 +480,7 @@ class ChatPicturesOnDiskTest {
         val again = open(info.dir, readOnly = true)
         assertEquals(chat, again.history)
         val box = again.boxes.getValue("chat")
-        val reference = info.sidecar.readText().substringAfter("](").substringBefore(")")
+        val reference = info.sidecar.readText().substringAfter("](").substringBefore(")").replace("ai4_blobs/", "ai4img:")
         assertEquals("data:image/png;base64," + picture(24), AiImageBlobs.inline(reference, box), "the session tree reads them too")
         val other = "![new](data:image/png;base64,${picture(25)})"
         assertEquals(other, AiImageBlobs.inline(AiImageBlobs.extract(other, box), box), "a new picture is held in memory")

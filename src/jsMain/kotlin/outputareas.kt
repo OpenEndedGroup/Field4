@@ -1043,6 +1043,14 @@ fun handleOutputAreaRequest(box: HTMLElement, set: Set_output) {
             state.turn = mark.turn
             state.seq = mark.seq
             state.prefixLength = mark.prefixLength
+            mark.base?.let { b ->
+                val base = js("({})")
+                base.length = b.length
+                base.head = b.head
+                base.tail = b.tail
+                base.sample = b.sample
+                state.base = base
+            }
             state
         }
         aiChatUpdate(contentRoot, set.uid, set.value, live)

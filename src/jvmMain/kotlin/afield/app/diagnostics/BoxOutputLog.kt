@@ -212,6 +212,8 @@ object BoxOutputLog {
         val payload = message.payload as? kotlinx.serialization.json.JsonObject ?: return
         fun s(k: String) = (payload[k] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
         if (s("property") != "outputarea") return
+        // A chat sent without the start the panels already show; the saves note the whole transcript.
+        if ((payload["live"] as? kotlinx.serialization.json.JsonObject)?.containsKey("base") == true) return
         record(s("uid"), "display", s("value"), channel = s("channel").ifBlank { "output" }, document=document)
     }
 
