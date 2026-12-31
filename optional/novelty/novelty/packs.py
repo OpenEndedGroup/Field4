@@ -56,6 +56,29 @@ def scan() -> tuple[dict[str, Pack], dict[str, str]]:
     return packs, problems
 
 
+class Missing(RuntimeError):
+    """A pack that a target package needs and that isn't here."""
+
+
+def resolve(spec: dict, names) -> dict[str, Pack]:
+    """The packs a target package names, exactly as it used them: installed here, or shipped with novelty. The
+    package's own copy is not run: a python pack is code, and installing it is the user's decision."""
+    here, out = scan()[0], {}
+    for n in names:
+        want = spec["packs"][n]
+        p = here.get(n)
+        if p is None or p.key != want["key"]:
+            try:
+                p = load(SHIPPED / n)
+            except ManifestError:
+                p = None
+        if p is None or p.key != want["key"]:
+            raise Missing(f"this target was made with pack {n} {want['version']} ({want['key']}), which is not installed: "
+                          f"run `novelty packs add <package>/packs/{n}`")
+        out[n] = p
+    return out
+
+
 def add(src: str) -> Pack:
     """Install a pack: a directory, or the name of a shipped one. Replaces a pack of the same name."""
     d = Path(src).expanduser()
@@ -145,6 +168,12 @@ def prepare(im, inp: dict) -> np.ndarray:
     return np.asarray(im, np.float32).transpose(2, 0, 1) / 255.0
 
 
+def close():
+    """Forget the loaded models, so the next run opens them on whatever device is current."""
+    with _open_lock:
+        _runners.clear()
+
+
 def _runner(pack: Pack):
     with _open_lock:
         if pack.key not in _runners:
@@ -182,11 +211,12 @@ def _open(pack: Pack):
 
 
 def run(pack: Pack, images: list) -> np.ndarray:
-    """RGB PIL images -> (N,) for a scalar pack, (N, dim) for an embedding (unit length if it is cosine)."""
+    """RGB PIL images, or what prepare() made of them -> (N,) for a scalar pack, (N, dim) for an embedding
+    (unit length if it is cosine)."""
     import torch
     from .stats import levels_normalise
     inp, out = pack.spec["input"], pack.spec["output"]
-    x = torch.from_numpy(np.stack([prepare(im, inp) for im in images]))
+    x = torch.from_numpy(np.stack([im if isinstance(im, np.ndarray) else prepare(im, inp) for im in images]))
     f = _runner(pack)
     with config.GPU_LOCK, torch.no_grad():
         x = x.to(config.device())
@@ -268,7 +298,7 @@ def prune() -> list[str]:
 
 def pixels(image_id: int, path: str, at_least: int):
     """The image as RGB: the original when it is still there, else its thumbnail; None if neither reads."""
-    from .ingest import load as load_image
+    from .sources import load as load_image
     for p in (Path(path or ""), config.THUMBS / f"{image_id}.jpg"):
         try:
             if p.is_file():

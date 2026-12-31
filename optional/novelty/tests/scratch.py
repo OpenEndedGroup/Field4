@@ -5,7 +5,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-os.environ.update(NOVELTY_DATA=tempfile.gettempdir(), NOVELTY_DEVICE="cpu", NOVELTY_WORKER="", NOVELTY_SPACES="stats,palette", NOVELTY_PACKS="")
+os.environ.setdefault("NOVELTY_DATA", tempfile.gettempdir())  # only until corpus(); test_find.py names one that it keeps
+os.environ.update(NOVELTY_DEVICE="cpu", NOVELTY_WORKER="", NOVELTY_SPACES="stats,palette", NOVELTY_PACKS="")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from novelty import config, db, learned, packs  # noqa: E402

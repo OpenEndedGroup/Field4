@@ -20,6 +20,7 @@ import numpy as np
 from . import config, db
 from .stats import AXES
 from .store import STORE
+from .targetscore import measure_block, sigmoid
 
 DEFAULT = "like"
 DEFAULT_SPACES = ["dino_norm", "dino", "clip"]
@@ -115,12 +116,6 @@ def _inputs(name):
     return spaces, [a for a in dict.fromkeys(axes) if a in num]
 
 
-def _measure_block(num, axes, mean, sd):
-    """(N, len(axes)): z-scored, clipped, and scaled so the block weighs as much as one embedding."""
-    z = (np.stack([np.asarray(num[a], np.float32) for a in axes], 1) - mean) / sd
-    return np.nan_to_num(np.clip(z, -6, 6)) / np.sqrt(len(axes))
-
-
 def _features(spaces, axes):
     """The corpus as one matrix, with what is needed to do the same to an image outside it. Every block is
     centred on the corpus and scaled to unit mean square length; a missing value sits at the corpus mean."""
@@ -137,7 +132,7 @@ def _features(spaces, axes):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)  # an axis nobody has a value on
             norm["mean"], norm["sd"] = np.nan_to_num(np.nanmean(cols, 0)), np.nan_to_num(np.nanstd(cols, 0)) + 1e-9
-        blocks.append(_measure_block(num, axes, norm["mean"], norm["sd"]))
+        blocks.append(measure_block(num, axes, norm["mean"], norm["sd"]))
     return np.concatenate(blocks, 1).astype(np.float32), norm
 
 
@@ -317,10 +312,6 @@ def interest():
 
 # ---------------------------------------------------------------- use
 
-def sigmoid(v):
-    return 1 / (1 + np.exp(-np.clip(np.asarray(v, np.float64), -40, 40)))
-
-
 def column(name: str) -> np.ndarray | None:
     """learned.<name> for every image."""
     h = head(name)
@@ -329,17 +320,6 @@ def column(name: str) -> np.ndarray | None:
 
 def columns() -> dict[str, np.ndarray]:
     return {f"learned.{n}": c for n in names() if (c := column(n)) is not None}
-
-
-def apply(h: dict, emb: dict, measures: list[dict]) -> np.ndarray:
-    """The head's logit for images outside the corpus: emb[space] (N, dim), measures one dict per image."""
-    out = np.full(len(measures), h["intercept"], np.float64)
-    for s, b in h["spaces"].items():
-        out += np.nan_to_num((emb[s] - b["mean"]) / b["scale"]) @ b["coef"]
-    if h["axes"]:
-        num = {a: [np.nan if m.get(a) is None else m[a] for m in measures] for a in h["axes"]}
-        out += _measure_block(num, h["axes"], np.asarray(h["mean"]), np.asarray(h["sd"])) @ h["coef"]
-    return out
 
 
 def meaning(name: str):

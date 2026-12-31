@@ -46,6 +46,10 @@ def _packs(ap, do, what):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["find"]:  # its own parser: paths, options and the expression come in any order
+        from .find import main as find
+        return find(argv[1:])
     ap = argparse.ArgumentParser(prog="novelty")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="run the explorer")
@@ -61,6 +65,7 @@ def main(argv=None):
     sc.add_argument("package")
     sc.add_argument("images", nargs="+")
     sc.add_argument("--json", action="store_true")
+    sub.add_parser("find", help="query folders of images by expression, similarity or target, with no server and no ingest")
     m = sub.add_parser("mcp", help="stdio MCP server bridging Claude Code / Codex to a running explorer")
     m.add_argument("--url", help="explorer base url (default $NOVELTY_URL or http://127.0.0.1:8077)")
     m.add_argument("--page", help="drive this explorer page (default $NOVELTY_PAGE, else the page used most recently)")
@@ -92,18 +97,13 @@ def main(argv=None):
         print(json.dumps(ingest.ingest_path(a.path, a.source, lambda d, t: print(f"\r{d}/{t}", end="", file=sys.stderr))))
     elif a.cmd == "score":
         from . import config, targets
+        from .targetscore import open_package
         files = []
         for p in a.images:
             pp = Path(p)
             files += sorted(x for x in pp.rglob("*") if x.suffix.lower() in config.IMAGE_EXT) if pp.is_dir() else (
                 [pp] if pp.suffix.lower() in config.IMAGE_EXT else [])
-        pkg = Path(a.package)
-        if pkg.suffix == ".zip":
-            import tempfile, zipfile
-            tmp = Path(tempfile.mkdtemp())
-            zipfile.ZipFile(pkg).extractall(tmp)
-            pkg = tmp
-        spec, vec = targets.load_spec(pkg)
+        spec, vec = open_package(Path(a.package))
         res = targets.score_spec(spec, vec, files)
         rows = [{"path": str(f), "score": r["score"], "components": r["components"], "scores": r["scores"], "advice": r["advice"], "misses": r["misses"]}
                 for f, r in zip(files, res)]
@@ -122,4 +122,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

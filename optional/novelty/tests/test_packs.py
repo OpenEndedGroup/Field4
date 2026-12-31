@@ -17,7 +17,7 @@ from PIL import Image  # noqa: E402
 
 from test_manifest import CODE, scalar  # noqa: E402
 
-from novelty import config, embed, ingest, packs, store  # noqa: E402
+from novelty import config, ingest, packs, store  # noqa: E402
 from novelty.store import STORE  # noqa: E402
 
 # mean over x and y of a (n,3,8,8) image: three numbers
@@ -159,13 +159,13 @@ class Results(unittest.TestCase):
             np.testing.assert_allclose(v, [[0.2, 0.4, 0]] * 3, atol=1e-5)
 
     def test_a_built_in_space_restarts_when_its_model_changes(self):
-        ids, kept, was = STORE.ids.tolist(), STORE.emb["palette"].copy(), embed.model_id
+        ids, kept, was = STORE.ids.tolist(), STORE.emb["palette"].copy(), store.model_id
         self.assertEqual(STORE.missing("palette"), [])
         try:
             store.model_id = lambda s: "2" if s == "palette" else was(s)
             STORE.load()
             self.assertEqual(STORE.missing("palette"), ids)
-            self.assertTrue((config.EMB / "palette@1").is_dir())
+            self.assertTrue((config.EMB / "palette@code").is_dir())
             self.assertEqual(packs.fill()["computed"], {"palette": len(ids)})
             self.assertEqual(STORE.missing("palette"), [])
         finally:

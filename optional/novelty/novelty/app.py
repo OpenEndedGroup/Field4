@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 from quart import Quart, Response, jsonify, request, send_file, websocket
 
-from . import analysis, atlas, config, db, features, ingest, learned, packs, targets
+from . import analysis, atlas, config, db, features, findcache, ingest, learned, packs, reference, targets
 from . import progress as progress_mod
-from .stats import AXES
+from .axes import AXES, SPACES, STATS_SPACE_AXES
 from .store import STORE
 
 STATIC = Path(__file__).parent / "static"
@@ -340,6 +340,36 @@ async def distance():
     except KeyError as e:
         return jsonify({"error": f"no image {e}"}), 400
     return jsonify({"column": _clean(col)})
+
+
+@app.post("/api/reference")
+async def reference_distances():
+    """`novelty find`'s nov.* and front.*: how far vectors measured elsewhere are from this corpus."""
+    def model_of(space):
+        if space in STORE.packs:
+            return STORE.packs[space].key
+        if space not in ("stats", *SPACES):
+            raise reference.Unavailable(f"it has no {space} embeddings")
+        return findcache.model(space)
+
+    def corpus(space):
+        with STORE.lock:
+            if space == "stats":
+                t = STORE.table()
+                ids, blank = t["ids"], np.full(len(t["ids"]), np.nan)
+                X = np.stack([t["num"].get(a, blank) for a in STATS_SPACE_AXES], 1).astype(np.float32)
+            elif space in STORE.emb:
+                ids, X = STORE.ids.tolist(), STORE.emb[space]
+            else:
+                raise reference.Unavailable(f"it has no {space} embeddings")
+        sha = {r["id"]: r["sha1"] for r in db.q("SELECT id, sha1 FROM images")}
+        return [sha.get(i) for i in ids], X
+
+    blob = await request.get_data()
+    try:
+        return jsonify(await blocking(reference.answer, blob, model_of, corpus, gpu=False))
+    except reference.Unavailable as e:
+        return jsonify({"error": str(e)}), 409
 
 
 # ---------------------------------------------------------------- ingest

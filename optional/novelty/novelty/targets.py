@@ -12,14 +12,13 @@ import time
 from pathlib import Path
 
 import numpy as np
-import torch
 from PIL import Image
 
 from . import analysis, config, db, embed, features, learned, packs, stats
-from .store import COSINE, STORE
-
-BUILTIN = {"clip", "dino", "dino_norm", "lpips", "palette"}
-DEFAULT_MIX = {"sim": 1.0, "ranges": 1.0, "text": 0.5, "learned": 0.0}
+from .axes import COSINE, SPACES
+from .store import STORE
+from .targetscore import (DEFAULT_MIX, complete, head_of, join as _join, load_spec, needs, range_report,  # noqa: F401  (re-exported)
+                          score_measures, wanted)
 
 
 def _z(v):
@@ -180,13 +179,6 @@ def describe(t: dict, comps: dict | None = None) -> dict:
     return {"text": text, "facts": facts}
 
 
-def _join(xs):
-    xs = list(xs)
-    if len(xs) <= 1:
-        return "".join(xs)
-    return ", ".join(xs[:-1]) + " and " + xs[-1]
-
-
 def _rank(v):
     o = np.argsort(v)
     r = np.empty(len(v))
@@ -285,30 +277,8 @@ def build_spec(t: dict, host: str = "") -> tuple[dict, dict, dict]:
         "server": {"url": host, "target_id": t.get("id")},
     }
     spec["packs"] = {p.name: {"key": p.key, "version": p.version, "license": p.license, "source": p.spec.get("source")}
-                     for p in STORE.packs.values() if p.name in _needs(spec)[1]}
+                     for p in STORE.packs.values() if p.name in needs(spec)[1]}
     return spec, vecs, desc
-
-
-def _wanted(spec) -> list[str]:
-    """The learned heads the target's own score depends on."""
-    n = {a[8:] for a in spec["ranges"] if a.startswith("learned.")}
-    if spec["mix"].get("learned"):
-        n.add(spec["learned"])
-    return [x for x in spec.get("heads", {}) if x in n]
-
-
-def _needs(spec, heads=None) -> tuple[set, set]:
-    """(built-in spaces, packs) that scoring needs, for the given heads (default: every head in the package)."""
-    heads = spec.get("heads", {}) if heads is None else heads
-    spaces = {spec["space"]} if spec["landmarks"] else set()
-    if spec.get("text"):
-        spaces.add("clip")
-    axes = set(spec["ranges"]) & set(spec["axes"])
-    for h in heads:
-        spaces |= set(spec["heads"][h]["spaces"])
-        axes |= set(spec["heads"][h]["axes"])
-    builtin = spaces & BUILTIN
-    return builtin, (spaces - BUILTIN) | {a[6:] for a in axes if a.startswith("score.")}
 
 
 def export(t: dict, host: str = "") -> Path:
@@ -355,7 +325,7 @@ def _readme(spec, desc):
                    f"held-out AUC {r['auc']:.2f} against {'the dislikes' if r['against'] == 'dislikes' else 'the rest of the corpus'}"
                    + (f", where the fixed `interest` gets {r['interest_auc']:.2f}" if "interest_auc" in r else ""))
             L.append(f"- `learned.{n}`, 0 to 1: {r['likes']} likes, {r['dislikes']} dislikes; {how}."
-                     + ("" if n in _wanted(spec) else " Reported for each image, not part of this target's score."))
+                     + ("" if n in wanted(spec) else " Reported for each image, not part of this target's score."))
         L += ["", "An AUC of 0.5 is chance and 1 is perfect: weigh the learned score accordingly."]
     if spec["packs"]:
         L += ["", "## Packs", "", "Scoring needs these; `novelty packs add packs/<name>` installs one that is missing.", ""]
@@ -385,71 +355,28 @@ def _readme(spec, desc):
 
 # ---------------------------------------------------------------- scoring outside the corpus
 
-def range_report(spec_axes, ranges, st: dict) -> list[dict]:
-    rep = []
-    for axis, (lo, hi) in ranges.items():
-        v = st.get(axis)
-        if v is None:
-            continue
-        info = spec_axes.get(axis) or {}
-        sd = info.get("std", 1.0)
-        if v < lo:
-            rep.append({"axis": axis, "value": v, "miss_sigma": (lo - v) / sd, "need": info.get("high", f"higher {axis}")})
-        elif v > hi:
-            rep.append({"axis": axis, "value": v, "miss_sigma": (v - hi) / sd, "need": info.get("low", f"lower {axis}")})
-    rep.sort(key=lambda r: -r["miss_sigma"])
-    return rep
-
-
-def _packs_for(spec, need: set) -> dict:
-    """The packs named in need, exactly as the target used them: installed here, or shipped with novelty."""
-    here = packs.scan()[0]
-    out = {}
-    for n in need:
-        want = spec["packs"][n]
-        p = here.get(n)
-        if p is None or p.key != want["key"]:
-            try:
-                p = packs.load(packs.SHIPPED / n)
-            except packs.ManifestError:
-                p = None
-        if p is None or p.key != want["key"]:
-            raise RuntimeError(f"this target was made with pack {n} {want['version']} ({want['key']}), which is not installed: "
-                               f"run `novelty packs add <package>/packs/{n}`")
-        out[n] = p
-    return out
-
-
-def _head_of(spec, vectors, n) -> dict:
-    h = spec["heads"][n]
-    return {**h, "coef": np.asarray(h.get("coef", []), np.float64),
-            "spaces": {s: {"scale": c, "mean": vectors[f"learned/{n}/{s}/mean"], "coef": vectors[f"learned/{n}/{s}/coef"]}
-                       for s, c in h["spaces"].items()}}
-
-
 def score_spec(spec: dict, vectors: dict, paths: list) -> list[dict]:
     """Score image files against an exported spec, without the corpus."""
-    spec = {"heads": {}, "packs": {}, "learned": learned.DEFAULT, **spec}  # packages from before these existed
-    wanted = _wanted(spec)
-    used = _packs_for(spec, _needs(spec, wanted)[1])
+    spec = complete(spec)
     # heads the score doesn't depend on are reported too, when their packs are here
-    heads = list(wanted)
+    heads = wanted(spec)
+    used = packs.resolve(spec, needs(spec, heads)[1])
     for n in spec["heads"]:
         if n not in heads:
             try:
-                used |= _packs_for(spec, _needs(spec, [n])[1])
+                used |= packs.resolve(spec, needs(spec, [n])[1])
                 heads.append(n)
-            except RuntimeError:
+            except packs.Missing:
                 pass
-    spaces = sorted(_needs(spec, heads)[0])
-    heads = {n: _head_of(spec, vectors, n) for n in heads}
+    spaces = sorted(needs(spec, heads)[0] & set(SPACES))
+    heads = {n: head_of(spec, vectors, n) for n in heads}
     side = max([p.spec["input"]["size"] for p in used.values()], default=0)
     out = []
     for k in range(0, len(paths), 32):
         images = load_images(paths[k:k + 32], side)
         res = features.compute([np.asarray(im.resize((256, 256), Image.BILINEAR)) for im in images], spaces)
         for n, p in used.items():
-            v = packs.run(p, images)
+            v = packs.run_split(p, images)
             if p.kind == "embedding":
                 res["emb"][n] = v
                 if p.cosine:
@@ -457,62 +384,8 @@ def score_spec(spec: dict, vectors: dict, paths: list) -> list[dict]:
             else:
                 for st, x in zip(res["stats"], v):
                     st[p.axis] = float(x)
-        logits = {n: learned.apply(h, res["emb"], res["stats"]) for n, h in heads.items()}
-        out += _score_batch(spec, vectors, res, logits)
+        out += [score_measures(spec, vectors, st, {s: m[i] for s, m in res["emb"].items()}, heads) for i, st in enumerate(res["stats"])]
     return out
-
-
-def _score_batch(spec, vectors, res, logits):
-    space, mix = spec["space"], {**DEFAULT_MIX, **spec["mix"]}
-    out = []
-    for i, st in enumerate(res["stats"]):
-        r = {"stats": st, "components": {}, "scores": {}}
-        for n, v in logits.items():
-            st[f"learned.{n}"] = r["scores"][f"learned.{n}"] = float(learned.sigmoid(v[i]))
-        r["scores"] |= {a: v for a, v in st.items() if a.startswith("score.")}
-        total = 0.0
-        if f"{space}__pos" in vectors and spec["normalisation"].get("sim"):
-            e = torch.from_numpy(res["emb"][space][i:i + 1])
-            P = torch.from_numpy(vectors[f"{space}__pos"])
-            d = _dist(space, e, P).mean()
-            if f"{space}__neg" in vectors:
-                d = d - 0.5 * _dist(space, e, torch.from_numpy(vectors[f"{space}__neg"])).mean()
-            mu, sd = spec["normalisation"]["sim"]
-            z = (float(-d) - mu) / sd
-            r["components"]["sim"] = z
-            total += mix["sim"] * z
-        rep = range_report(spec["axes"], spec["ranges"], st)
-        if spec["ranges"]:
-            pen = sum(x["miss_sigma"] for x in rep)
-            r["components"]["ranges"] = -pen
-            total += mix["ranges"] * -pen
-        if spec.get("text") and "text" in vectors and spec["normalisation"].get("text"):
-            s = float((vectors["text"] @ res["emb"]["clip"][i] * vectors["text_w"]).sum())
-            mu, sd = spec["normalisation"]["text"]
-            r["components"]["text"] = (s - mu) / sd
-            total += mix["text"] * r["components"]["text"]
-        if mix["learned"] and spec["learned"] in logits:
-            mu, sd = spec["heads"][spec["learned"]]["logit"]
-            r["components"]["learned"] = (float(logits[spec["learned"]][i]) - mu) / sd
-            total += mix["learned"] * r["components"]["learned"]
-        r["score"] = total
-        r["misses"] = rep
-        r["advice"] = _join([f"{m['need']} ({m['miss_sigma']:.1f}σ)" for m in rep[:4]]) if rep else "within every range"
-        out.append(r)
-    return out
-
-
-def _dist(space, e, P):
-    if space in COSINE:
-        return 1 - (e @ P.T)[0]
-    d2 = ((e - P) ** 2).sum(1)
-    return d2 if space == "lpips" else d2.sqrt()
-
-
-def load_spec(d: Path):
-    spec = json.loads((d / "target.json").read_text())
-    z = np.load(d / "vectors.npz")
-    return spec, {k: z[k] for k in z.files}
 
 
 def load_images(paths, at_least=0):

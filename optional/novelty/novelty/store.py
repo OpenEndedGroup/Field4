@@ -9,14 +9,10 @@ import numpy as np
 import torch
 
 from . import config, db, packs
-from .embed import model_id
+from .axes import AXES, COSINE, K_NOVELTY, STATS_SPACE_AXES
 from .features import PATCH_SPACE
-from .stats import AXES
-
-COSINE = {"clip", "dino", "dino_norm", "palette"}  # and the embedding packs that say so
-K_NOVELTY = 5
-# axes that make up the "stats" embedding space (structure + levels/colour, z-scored)
-STATS_SPACE_AXES = [a for a in AXES if not a.startswith("boring") and a != "aspect"]
+from .findcache import model as model_id
+from .reference import stats_space
 
 
 def _space_dir(space: str) -> Path:
@@ -246,10 +242,7 @@ class Store:
         t = self.table()
         axes = [a for a in (axes or STATS_SPACE_AXES) if a in t["num"]]
         m = np.stack([t["num"][a] for a in axes], 1).astype(np.float32)
-        mu = np.nanmean(m, 0)
-        sd = np.nanstd(m, 0) + 1e-6
-        z = (m - mu) / sd
-        return np.nan_to_num(np.clip(z, -6, 6)) / np.sqrt(len(axes))
+        return stats_space(m, np.nanmean(m, 0), np.nanstd(m, 0) + 1e-6)
 
     # ------------------------------------------------------------ vectors
     def matrix(self, space: str) -> np.ndarray:

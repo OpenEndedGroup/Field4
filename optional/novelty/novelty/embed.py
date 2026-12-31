@@ -1,6 +1,5 @@
 """Embedding models. Every function takes a batch (B,3,S,S) float [0,1] tensor on the model device."""
 
-import os
 import threading
 
 import numpy as np
@@ -13,15 +12,9 @@ from .stats import levels_normalise
 _lock = threading.Lock()
 _models = {}
 
-CLIP_MODEL = os.environ.get("NOVELTY_CLIP", "ViT-B-32:laion2b_s34b_b79k")
-DINO_MODEL = os.environ.get("NOVELTY_DINO", "vit_small_patch14_dinov2.lvd142m")
+CLIP_MODEL, DINO_MODEL = config.CLIP_MODEL, config.DINO_MODEL
 LPIPS_DIM = 2048
 LPIPS_RES = 128
-
-
-def model_id(space: str) -> str:
-    """What a built-in space is computed with. Stored beside its vectors, so another model starts afresh."""
-    return {"clip": CLIP_MODEL, "dino": DINO_MODEL, "dino_norm": DINO_MODEL, "lpips": f"alex-{LPIPS_RES}-{LPIPS_DIM}"}.get(space, "1")
 
 
 CLIP_MEAN = torch.tensor([0.48145466, 0.4578275, 0.40821073]).view(1, 3, 1, 1)

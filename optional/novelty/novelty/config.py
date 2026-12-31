@@ -1,8 +1,6 @@
 import os
 from pathlib import Path
 
-import torch
-
 # $NOVELTY_DATA, else ./data beside the package when it exists (a standalone checkout), else ~/.field4/novelty
 # (the copy in Field's optional/novelty keeps its corpus out of the checkout).
 _BESIDE = Path(__file__).resolve().parent.parent / "data"
@@ -20,12 +18,17 @@ WORKER = os.environ.get("NOVELTY_WORKER", "").rstrip("/")
 # Which embedding spaces to compute. "stats" and "palette" need no model weights.
 SPACES = [s for s in os.environ.get("NOVELTY_SPACES", "clip,dino,dino_norm,lpips,stats,palette").split(",") if s]
 
+CLIP_MODEL = os.environ.get("NOVELTY_CLIP", "ViT-B-32:laion2b_s34b_b79k")
+DINO_MODEL = os.environ.get("NOVELTY_DINO", "vit_small_patch14_dinov2.lvd142m")
+
 THUMB_SIZE = 320
 PATCH_GRID = 8  # dino patch tokens pooled to PATCH_GRID x PATCH_GRID per image
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
 
-def device() -> torch.device:
+def device():
+    import torch  # here, not at the top: `novelty find` answers from its cache without loading torch
+
     pref = os.environ.get("NOVELTY_DEVICE")
     if pref:
         return torch.device(pref)
