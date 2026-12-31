@@ -12,6 +12,7 @@ layout(push_constant) uniform Push {
     float strength;
     float body;
     float mixing;
+    float ground;
     float aspectRatio;
     float compare;
 } pc;
@@ -47,10 +48,11 @@ vec3 filterPaint(vec2 p) {
     return mix(raw, sum / weight, pc.strength);
 }
 
-// Warm paper, in linear light.
-const vec3 paper = vec3(0.93, 0.89, 0.79);
+// Warm paper, in linear light, and black at the top of the black slider.
+const vec3 warmPaper = vec3(0.93, 0.89, 0.79);
 
 void main() {
+    vec3 paper = mix(warmPaper, vec3(0), pc.ground);
     vec2 p = (uv - 0.5) * vec2(pc.aspectRatio / 1.5, 1) + 0.5;
     // Repeat the middle third so the three treatments see identical paint.
     int panel = pc.compare > 0.5 ? int(uv.x * 3.0) : -1;

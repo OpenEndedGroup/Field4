@@ -255,7 +255,7 @@ void main() {
 <!-- field-box id="implicit_painting_deposits" index="3" -->
 
 ```edn [field-box id="implicit_painting_deposits" role="properties"]
-{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 30 "characters" 903 "sha256" "e1035c7feb103c9c68491850d7c58f205f192ef651cb93b342b5a56462ec7b2c"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
+{"id" "implicit_painting_deposits" "index" 3 "name" "deposits" "parents" ["root" "implicit_painting_currents"] "children" ["implicit_painting_wash"] "properties" {"children" #{#afield/box "implicit_painting_wash"} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "deposits" "_tombstone" false "frame" #afield/rect [45.0 310.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_deposits_code_.kt" "lines" 31 "characters" 1025 "sha256" "8685720689ddb186d753cf0dc11cea9926c341d9237a7675b3c1dffd802ef09b"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_deposits_vertex_.glsl" "lines" 29 "characters" 1137 "sha256" "6576046f09081b9221a28ad720181576e77194d16d24f50e7e36b96f25d65eb6"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_deposits_fragment_.glsl" "lines" 9 "characters" 300 "sha256" "6ec789074add93662e9d565164b8a6d13745a487151bc41e3e1a93b940f6a004"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_deposits" name="code" path="implicit_painting_deposits_code_.kt"]
@@ -287,7 +287,8 @@ ribbons.paths = { paths }
 ribbons.aspectRatio = { 1.5f }
 ribbons.set(nStrokes * 24 * 6, 0) {}
 
-// The pigments in the red, green and blue channels, for the shader in wash. Try Watercolors.viridian.
+// The pigments in the red, green and blue channels, for the shader in wash. Try Watercolors.viridian. On black the
+// black slider in wash needs paints that scatter: Gouaches.turquoise, Gouaches.naplesYellow, Gouaches.rose.
 pigmentsHere("paint") { [Watercolors.phthaloBlue, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose] }
 ```
 
@@ -346,7 +347,7 @@ From `code`
 Follow the flow both ways, averaging quantities before resolving the wash.
 
 ```edn [field-box id="implicit_painting_wash" role="properties"]
-{"id" "implicit_painting_wash" "index" 4 "name" "wash" "parents" ["root" "implicit_painting_deposits"] "children" ["implicit_painting_compare"] "properties" {"children" #{#afield/box "implicit_painting_compare"} "parents" #{#afield/box "root" #afield/box "implicit_painting_deposits"} "name" "wash" "_tombstone" false "frame" #afield/rect [45.0 445.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_wash_code_.kt" "lines" 31 "characters" 1046 "sha256" "45a873b691e2b1d4ec6356c1651d50da6eb22c964392ff56b6beae460e2f9529"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_wash_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_wash_fragment_.glsl" "lines" 70 "characters" 2486 "sha256" "a225da87a5134bffa4d1ca537156c6245d79084881a337ab943c903b4b57e214"}]}
+{"id" "implicit_painting_wash" "index" 4 "name" "wash" "parents" ["root" "implicit_painting_deposits"] "children" ["implicit_painting_compare"] "properties" {"children" #{#afield/box "implicit_painting_compare"} "parents" #{#afield/box "root" #afield/box "implicit_painting_deposits"} "name" "wash" "_tombstone" false "frame" #afield/rect [45.0 445.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_wash_code_.kt" "lines" 34 "characters" 1173 "sha256" "b578d3cb05e83b7c511781e8b99bdbeb46a4606f5281015d0bb74ddd0e221c1f"} {"name" "vertex" "language" "glsl" "path" "implicit_painting_wash_vertex_.glsl" "lines" 6 "characters" 171 "sha256" "f39c5701c666bbed29df2953c4339e598ae2adcc7ce0a5af2bc0ada47a8ba7e5"} {"name" "fragment" "language" "glsl" "path" "implicit_painting_wash_fragment_.glsl" "lines" 72 "characters" 2603 "sha256" "fb133ca0ceb30b1122161fbff89491d4b77801542ecba3591b432774b021e302"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_wash" name="code" path="implicit_painting_wash_code_.kt"]
@@ -355,11 +356,13 @@ var reach = 0.28
 var strength = 0.86
 var body = 1.7
 var mixing = 1.0
+var ground = 0.0
 controlGroup("watercolor") {
     slider("reach", 0.0, 0.9, step = 0.01, initialValue = reach) { reach = it }
     slider("filter", 0.0, 1.0, step = 0.01, initialValue = strength) { strength = it }
     slider("paint", 0.0, 6.0, step = 0.05, initialValue = body) { body = it }
     slider("mix", 0.0, 1.0, step = 0.01, initialValue = mixing) { mixing = it }
+    slider("black", 0.0, 1.0, step = 0.01, initialValue = ground) { ground = it }
 }
 
 prop<RenderToTexture>(sourcePaint) = loads
@@ -379,6 +382,7 @@ sheet.reach = { reach.f }
 sheet.strength = { strength.f }
 sheet.body = { body.f }
 sheet.mixing = { mixing.f }
+sheet.ground = { ground.f }
 sheet.aspectRatio = { window.width / window.height.toFloat() }
 sheet.set(3, 0) {}
 ```
@@ -407,6 +411,7 @@ layout(push_constant) uniform Push {
     float strength;
     float body;
     float mixing;
+    float ground;
     float aspectRatio;
     float compare;
 } pc;
@@ -442,10 +447,11 @@ vec3 filterPaint(vec2 p) {
     return mix(raw, sum / weight, pc.strength);
 }
 
-// Warm paper, in linear light.
-const vec3 paper = vec3(0.93, 0.89, 0.79);
+// Warm paper, in linear light, and black at the top of the black slider.
+const vec3 warmPaper = vec3(0.93, 0.89, 0.79);
 
 void main() {
+    vec3 paper = mix(warmPaper, vec3(0), pc.ground);
     vec2 p = (uv - 0.5) * vec2(pc.aspectRatio / 1.5, 1) + 0.5;
     // Repeat the middle third so the three treatments see identical paint.
     int panel = pc.compare > 0.5 ? int(uv.x * 3.0) : -1;
@@ -489,13 +495,15 @@ splitView[0] = !splitView[0]
 <!-- field-box id="implicit_painting_printmaking" index="6" -->
 
 ```edn [field-box id="implicit_painting_printmaking" role="properties"]
-{"id" "implicit_painting_printmaking" "index" 6 "name" "printmaking" "parents" ["root" "implicit_painting_currents"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "printmaking" "_tombstone" false "frame" #afield/rect [340.0 310.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_printmaking_code_.kt" "lines" 74 "characters" 2847 "sha256" "c497182d04e882e963c18ea9db3f0471e8f44e642c7bdb0098157b4ce44fb9e6"}]}
+{"id" "implicit_painting_printmaking" "index" 6 "name" "printmaking" "parents" ["root" "implicit_painting_currents"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "implicit_painting_currents"} "name" "printmaking" "_tombstone" false "frame" #afield/rect [340.0 310.0 210.0 68.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "implicit_painting_printmaking_code_.kt" "lines" 95 "characters" 4152 "sha256" "85f4af9846f026985ef5eb22385ecbb0f1a6b47f2195d39c22977cf95b5ba48c"}]}
 ```
 
 ```kotlin [field-property box="implicit_painting_printmaking" name="code" path="implicit_painting_printmaking_code_.kt"]
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 // Launch once per impression. Freeze the same velocity grid the filter follows.
 val fieldSample = FloatArray(128 * 64 * 4)
@@ -528,42 +536,61 @@ fun trace(x0: Double, y0: Double, steps: Int): FLine {
     return path
 }
 
+// The native brushes take about 20 s on an idle machine and several times that on a busy
+// one: say how far along they are, and give up with a clear error rather than appear stuck.
+fun progress(what: String, done: Int, of: Int) =
+    display("status", "<p>$what, stroke ${done + 1} of $of. The brushes are slower when the machine is busy.</p>")
+
 frames {
-    val proof = withContext(Dispatchers.Default) {
-        val page = PaintCanvas.paper(630, aspect = 1.5, paper = Paper.ColdPress, sizeMm = 170.0, seed = 31)
-        val broad = page.waterBrush(width = 60.0)
-        val nib = page.waterBrush(width = 11.0)
-        val random = kotlin.random.Random(18)
-        try {
-            page.wet(FLine().rect(30, 30, 940, 606), microns = 10.0)
-            for (i in 0 until 15) {
-                ensureActive()
-                val x = 120.0 + 760 * random.nextDouble()
-                val y = 105.0 + 450 * random.nextDouble()
-                val paint = when {
-                    x + y * 0.4 < 495 -> Watercolors.phthaloBlue * 3.4
-                    x + y * 0.4 < 730 -> Watercolors.cadmiumYellow * 5.0
-                    else -> Watercolors.quinacridoneRose * 4.3
+    val proof = try {
+        withTimeout(300_000) {
+            withContext(Dispatchers.Default) {
+                val page = PaintCanvas.paper(630, aspect = 1.5, paper = Paper.ColdPress, sizeMm = 170.0, seed = 31)
+                val broad = page.waterBrush(width = 60.0)
+                val nib = page.waterBrush(width = 11.0)
+                val random = kotlin.random.Random(18)
+                try {
+                    page.wet(FLine().rect(30, 30, 940, 606), microns = 10.0)
+                    for (i in 0 until 15) {
+                        ensureActive()
+                        progress("Laying colour", i, 15)
+                        val x = 120.0 + 760 * random.nextDouble()
+                        val y = 105.0 + 450 * random.nextDouble()
+                        val paint = when {
+                            x + y * 0.4 < 495 -> Watercolors.phthaloBlue * 3.4
+                            x + y * 0.4 < 730 -> Watercolors.cadmiumYellow * 5.0
+                            else -> Watercolors.quinacridoneRose * 4.3
+                        }
+                        broad.load(paint)
+                        page.wash(trace(x, y, 94), broad, pressure = [0.13, 0.86, 0.55, 0.04], speed = 275.0)
+                    }
+                    page.waitSeconds(0.65)
+                    for (i in 0 until 16) {
+                        ensureActive()
+                        progress("Drawing with ink", i, 16)
+                        val x = 130.0 + 730 * random.nextDouble()
+                        val y = 125.0 + 410 * random.nextDouble()
+                        nib.load(Watercolors.sumi * 8.0, fill = 0.86)
+                        page.wash(trace(x, y, 128), nib, pressure = [0.12, 0.7, 0.18, 0.03], speed = 285.0)
+                    }
+                    page.waitSeconds(0.4)
+                    page.png(wet = true)
+                } finally {
+                    broad.close()
+                    nib.close()
+                    page.close()
                 }
-                broad.load(paint)
-                page.wash(trace(x, y, 94), broad, pressure = [0.13, 0.86, 0.55, 0.04], speed = 275.0)
             }
-            page.waitSeconds(0.65)
-            for (i in 0 until 16) {
-                ensureActive()
-                val x = 130.0 + 730 * random.nextDouble()
-                val y = 125.0 + 410 * random.nextDouble()
-                nib.load(Watercolors.sumi * 8.0, fill = 0.86)
-                page.wash(trace(x, y, 128), nib, pressure = [0.12, 0.7, 0.18, 0.03], speed = 285.0)
-            }
-            page.waitSeconds(0.4)
-            page.png(wet = true)
-        } finally {
-            broad.close()
-            nib.close()
-            page.close()
         }
-    }
+    } catch (e: TimeoutCancellationException) {
+            // A stroke already in the native brush finishes; the next one never starts.
+            display(
+                "status",
+                "<p><b>Stopped after 5 minutes without a finished print.</b> The machine is too busy for the brushes; launch again when it is quiet.</p>",
+            )
+            return@frames
+        }
+    displayClear("status")
     display("impression", proof)
     displayOpen("impression")
 }

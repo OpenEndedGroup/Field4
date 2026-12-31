@@ -15175,7 +15175,7 @@ names the fields of the sheet's state that can be read back. Test: `WaterMediaTe
 
 `src/jvmMain/kotlin/afield/graphics/paint/WaterMedia.kt` — [read the source](source/jvmMain/afield/graphics/paint/WaterMedia/)
 
-**Used in:** [Watercolour and ink](../watercolor.md), [An SVG Tiger, Painted](../chain_tiger_paint.md), [Paint and pencil from FLines](../paint_canvas.md)
+**Used in:** [Watercolour and ink](../watercolor.md), [Painting along a contour](../chain_implicit_painting.md), [An SVG Tiger, Painted](../chain_tiger_paint.md)
 
 ### Paper { #watermedia-kt-paper }
 

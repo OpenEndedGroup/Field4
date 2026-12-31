@@ -26,5 +26,6 @@ ribbons.paths = { paths }
 ribbons.aspectRatio = { 1.5f }
 ribbons.set(nStrokes * 24 * 6, 0) {}
 
-// The pigments in the red, green and blue channels, for the shader in wash. Try Watercolors.viridian.
+// The pigments in the red, green and blue channels, for the shader in wash. Try Watercolors.viridian. On black the
+// black slider in wash needs paints that scatter: Gouaches.turquoise, Gouaches.naplesYellow, Gouaches.rose.
 pigmentsHere("paint") { [Watercolors.phthaloBlue, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose] }
