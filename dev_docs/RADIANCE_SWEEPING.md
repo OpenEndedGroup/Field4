@@ -17,7 +17,12 @@ measure it again, and what went wrong on the way.
 - The blur between directions runs once per block, not per column, and its strength is scaled by the longer
   side, so `softness` means the same at any resolution.
 - `publish()` compares the packed scene with the last one it sent, so drawing the same thing every frame costs the
-  drawing and the comparison but no sweep. A new setting sweeps again.
+  drawing and the comparison but no sweep. A new setting, or a new drawing, is swept once a frame for `frames` frames.
+- `SweepDirections(K, refinement, frame, frames)` cuts the bin into `K * frames` parts and takes every `frames`-th one.
+  The even parts go first, so frames next to each other in time are not next to each other in angle. The shader is the
+  same for every frame; only the table of slopes it is pointed at differs.
+- The gather keeps the last `frames` totals, and the same for `at()`, and writes their average. The first frame, a
+  changed `frames` and a `snapshot()` do all the sweeps at once.
 
 ## Accuracy
 
@@ -50,6 +55,33 @@ A penumbra with its edges found by a ruler (a strip lamp and one wall edge) come
 full light. The same check with the two interpolation weights swapped reads 15.9%, and the test asserts that
 it fails its threshold.
 
+## Averaging frames
+
+`averagedFramesHaveFewerStreaks` lights a 300 × 200 drawing (one lamp, four short walls) and prints the rms difference,
+in 8-bit levels as shown, from 128 directions to the bin. "Moving" is a lamp going two cells a frame.
+Refinement is 0.5 for a single frame and 0 for the averages.
+
+| K | frames | softness | still | moving |
+| --- | --- | --- | --- | --- |
+| 8 | 1 | 0 | 8.3 | 7.7 |
+| 8 | 1 | 2 | 14.4 | 13.4 |
+| 8 | 2 | 0 | 1.7 | 2.2 |
+| 8 | 4 | 0 | 0.49 | 3.6 |
+| 8 | 4 | 0.5 | 1.9 | 4.0 |
+| 8 | 8 | 0 | 0.10 | 7.3 |
+| 4 | 4 | 0 | 1.7 | 5.1 |
+| 3 | 4 | 0 | 2.6 | 6.2 |
+
+- Four frames is the default because eight trails too far behind a moving lamp and two leaves streaks at K = 3.
+- `softness` is 0 by default in `LitDrawing` because, once frames are averaged, blur adds more error than it hides. `sweepLight`, which
+  lights one picture and averages nothing unless asked, keeps 2.
+- `refinement` is 0 by default in `LitDrawing`. It packs directions to the diagonal because the blur stops there; without the
+  blur it only thins them out along the axes, where faint streaks showed in the first film. In a NumPy copy of the sweep
+  (900 × 600, one small lamp, 8 directions over 4 frames; run once by hand, no committed reproducer) the rms within 6° of
+  an axis was 1.8 levels at refinement 0 and 3.4 at 0.5; within 6° of a diagonal, 1.9 and 0.6; everywhere, 0.95 and 1.26.
+- A plain average of exactly `frames` sweeps, and not a running blend of old and new, is what lets a still picture hold still:
+  every set of directions is in it once. A blend weights the newest most, and flickers as the sets take turns.
+
 ## Cost
 
 `LitDrawingSmoke --time`, one sweep without bounces, median of five; the CPU column is clearing and drawing the
@@ -68,6 +100,9 @@ A bounce is another whole sweep.
 | 900 × 600 | 8 | 4 | 9.7 (9.3 to 9.9) | |
 | 900 × 600 | 8 | 8 | 8.2 (8.1 to 8.4) | |
 | 900 × 600 | 8 | 32 | 10.8 (10.8 to 11.8) | |
+
+Averaging four frames cost nothing that could be measured: the same table taken with it on (load average 27, on mains power) read
+7.1 ms for 900 × 600 at K = 8, 2.4 at K = 3 and 25.8 for 1920 × 1080.
 
 So one dispatch per column, the obvious way to write it, is 2.6 times slower than 16 columns to a
 dispatch. K = 16 costs four times K = 8 rather than twice; why was not looked into. A run two hours
@@ -109,7 +144,7 @@ bounce, drew and lit 108 frames a second (300 frames), 4 ms of each on the CPU; 
 ```
 ./gradlew jvmTest --tests afield.graphics.lighting.DrawnLightTest
 uv run --project . --group backdoor python tools/field_backdoor.py --json --port <port> \
-  --command 'run-jvm-main afield.examples.four.LitDrawingSmoke --arg=--time'
+  --command 'run-jvm-main afield.examples.four.LitDrawingSmoke --arg=--time --timeout 200'
 ```
 
 The first prints the whole error table into its XML report; the second compares the shader with the CPU sweep
