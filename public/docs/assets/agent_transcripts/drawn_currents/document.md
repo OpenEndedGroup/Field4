@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 11 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 12 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. drawn on the canvas
@@ -217,12 +217,81 @@ val measured =
 print("asked for 100 along the line, and got ${measured.min().f1} to ${measured.max().f1}")
 ```
 
-## 6. eddies that carry each other
+## 6. painted from her own painting
 
-<!-- field-box id="currents_pairs" index="5" -->
+<!-- field-box id="currents_again" index="5" -->
+
+```edn [field-box id="currents_again" role="properties"]
+{"id" "currents_again" "index" 5 "name" "painted from her own painting" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "painted from her own painting" "_tombstone" false "frame" #afield/rect [3060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_again_code_.kt" "lines" 58 "characters" 2376 "sha256" "48b3373151e70c5f3073920bb472273d25fba8283318ac5d8600884cb7a796d5"}]}
+```
+
+```kotlin [field-property box="currents_again" name="code" path="currents_again_code_.kt"]
+import afield.geometry.topology.vectorfield.*
+import afield.media.image.*
+import afield.simulation.flow.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+
+val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg", 3).resize(272, 320)
+
+// the flow that runs along the contours of a picture's brightness, with the light on one side
+val gap = 12
+val places = (0..320 step gap).flatMap { y -> (0..272 step gap).map { x -> Eddy(x, y, radius = 3.2 * gap, speed = 0) } }
+fun contours(picture: Img): Current {
+    val along = VectorFieldTopology.gradientOf(picture.luma().gaussianBlur(5.0), rotate = true)
+    val wanted =
+        (2 until 320 step 4).flatMap { y ->
+            (2 until 272 step 4).flatMap { x ->
+                flowTargets(vec(x, y), vec(along.get(x, y, 0), along.get(x, y, 1)) * 1000)
+            }
+        }
+    return fitCurrent(places, wanted, ridge = 1e-3)
+}
+
+// a brush stroke from each of these points, going where the flow goes, in the colour it starts on
+val random = kotlin.random.Random(2)
+fun strokes(from: Img, flow: Current, count: Int, wide: Double, long: Double) = count { _ ->
+    val p = vec(random.nextDouble() * 271, random.nextDouble() * 319)
+    val speed = flow.velocity(p).length().d
+    flow.path(p, long / max(speed, 2.0)).apply {
+        color = vec(
+            from.sampleBilinear(p.x.d, p.y.d, 0),
+            from.sampleBilinear(p.x.d, p.y.d, 1),
+            from.sampleBilinear(p.x.d, p.y.d, 2),
+            1,
+        )
+        thickness = wide * 3
+    }
+}
+
+// 1 paints from her every time; at 0 there is only the last painting to go by, and she melts
+var remember = 1.0
+controlGroup {
+    slider("remember her", min = 0.0, max = 1.0, initialValue = remember) { remember = it }
+}
+
+// paint her, look at the painting, and paint her again along what you see
+frames {
+    var last = girl
+    while (frame()) {
+        val painting = runInterruptible(Dispatchers.Default) {
+            val from = last.overlay(girl, opacity = remember)
+            val flow = contours(last)
+            from.drawFLines(strokes(from, flow, 5000, 2.5, 15.0) + strokes(from, flow, 9000, 0.6, 3.0), scale = 3.0)
+        }
+        showImg(painting, maxSide = 900)
+        // back to her own size, or every painting would need more eddies than the one before
+        last = painting.resize(272, 320)
+    }
+}
+```
+
+## 7. eddies that carry each other
+
+<!-- field-box id="currents_pairs" index="6" -->
 
 ```edn [field-box id="currents_pairs" role="properties"]
-{"id" "currents_pairs" "index" 5 "name" "eddies that carry each other" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "eddies that carry each other" "_tombstone" false "frame" #afield/rect [1060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_pairs_code_.kt" "lines" 37 "characters" 1279 "sha256" "756ac45ac5be3cb7e46c0ff035ece3e21796ef3c76dd389974f17277825507da"}]}
+{"id" "currents_pairs" "index" 6 "name" "eddies that carry each other" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "eddies that carry each other" "_tombstone" false "frame" #afield/rect [1060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_pairs_code_.kt" "lines" 37 "characters" 1279 "sha256" "756ac45ac5be3cb7e46c0ff035ece3e21796ef3c76dd389974f17277825507da"}]}
 ```
 
 ```kotlin [field-property box="currents_pairs" name="code" path="currents_pairs_code_.kt"]
@@ -265,12 +334,12 @@ loop {
 }
 ```
 
-## 7. a pond
+## 8. a pond
 
-<!-- field-box id="currents_pond" index="6" -->
+<!-- field-box id="currents_pond" index="7" -->
 
 ```edn [field-box id="currents_pond" role="properties"]
-{"id" "currents_pond" "index" 6 "name" "a pond" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a pond" "_tombstone" false "frame" #afield/rect [60.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_pond_code_.kt" "lines" 45 "characters" 1448 "sha256" "7811a8009a8a65ada827f563eb2fc51175288941b11c07d3a5b42e534702dbbb"}]}
+{"id" "currents_pond" "index" 7 "name" "a pond" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a pond" "_tombstone" false "frame" #afield/rect [60.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_pond_code_.kt" "lines" 45 "characters" 1448 "sha256" "7811a8009a8a65ada827f563eb2fc51175288941b11c07d3a5b42e534702dbbb"}]}
 ```
 
 ```kotlin [field-property box="currents_pond" name="code" path="currents_pond_code_.kt"]
@@ -321,12 +390,12 @@ val ink = marbling(760, 460, paper = water.paper) {
 showPlane(ink.lines() + land + bank, window = sheet, width = 760, height = 460, padding = 0.0)
 ```
 
-## 8. dust
+## 9. dust
 
-<!-- field-box id="currents_dust" index="7" -->
+<!-- field-box id="currents_dust" index="8" -->
 
 ```edn [field-box id="currents_dust" role="properties"]
-{"id" "currents_dust" "index" 7 "name" "dust" "parents" ["root" "currents_river"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "currents_river"} "name" "dust" "_tombstone" false "frame" #afield/rect [2060.0 2420.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_dust_code_.kt" "lines" 17 "characters" 508 "sha256" "6c20ada2ae2d0d830504af5537bd351d244cede1c774e90c7026556189e52274"} {"name" "compute" "language" "glsl" "path" "currents_dust_compute_.glsl" "lines" 33 "characters" 1079 "sha256" "a61e132fa0b792f4def8fb4846f82816952cd60c8456db2c086a7ecfc5a0189c"}]}
+{"id" "currents_dust" "index" 8 "name" "dust" "parents" ["root" "currents_river"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "currents_river"} "name" "dust" "_tombstone" false "frame" #afield/rect [2060.0 2420.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_dust_code_.kt" "lines" 17 "characters" 508 "sha256" "6c20ada2ae2d0d830504af5537bd351d244cede1c774e90c7026556189e52274"} {"name" "compute" "language" "glsl" "path" "currents_dust_compute_.glsl" "lines" 33 "characters" 1079 "sha256" "a61e132fa0b792f4def8fb4846f82816952cd60c8456db2c086a7ecfc5a0189c"}]}
 ```
 
 ```kotlin [field-property box="currents_dust" name="code" path="currents_dust_code_.kt"]
@@ -385,12 +454,12 @@ void draw() {
 }
 ```
 
-## 9. a painting from its own currents
+## 10. a painting from its own currents
 
-<!-- field-box id="currents_portrait" index="8" -->
+<!-- field-box id="currents_portrait" index="9" -->
 
 ```edn [field-box id="currents_portrait" role="properties"]
-{"id" "currents_portrait" "index" 8 "name" "a painting from its own currents" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a painting from its own currents" "_tombstone" false "frame" #afield/rect [2060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_portrait_code_.kt" "lines" 45 "characters" 1925 "sha256" "a6c19ffac5d050f3f9aa972a7f005a9f5bcd6cf27344ece5a00d6b4fec9ec226"}]}
+{"id" "currents_portrait" "index" 9 "name" "a painting from its own currents" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a painting from its own currents" "_tombstone" false "frame" #afield/rect [2060.0 880.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_portrait_code_.kt" "lines" 45 "characters" 1925 "sha256" "a6c19ffac5d050f3f9aa972a7f005a9f5bcd6cf27344ece5a00d6b4fec9ec226"}]}
 ```
 
 ```kotlin [field-property box="currents_portrait" name="code" path="currents_portrait_code_.kt"]
@@ -441,12 +510,12 @@ go {
 }
 ```
 
-## 10. currents_by_hand
+## 11. currents_by_hand
 
-<!-- field-box id="currents_by_hand" index="9" -->
+<!-- field-box id="currents_by_hand" index="10" -->
 
 ```edn [field-box id="currents_by_hand" role="properties"]
-{"id" "currents_by_hand" "index" 9 "name" "currents_by_hand" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "currents_by_hand" "_tombstone" false "frame" #afield/rect [2060.0 60.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_by_hand_code_.kt" "lines" 92 "characters" 3144 "sha256" "c6015d8cc86df416b9d6e7b4138886bc7eb7973c2d2189e103dd0a47185b8ff6"}]}
+{"id" "currents_by_hand" "index" 10 "name" "currents_by_hand" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "currents_by_hand" "_tombstone" false "frame" #afield/rect [2060.0 60.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_by_hand_code_.kt" "lines" 92 "characters" 3144 "sha256" "c6015d8cc86df416b9d6e7b4138886bc7eb7973c2d2189e103dd0a47185b8ff6"}]}
 ```
 
 ```kotlin [field-property box="currents_by_hand" name="code" path="currents_by_hand_code_.kt"]
@@ -544,12 +613,12 @@ displayOpen("time")
 displayOpen("pool")
 ```
 
-## 11. a line becomes a current
+## 12. a line becomes a current
 
-<!-- field-box id="currents_ink" index="10" -->
+<!-- field-box id="currents_ink" index="11" -->
 
 ```edn [field-box id="currents_ink" role="properties"]
-{"id" "currents_ink" "index" 10 "name" "a line becomes a current" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a line becomes a current" "_tombstone" false "frame" #afield/rect [60.0 60.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_ink_code_.kt" "lines" 16 "characters" 581 "sha256" "a587c69e9d05fbc8786138fdc59d97a75ccef7bf36995c3af001d64eb2caa8a0"}]}
+{"id" "currents_ink" "index" 11 "name" "a line becomes a current" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a line becomes a current" "_tombstone" false "frame" #afield/rect [60.0 60.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "currents_ink_code_.kt" "lines" 16 "characters" 581 "sha256" "a587c69e9d05fbc8786138fdc59d97a75ccef7bf36995c3af001d64eb2caa8a0"}]}
 ```
 
 ```kotlin [field-property box="currents_ink" name="code" path="currents_ink_code_.kt"]

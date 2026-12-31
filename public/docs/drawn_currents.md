@@ -624,6 +624,131 @@ go {
 }
 ```
 
+### Let her look at the painting
+
+The flow came from a picture, and now there is another picture. So read the light and shade in the painting, fit a flow to that,
+and paint her again:
+
+```diffstatic {data-lang=kotlin}
+import afield.geometry.topology.vectorfield.*
+import afield.media.image.*
+import afield.simulation.flow.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+
+val girl = imgFromFile("public/docs/assets/holder_dither/vermeer_face.jpg", 3).resize(272, 320)
+
+// the flow that runs along the contours of a picture's brightness, with the light on one side
+val gap = 12
+val places = (0..320 step gap).flatMap { y -> (0..272 step gap).map { x -> Eddy(x, y, radius = 3.2 * gap, speed = 0) } }
+fun contours(picture: Img): Current {
+    val along = VectorFieldTopology.gradientOf(picture.luma().gaussianBlur(5.0), rotate = true)
+    val wanted =
+        (2 until 320 step 4).flatMap { y ->
+            (2 until 272 step 4).flatMap { x ->
+                flowTargets(vec(x, y), vec(along.get(x, y, 0), along.get(x, y, 1)) * 1000)
+            }
+        }
+    return fitCurrent(places, wanted, ridge = 1e-3)
+}
+
+// a brush stroke from each of these points, going where the flow goes, in the colour it starts on
+val random = kotlin.random.Random(2)
+fun strokes(from: Img, flow: Current, count: Int, wide: Double, long: Double) = count { _ ->
+    val p = vec(random.nextDouble() * 271, random.nextDouble() * 319)
+    val speed = flow.velocity(p).length().d
+    flow.path(p, long / max(speed, 2.0)).apply {
+        color = vec(
+            from.sampleBilinear(p.x.d, p.y.d, 0),
+            from.sampleBilinear(p.x.d, p.y.d, 1),
+            from.sampleBilinear(p.x.d, p.y.d, 2),
+            1,
+        )
+        thickness = wide * 3
+    }
+}
+
+// 1 paints from her every time; at 0 there is only the last painting to go by, and she melts
+var remember = 1.0
+controlGroup {
+    slider("remember her", min = 0.0, max = 1.0, initialValue = remember) { remember = it }
+}
+
+// paint her, look at the painting, and paint her again along what you see
+frames {
+    var last = girl
+    while (frame()) {
+        val painting = runInterruptible(Dispatchers.Default) {
+            val from = last.overlay(girl, opacity = remember)
+            val flow = contours(last)
+            from.drawFLines(strokes(from, flow, 5000, 2.5, 15.0) + strokes(from, flow, 9000, 0.6, 3.0), scale = 3.0)
+        }
+        showImg(painting, maxSide = 900)
+        // back to her own size, or every painting would need more eddies than the one before
+        last = painting.resize(272, 320)
+    }
+}
+```
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="812x1092" capture-box="currents_again" video="assets/drawn_currents/again.mp4" fps="8" video-width="640" video-crf="28" transcript="../../dev_docs/agents/transcripts/docs_capture/currents_again.yaml" hide-toasts=true padding="8" wait="0" timeout="600" embed=true hidden=true name="drawn-currents-again" alt="A slider called remember her above the girl with a pearl earring in brush strokes. She is painted again about once a second, and her mouth, her turban and the folds of her collar move each time. The slider goes to 0 and she loses her eyes and mouth and softens into large shapes; it goes back to 1 and she returns, in rough strokes at first"}
+// Wait for some more paintings to be shown.
+var seen = ""
+fun paintings(count: Int) {
+    var left = count
+    var tries = 0
+    while (left > 0) {
+        check(tries++ < 600) { "no new painting in a minute" }
+        val now =
+            ui.eval(
+                    "const i = [...document.querySelectorAll('img')].filter(i => i.getBoundingClientRect().width > 200).pop(); return i ? i.src.length + ':' + i.src.slice(-200) : ''",
+                )
+                .toString()
+                .trim('"')
+        if (now.length > 2 && now != seen) {
+            seen = now
+            left--
+            tries = 0
+        }
+        ui.pause(100)
+    }
+}
+
+// Drag the slider to one end of its track.
+fun remember(end: Int) {
+    val (x, y, to) =
+        ui.eval(
+                "const v = document.querySelector('[data-slider-id] .field-slider-visual'); const t = v.querySelector('.slider-thumb').getBoundingClientRect(); const b = v.getBoundingClientRect(); return [t.x + t.width / 2, t.y + t.height / 2, $end ? b.right + 20 : b.left - 20].join(',')",
+            )
+            .toString()
+            .trim('"')
+            .split(',')
+            .map { it.toDouble() }
+    ui.moveMouse(x, y, 3)
+    ui.mouseDown()
+    ui.moveMouse(to, y, 16)
+    ui.mouseUp()
+    val now =
+        ui.eval("return document.querySelector('[data-slider-id]').getAttribute('aria-valuenow')")
+            .toString()
+            .trim('"')
+            .toDouble()
+    check(now == end.toDouble()) { "the slider is at $now, not $end" }
+}
+
+ui.eval(
+    "return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'currents_again', openOutputs: true, expectOutputs: 'panel' });",
+)
+paintings(6)
+remember(0)
+paintings(14)
+remember(1)
+paintings(8)
+```
+
+Her colours are still her own, so she stays herself while the brush changes its mind. Take **remember her** down
+and the colours come from the last painting too. Then every stroke smears what the one before it left, and she melts. Bring it back up
+and she returns: roughly at first, because the strokes still follow the melted face, and then as herself.
+
 ## How it works
 
 An eddy is a smooth hill, and water runs round a hill along its contours, faster where it is steeper. Any flow made that way
