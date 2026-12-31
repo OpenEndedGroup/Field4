@@ -102,7 +102,15 @@ operations:
               }
               out += words("$row $sign $column = ${answer(row, column)}", cell + 8, 19.95 * cell, 22.0, white, "start")
               val said = if (found.size == 16) "each number once" else "only ${found.size} of the 16"
-              out += words(said, W - 8, 19.95 * cell, 17.0, if (found.size == 16) faded(white, 0.6) else vec(1.0, 0.6, 0.25, 1.0), "end")
+              out +=
+                  words(
+                      said,
+                      W - 8,
+                      19.95 * cell,
+                      17.0,
+                      if (found.size == 16) faded(white, 0.6) else vec(1.0, 0.6, 0.25, 1.0),
+                      "end",
+                  )
               lines(
                   out,
                   channel = "table",
@@ -138,7 +146,8 @@ operations:
           import afield.math.coding.*
 
           // Every sum and every product of two bytes, one pixel each. The colour is the answer.
-          val made = [0x11D, 0x12B, 0x12D, 0x14D, 0x15F, 0x163, 0x165, 0x169, 0x171, 0x187, 0x18D, 0x1A9, 0x1C3, 0x1CF, 0x1E7, 0x1F5]
+          val made =
+              [0x11D, 0x12B, 0x12D, 0x14D, 0x15F, 0x163, 0x165, 0x169, 0x171, 0x187, 0x18D, 0x1A9, 0x1C3, 0x1CF, 0x1E7, 0x1F5]
 
           fun ink(v: Int) = if (v == 0) vec(0.02, 0.02, 0.05, 1.0) else okhsl(0.62 + v / 256.0, 0.85, 0.30 + 0.45 * v / 256)
           val inks = (0..255).map { ink(it) }
@@ -338,9 +347,8 @@ operations:
           import java.util.zip.CRC32
 
           // Two ways to notice that something changed. Press a square to flip that bit.
-          var message = "a cat on the rail"
-          val sent = message.toByteArray()
-          var came = sent.copyOf()
+          val sent = "a cat on the rail".toByteArray()
+          var came = "a tac on the rail".toByteArray()
 
           // Add up the bytes, and keep the last one.
           fun sum(b: ByteArray) = b.sumOf { it.toInt() and 255 } % 256
@@ -376,11 +384,25 @@ operations:
               val out: MutableList<FLine> = [block(0.0, 0.0, W, H, vec(0.04, 0.05, 0.08, 1.0))]
               for (x in came.indices) {
                   val c = (came[x].toInt() and 255).toChar()
-                  out += words(if (c in ' '..'~') "$c" else "·", left + x * s + s / 2, 26.0, 28.0, if (came[x] == sent[x]) white else orange)
+                  out +=
+                      words(
+                          if (c in ' '..'~') "$c" else "·",
+                          left + x * s + s / 2,
+                          26.0,
+                          28.0,
+                          if (came[x] == sent[x]) white else orange,
+                      )
                   for (y in 0..7) {
                       val on = bit(came, x, y) == 1
                       val flipped = bit(came, x, y) != bit(sent, x, y)
-                      out += block(left + x * s, 46 + y * s, s - 2, s - 2, if (flipped) faded(orange, if (on) 1.0 else 0.4) else vec(1, 1, 1, if (on) 0.75 else 0.09))
+                      out +=
+                          block(
+                              left + x * s,
+                              46 + y * s,
+                              s - 2,
+                              s - 2,
+                              if (flipped) faded(orange, if (on) 1.0 else 0.4) else vec(1, 1, 1, if (on) 0.75 else 0.09),
+                          )
                   }
               }
               val changed = !came.contentEquals(sent)
@@ -388,10 +410,15 @@ operations:
                   out += words(name, left, y, 20.0, faded(white, 0.6), "start")
                   out += words(before, 260.0, y, 20.0, faded(white, 0.6), "start")
                   out += words(now, 410.0, y, 20.0, if (now == before) white else orange, "start")
-                  out += words(
-                      if (!changed) "" else if (now == before) "saw nothing" else "caught it",
-                      W - 20, y, 20.0, if (now == before) faded(white, 0.6) else orange, "end",
-                  )
+                  out +=
+                      words(
+                          if (!changed) "" else if (now == before) "saw nothing" else "caught it",
+                          W - 20,
+                          y,
+                          20.0,
+                          if (now == before) faded(white, 0.6) else orange,
+                          "end",
+                      )
               }
               check(8 * s + 80, "the sum", "${sum(sent)}", "${sum(came)}")
               check(8 * s + 116, "the remainder", "%08x".format(crc(sent)), "%08x".format(crc(came)))
@@ -436,10 +463,11 @@ operations:
       frame: { x: 1040.0, y: 1280.0, w: 440.0, h: 100.0 }
       properties:
         code: |
-          // Four points settle a cubic. Three more on the same curve are spare. Click a point to lose it; drag a white one to change it.
+          // Four points settle a cubic. Three more on the same curve are spare. Click a point to lose it; drag a white one to
+          // change it.
           val places = [1.0, 3.0, 5.0, 7.0]
           val message = mutableMapOf(1.0 to 3.0, 3.0 to 7.0, 5.0 to 2.0, 7.0 to 6.0)
-          val lost = mutableSetOf<Double>()
+          val lost = mutableSetOf(3.0, 4.0)
 
           // The height at x of the one curve through these points with no more bends than it needs.
           fun through(points: Map<Double, Double>, x: Double) =
@@ -454,11 +482,12 @@ operations:
           val orange = vec(1.0, 0.6, 0.2, 1.0)
           fun faded(c: Vec4, a: Double) = vec(c.x, c.y, c.z, a)
 
-          fun curve(points: Map<Double, Double>, ink: Vec4, wide: Double) =
-              polylineFrom((0..200).map { vec(px(0.5 + it * 0.035), py(through(points, 0.5 + it * 0.035)).coerceIn(-60.0, H + 60)) }).apply {
-                  color = ink
-                  thickness = wide
-              }
+          fun curve(points: Map<Double, Double>, ink: Vec4, wide: Double) = polylineFrom(
+              (0..200).map { vec(px(0.5 + it * 0.035), py(through(points, 0.5 + it * 0.035)).coerceIn(-60.0, H + 60)) },
+          ).apply {
+              color = ink
+              thickness = wide
+          }
 
           fun draw() {
               val all = places.associateWith { message.getValue(it) } + [2.0, 4.0, 6.0].associateWith { through(message, it) }
@@ -493,7 +522,15 @@ operations:
                   lineTo(px(x.d) + 0.1, H - 16)
                   color = vec(0, 0, 0, 0)
                   val name = if (x.d in lost && left.size < 4) "?" else all.getValue(x.d).f1
-                  caption = LineCaption(name, px(x.d), H - 16, size = 18.0, color = vec(1, 1, 1, if (x.d in lost) 1.0 else 0.6), anchor = "middle", baseline = "middle")
+                  caption = LineCaption(
+                      name,
+                      px(x.d),
+                      H - 16,
+                      size = 18.0,
+                      color = vec(1, 1, 1, if (x.d in lost) 1.0 else 0.6),
+                      anchor = "middle",
+                      baseline = "middle",
+                  )
               }
               lines(
                   out,
@@ -506,7 +543,8 @@ operations:
               )
               markdown(
                   "left",
-                  if (left.size >= 4) "**${left.size}** points left. Any four of them draw the same curve, so the rest are still there to be read off it."
+                  if (left.size >= 4)
+                      "**${left.size}** points left. Any four of them draw the same curve, so the rest are still there to be read off it."
                   else "**${left.size}** points left. All of these curves go through them. The message could be anything.",
               )
           }
@@ -547,7 +585,8 @@ operations:
         code: |
           import afield.math.coding.*
 
-          // Every letter is a byte, a height on one curve. The spares are the same curve, read further along. Press a square to lose it.
+          // Every letter is a byte, a height on one curve. The spares are the same curve, read further along. Press a square to
+          // lose it.
           var message = "a cat on the rail"
           var spares = 6
           val lost = mutableSetOf(2, 3, 4)
@@ -560,7 +599,12 @@ operations:
               val left = all.filterKeys { it !in lost }
               val enough = left.size >= message.length
               // The same question, asked of whatever is left.
-              val back = if (enough) all.keys.associateWith { left[it] ?: GF256.through(left.entries.take(message.length).associate { it.toPair() }, it) } else left
+              val back =
+                  if (enough)
+                      all.keys.associateWith {
+                          left[it] ?: GF256.through(left.entries.take(message.length).associate { it.toPair() }, it)
+                      }
+                  else left
               show(all, back)
           }
 
@@ -601,8 +645,16 @@ operations:
                       }
                       out += block(x, y, s - 3, 74.0, faded(ink(v), if (mended && i in lost) 1.0 else 0.55))
                       // A spare has no letter: it is only ever a number.
-                      if (i < message.length) out += words(v.toChar().toString(), x + s / 2 - 1.5, y + 26, min(34.0, s * 0.8), white)
-                      out += words("$v", x + s / 2 - 1.5, y + 58, min(17.0, s * 0.42), faded(white, if (i < message.length) 0.7 else 1.0))
+                      if (i < message.length)
+                          out += words(v.toChar().toString(), x + s / 2 - 1.5, y + 26, min(34.0, s * 0.8), white)
+                      out +=
+                          words(
+                              "$v",
+                              x + s / 2 - 1.5,
+                              y + 58,
+                              min(17.0, s * 0.42),
+                              faded(white, if (i < message.length) 0.7 else 1.0),
+                          )
                   }
               }
               out += words("what is left", 16.0, 24.0, 16.0, faded(white, 0.5), "start")
@@ -611,14 +663,20 @@ operations:
               out += words("what the curve says", 16.0, 150.0, 16.0, faded(white, 0.5), "start")
               row(168.0, back, true)
               val gone = all.keys.count { it in lost }
-              out += words(
-                  when {
-                      gone == 0 -> "nothing gone"
-                      gone <= spares -> "$gone gone, $spares spare: all of it is back"
-                      else -> "$gone gone, only $spares spare: ${all.size - gone} points, and the curve needs ${message.length}"
-                  },
-                  16.0, 290.0, 22.0, if (gone <= spares) white else vec(1.0, 0.45, 0.1, 1.0), "start",
-              )
+              out +=
+                  words(
+                      when {
+                          gone == 0 -> "nothing gone"
+                          gone <= spares -> "$gone gone, $spares spare: all of it is back"
+                          else ->
+                              "$gone gone, only $spares spare: ${all.size - gone} points, and the curve needs ${message.length}"
+                      },
+                      16.0,
+                      290.0,
+                      22.0,
+                      if (gone <= spares) white else vec(1.0, 0.45, 0.1, 1.0),
+                      "start",
+                  )
               lines(
                   out,
                   channel = "letters",
@@ -676,16 +734,22 @@ operations:
               show(sent, came, code.mend(came))
           }
 
-          // Spoil one byte more than can be found, in 5,000 words as long as a word can be, and count the ones that come back as something else.
+          // Spoil one byte more than can be found, in 5,000 words as long as a word can be, and count the ones that come back as
+          // something else.
           fun fooled(): Int {
               val code = ReedSolomon(spares)
-              return (0 until 5000).toList().parallelStream().filter { n ->
-                  val random = Random(n)
-                  val sent = code.encode(IntArray(255 - spares) { random.nextInt(256) })
-                  val came = sent.copyOf()
-                  for (i in (0..254).shuffled(random).take(spares / 2 + 1)) came[i] = came[i] xor random.nextInt(1, 256)
-                  code.mend(came) != null
-              }.count().toInt()
+              return (0 until 5000)
+                  .toList()
+                  .parallelStream()
+                  .filter { n ->
+                      val random = Random(n)
+                      val sent = code.encode(IntArray(255 - spares) { random.nextInt(256) })
+                      val came = sent.copyOf()
+                      for (i in (0..254).shuffled(random).take(spares / 2 + 1)) came[i] = came[i] xor random.nextInt(1, 256)
+                      code.mend(came) != null
+                  }
+                  .count()
+                  .toInt()
           }
 
           val W = 760.0
@@ -732,18 +796,27 @@ operations:
               row(42.0, came) { if (came[it] != sent[it]) faded(orange, 0.75) else plain(it) }
               out += words("what it makes of that", 16.0, 150.0, 16.0, faded(white, 0.5), "start")
               val bad = came.indices.count { came[it] != sent[it] }
-              if (mended != null) row(168.0, mended.word) { if (mended.word[it] != sent[it]) faded(orange, 0.75) else if (it in mended.changed) faded(green, 0.6) else plain(it) }
+              if (mended != null)
+                  row(168.0, mended.word) {
+                      if (mended.word[it] != sent[it]) faded(orange, 0.75)
+                      else if (it in mended.changed) faded(green, 0.6) else plain(it)
+                  }
               else out += words("too much is wrong", W / 2, 204.0, 30.0, faded(white, 0.35))
               val right = mended != null && mended.word.contentEquals(sent)
-              out += words(
-                  when {
-                      bad == 0 -> "nothing wrong"
-                      right -> "$bad wrong, and $spares spares find up to ${spares / 2}: put right"
-                      mended == null -> "$bad wrong, and $spares spares find up to ${spares / 2}: it gives up"
-                      else -> "$bad wrong, and it is sure of the wrong answer"
-                  },
-                  16.0, 290.0, 22.0, if (bad == 0 || right) white else orange, "start",
-              )
+              out +=
+                  words(
+                      when {
+                          bad == 0 -> "nothing wrong"
+                          right -> "$bad wrong, and $spares spares find up to ${spares / 2}: put right"
+                          mended == null -> "$bad wrong, and $spares spares find up to ${spares / 2}: it gives up"
+                          else -> "$bad wrong, and it is sure of the wrong answer"
+                      },
+                      16.0,
+                      290.0,
+                      22.0,
+                      if (bad == 0 || right) white else orange,
+                      "start",
+                  )
               lines(
                   out,
                   channel = "lies",
@@ -775,14 +848,20 @@ operations:
                   if (it) {
                       // Another sentence has spares of its own. Change this one half way into that one, and a little further.
                       val sent = ReedSolomon(spares).encode(numbers(message))
-                      val other = ReedSolomon(spares).encode(numbers(message.replaceRange(3 % message.length, 3 % message.length + 1, "o")))
+                      val other =
+                          ReedSolomon(spares)
+                              .encode(numbers(message.replaceRange(3 % message.length, 3 % message.length + 1, "o")))
                       wrong.clear()
                       for (i in sent.indices.filter { sent[it] != other[it] }.take(spares / 2 + 1)) wrong[i] = other[i]
                       draw()
                   }
               }
               button("5,000 words with one mistake too many") {
-                  if (it) markdown("fooled", "$spares spares, ${spares / 2 + 1} mistakes in each of 5,000 words: **${"%,d".format(fooled())}** came back as something that was never sent.")
+                  if (it)
+                      markdown(
+                          "fooled",
+                          "$spares spares, ${spares / 2 + 1} mistakes in each of 5,000 words: **${"%,d".format(fooled())}** came back as something that was never sent.",
+                      )
               }
           }
           draw()
@@ -798,13 +877,21 @@ operations:
           // Three seconds of a tune, and a scratch across it. Drag the scratch along the top one.
           val rate = 22050
           val notes = [0, 4, 7, 12, 16, 12, 7, 4, 2, 5, 9, 14, 17, 14, 9, 5, 0, 4, 7, 12, 16, 19, 24, 24]
-          val tune = FloatArray(3 * rate) { i ->
-              val t = i / rate.d
-              notes.indices.sumOf { k ->
-                  val since = t - k * 0.12
-                  if (since < 0 || since > 1.2) 0.0 else 0.22 * exp(-5 * since) * sin(2 * PI * 261.6 * 2.0.pow(notes[k] / 12.0) * since) * min(1.0, since * 200)
-              }.f
-          }
+          val tune =
+              FloatArray(3 * rate) { i ->
+                  val t = i / rate.d
+                  notes.indices
+                      .sumOf { k ->
+                          val since = t - k * 0.12
+                          if (since < 0 || since > 1.2) 0.0
+                          else
+                              0.22 *
+                                  exp(-5 * since) *
+                                  sin(2 * PI * 261.6 * 2.0.pow(notes[k] / 12.0) * since) *
+                                  min(1.0, since * 200)
+                      }
+                      .f
+              }
 
           // Two bytes a sample, and words of 223 bytes with 32 spares.
           val code = ReedSolomon(32)
@@ -840,7 +927,8 @@ operations:
               fun heard(bytes: ByteArray, gone: BooleanArray) = FloatArray(tune.size) {
                   val low = order[2 * it]
                   val high = order[2 * it + 1]
-                  if (gone[low] || gone[high]) Float.NaN else ((bytes[high].toInt() shl 8) or (bytes[low].toInt() and 255)) / 32767f
+                  if (gone[low] || gone[high]) Float.NaN
+                  else ((bytes[high].toInt() shl 8) or (bytes[low].toInt() and 255)) / 32767f
               }
               val before = heard(came, holes)
               val after = heard(mended.bytes, mended.lost)
@@ -848,7 +936,8 @@ operations:
               display("before", wav(before))
               display("after", wav(after))
           }
-          fun wav(samples: FloatArray) = WavFloatArrayWriter.encodeMono16(FloatArray(samples.size) { if (samples[it].isNaN()) 0f else samples[it] }, rate)
+          fun wav(samples: FloatArray) =
+              WavFloatArrayWriter.encodeMono16(FloatArray(samples.size) { if (samples[it].isNaN()) 0f else samples[it] }, rate)
 
           val W = 760.0
           val H = 440.0
@@ -880,7 +969,8 @@ operations:
                       val part = samples.slice(c * samples.size / columns..<(c + 1) * samples.size / columns)
                       val x = 16 + c * wide / columns
                       if (part.any { it.isNaN() }) out += block(x, y - 46, 2.05, 92.0, faded(orange, 0.85))
-                      else part.maxOf { abs(it) }.let { out += block(x, y - 1 - 60 * it, 1.4, 2 + 120.0 * it, faded(white, 0.85)) }
+                      else
+                          part.maxOf { abs(it) }.let { out += block(x, y - 1 - 60 * it, 1.4, 2 + 120.0 * it, faded(white, 0.85)) }
                   }
               }
               out += words("what is left of it", 16.0, 18.0, 16.0, faded(white, 0.5), "start")
@@ -888,7 +978,8 @@ operations:
               out += words("holes in each of the $count words", 16.0, 156.0, 16.0, faded(white, 0.5), "start")
               val floor = 282.0
               fun up(n: Int) = 100.0 * n / 255
-              for ((w, n) in holes.withIndex()) if (n > 0) out += block(16 + w * wide / count, floor - up(n), wide / count + 0.1, up(n), if (n > 32) orange else cyan)
+              for ((w, n) in holes.withIndex()) if (n > 0)
+                  out += block(16 + w * wide / count, floor - up(n), wide / count + 0.1, up(n), if (n > 32) orange else cyan)
               out += block(16.0, floor, wide, 1.0, faded(white, 0.3))
               out += block(16.0, floor - up(32), wide, 1.0, white)
               out += words("the white line is 32, the most a word can stand", W - 16, 156.0, 16.0, faded(white, 0.5), "end")
@@ -954,7 +1045,8 @@ operations:
 
           fun protected(): ByteArray {
               val bytes = ByteArray(code.room)
-              for (y in 0..<360) for (x in 0..<480) for (c in 0..2) bytes[at(x, y) + c] = (photo.data[(y * 480 + x) * 3 + c] * 255).roundToInt().toByte()
+              for (y in 0..<360) for (x in 0..<480) for (c in 0..2) bytes[at(x, y) + c] =
+                  (photo.data[(y * 480 + x) * 3 + c] * 255).roundToInt().toByte()
               return code.protect(bytes)
           }
 
@@ -967,8 +1059,11 @@ operations:
               val steps = ((b - a).length() / 3).toInt() + 1
               for (k in 0..steps) {
                   val p = a + (b - a) * (k.f / steps)
-                  for (y in (p.y - brush).toInt()..(p.y + brush).toInt()) for (x in (p.x - brush).toInt()..(p.x + brush).toInt())
-                      if (x in 0..<40 * (12 + columns) && y in 0..<360 && (vec(x, y) - p).length() < brush) painted[y * 680 + x] = true
+                  for (y in (p.y - brush).toInt()..(p.y + brush).toInt()) for (x in
+                      (p.x - brush).toInt()..(p.x + brush).toInt()) if (
+                      x in 0..<40 * (12 + columns) && y in 0..<360 && (vec(x, y) - p).length() < brush
+                  )
+                      painted[y * 680 + x] = true
               }
               changed = true
           }
@@ -991,10 +1086,11 @@ operations:
               val wide = 40 * (12 + columns)
               val holes = BooleanArray(code.size)
               val came = sent.copyOf()
-              for (y in 0..<360) for (x in 0..<wide) if (painted[y * 680 + x]) for (c in 0..2) {
-                  holes[at(x, y) + c] = true
-                  came[at(x, y) + c] = 0
-              }
+              for (y in 0..<360) for (x in 0..<wide) if (painted[y * 680 + x])
+                  for (c in 0..2) {
+                      holes[at(x, y) + c] = true
+                      came[at(x, y) + c] = 0
+                  }
               val mended = code.mend(came, holes)
 
               val out = Img(680, H.toInt(), 3, FloatArray(680 * H.toInt() * 3))
@@ -1013,7 +1109,10 @@ operations:
               for (y in 0..<360) for (x in 0..<680) {
                   if (x >= 480) put(x, y + under, 0.04f, 0.05f, 0.08f)
                   else if (mended.lost[at(x, y)]) put(x, y + under, 1f, 0.45f, 0.1f)
-                  else at(x, y).let { put(x, y + under, light(mended.bytes[it]), light(mended.bytes[it + 1]), light(mended.bytes[it + 2])) }
+                  else
+                      at(x, y).let {
+                          put(x, y + under, light(mended.bytes[it]), light(mended.bytes[it + 1]), light(mended.bytes[it + 2]))
+                      }
               }
               for (y in 360..<370) for (x in 0..<680) put(x, y, 0.04f, 0.05f, 0.08f)
 
@@ -1032,11 +1131,22 @@ operations:
               lines += words("the word hit hardest", 496.0, 556.0, 15.0, faded(white, 0.6))
               lines += words("${mended.worst} gone", 496.0, 584.0, 26.0, if (mended.worst == 0) faded(white, 0.4) else orange)
               lines += words("$spares spare", 496.0, 614.0, 26.0, vec(0.4, 0.9, 1.0, 1.0))
-              lines += words(
-                  if (mended.lostWords == 0) "every byte is back" else "${mended.lostWords} of $words lost",
-                  496.0, 650.0, 15.0, if (over) orange else white,
-              )
-              lines += words("${(100.0 * painted.indices.count { painted[it] && it % 680 < wide } / (wide * 360)).f1}% painted over", 496.0, 672.0, 15.0, faded(white, 0.6))
+              lines +=
+                  words(
+                      if (mended.lostWords == 0) "every byte is back" else "${mended.lostWords} of $words lost",
+                      496.0,
+                      650.0,
+                      15.0,
+                      if (over) orange else white,
+                  )
+              lines +=
+                  words(
+                      "${(100.0 * painted.indices.count { painted[it] && it % 680 < wide } / (wide * 360)).f1}% painted over",
+                      496.0,
+                      672.0,
+                      15.0,
+                      faded(white, 0.6),
+                  )
               lines(
                   lines,
                   channel = "scribble",
@@ -1078,7 +1188,8 @@ operations:
           }
 
           // Until you take over it scribbles by itself, goes too far, and starts again.
-          fun wander(t: Double) = vec(300 + 270 * sin(t * 0.9) + 40 * sin(t * 5.1), 180 + 150 * sin(t * 1.37 + 0.5) + 25 * cos(t * 6.3))
+          fun wander(t: Double) =
+              vec(300 + 270 * sin(t * 0.9) + 40 * sin(t * 5.1), 180 + 150 * sin(t * 1.37 + 0.5) + 25 * cos(t * 6.3))
           var began = AnimationClock.nowSeconds()
           var pen = 0.0
           loop {
@@ -1088,10 +1199,11 @@ operations:
                       began = AnimationClock.nowSeconds()
                       pen = 0.0
                       wipe()
-                  } else while (pen < min(now, 18.0)) {
-                      paint(wander(pen), wander(pen + 0.05))
-                      pen += 0.05
-                  }
+                  } else
+                      while (pen < min(now, 18.0)) {
+                          paint(wander(pen), wander(pen + 0.05))
+                          pen += 0.05
+                      }
               }
               if (changed) {
                   changed = false
@@ -1117,7 +1229,8 @@ operations:
           val code = Interleaved(ReedSolomon(75), words)
           val sent = code.protect(
               ByteArray(code.room).also {
-                  for (y in 0..<360) for (x in 0..<480) for (c in 0..2) it[at(x, y) + c] = (photo.data[(y * 480 + x) * 3 + c] * 255).roundToInt().toByte()
+                  for (y in 0..<360) for (x in 0..<480) for (c in 0..2) it[at(x, y) + c] =
+                      (photo.data[(y * 480 + x) * 3 + c] * 255).roundToInt().toByte()
               },
           )
 
@@ -1148,7 +1261,8 @@ operations:
           fun show(came: ByteArray, mended: Repair, limit: Int) {
               val picture = Img(680, 730, 3, FloatArray(680 * 730 * 3))
               fun put(x: Int, y: Int, from: ByteArray?, i: Int) {
-                  for (c in 0..2) picture.data[(y * 680 + x) * 3 + c] = if (from == null) [0.04f, 0.05f, 0.08f][c] else (from[i + c].toInt() and 255) / 255f
+                  for (c in 0..2) picture.data[(y * 680 + x) * 3 + c] =
+                      if (from == null) [0.04f, 0.05f, 0.08f][c] else (from[i + c].toInt() and 255) / 255f
               }
               for (y in 0..<360) for (x in 0..<680) {
                   val i = at(x, y)
@@ -1161,8 +1275,11 @@ operations:
                   words("$gone tiles gone", 420.0, 24.0, orange),
                   words(if (told) "it can stand $limit" else "it can find $limit", 452.0, 24.0, vec(0.4, 0.9, 1.0, 1.0)),
                   words(
-                      if (mended.lostWords == 0) "every byte is back" else if (mended.lostWords == words) "not one word mends" else "${mended.lostWords} of $words lost",
-                      496.0, 16.0, if (mended.lostWords == 0) white else orange,
+                      if (mended.lostWords == 0) "every byte is back"
+                      else if (mended.lostWords == words) "not one word mends" else "${mended.lostWords} of $words lost",
+                      496.0,
+                      16.0,
+                      if (mended.lostWords == 0) white else orange,
                   ),
               ]
               lines(
@@ -1210,11 +1327,12 @@ operations:
           // Look at the middle of each square, as a camera would. The last mark there is what shows.
           fun seen(x: Int, y: Int): Boolean {
               val p = vec(x + 0.5, y + 0.5)
-              val top = marks.lastOrNull { m ->
-                  val along = m.b - m.a
-                  val t = if (along.length() < 1e-6) 0f else (((p - m.a) dot along) / (along dot along)).coerceIn(0f, 1f)
-                  (m.a + along * t - p).length() < m.r
-              } ?: return code[x, y]
+              val top =
+                  marks.lastOrNull { m ->
+                      val along = m.b - m.a
+                      val t = if (along.length() < 1e-6) 0f else (((p - m.a) dot along) / (along dot along)).coerceIn(0f, 1f)
+                      (m.a + along * t - p).length() < m.r
+                  } ?: return code[x, y]
               return !top.light
           }
 
@@ -1270,7 +1388,9 @@ operations:
               for (y in 0..<code.size) for (x in 0..<code.size) {
                   val byte = code.byteAt(x, y)
                   // Each byte of the code has a colour of its own, dark enough or light enough to read as black or white.
-                  val ink = if (!tinted || byte < 0) (if (code[x, y]) night else white) else okhsl(byte * 0.618 % 1.0, 0.8, if (code[x, y]) 0.28 else 0.9)
+                  val ink =
+                      if (!tinted || byte < 0) (if (code[x, y]) night else white)
+                      else okhsl(byte * 0.618 % 1.0, 0.8, if (code[x, y]) 0.28 else 0.9)
                   if (code[x, y] || (tinted && byte >= 0)) out += block(10 + (x + 4) * s, 10 + (y + 4) * s, s + 0.3, s + 0.3, ink)
               }
               for (m in marks) {
@@ -1281,26 +1401,42 @@ operations:
                       stroked = false
                       color = ink
                   }
-                  out += seg(at(m.a), at(m.b)).apply {
-                      color = ink
-                      thickness = 2 * m.r * s
-                  }
+                  out +=
+                      seg(at(m.a), at(m.b)).apply {
+                          color = ink
+                          thickness = 2 * m.r * s
+                      }
               }
               val x = 512.0
               out += words("it says", x, 30.0, 16.0, faded(white, 0.5), "start")
               val said = read.text ?: "nothing"
-              for ((i, line) in said.chunked(27).take(4).withIndex()) out += words(line, x, 58.0 + i * 24, 18.0, if (read.text == null) orange else white, "start")
+              for ((i, line) in said.chunked(27).take(4).withIndex()) out +=
+                  words(line, x, 58.0 + i * 24, 18.0, if (read.text == null) orange else white, "start")
               out += words("wrong bytes in each block", x, 180.0, 16.0, faded(white, 0.5), "start")
               for ((i, wrong) in read.blocks.withIndex()) {
                   val w = min(16.0, 230.0 / read.limit)
-                  for (k in 0..<read.limit) out += block(
-                      x + k * w, 200.0 + i * 24, w - 3, 16.0,
-                      if (wrong == null) faded(orange, 0.9) else if (k < wrong) vec(0.4, 0.9, 1.0, 1.0) else vec(1, 1, 1, 0.13),
-                  )
+                  for (k in 0..<read.limit) out +=
+                      block(
+                          x + k * w,
+                          200.0 + i * 24,
+                          w - 3,
+                          16.0,
+                          if (wrong == null) faded(orange, 0.9)
+                          else if (k < wrong) vec(0.4, 0.9, 1.0, 1.0) else vec(1, 1, 1, 0.13),
+                      )
               }
               val y = 226.0 + read.blocks.size * 24
-              out += words(if (read.text == null) "too many" else "each can stand ${read.limit}", x, y, 16.0, if (read.text == null) orange else faded(white, 0.5), "start")
-              out += words("${code.size} by ${code.size} squares, ${code.bytes} bytes,", x, 440.0, 16.0, faded(white, 0.5), "start")
+              out +=
+                  words(
+                      if (read.text == null) "too many" else "each can stand ${read.limit}",
+                      x,
+                      y,
+                      16.0,
+                      if (read.text == null) orange else faded(white, 0.5),
+                      "start",
+                  )
+              out +=
+                  words("${code.size} by ${code.size} squares, ${code.bytes} bytes,", x, 440.0, 16.0, faded(white, 0.5), "start")
               out += words("and ${code.bytes - code.data} of them spare", x, 462.0, 16.0, faded(white, 0.5), "start")
               lines(
                   out,
@@ -1361,7 +1497,8 @@ operations:
           val code = Interleaved(ReedSolomon(75), words)
           val sent = code.protect(
               ByteArray(code.room).also {
-                  for (y in 0..<360) for (x in 0..<480) for (c in 0..2) it[at(x, y) + c] = (photo.data[(y * 480 + x) * 3 + c] * 255).roundToInt().toByte()
+                  for (y in 0..<360) for (x in 0..<480) for (c in 0..2) it[at(x, y) + c] =
+                      (photo.data[(y * 480 + x) * 3 + c] * 255).roundToInt().toByte()
               },
           )
 
@@ -1396,8 +1533,10 @@ operations:
                   val steps = ((b - a).length() / 2).toInt() + 1
                   for (k in 0..steps) {
                       val p = a + (b - a) * (k.f / steps) - vec(left, top)
-                      for (y in (p.y - r).toInt()..(p.y + r).toInt()) for (x in (p.x - r).toInt()..(p.x + r).toInt())
-                          if (x in 0..<680 && y in 0..<360 && (vec(x, y) - p).length() < r) for (c in 0..2) holes[at(x, y) + c] = true
+                      for (y in (p.y - r).toInt()..(p.y + r).toInt()) for (x in (p.x - r).toInt()..(p.x + r).toInt()) if (
+                          x in 0..<680 && y in 0..<360 && (vec(x, y) - p).length() < r
+                      )
+                          for (c in 0..2) holes[at(x, y) + c] = true
                   }
               }
               val came = ByteArray(code.size) { if (holes[it]) 0 else sent[it] }
@@ -1405,8 +1544,10 @@ operations:
               show(seen(mended.bytes, mended.lost, 480), "mended")
               markdown(
                   "holes",
-                  if (mended.lostWords == 0) "The word hit hardest has **${mended.worst}** holes, and 75 spares. Every byte is back."
-                  else "The word hit hardest has **${mended.worst}** holes, and only 75 spares. ${mended.lostWords} of $words words are lost.",
+                  if (mended.lostWords == 0)
+                      "The word hit hardest has **${mended.worst}** holes, and 75 spares. Every byte is back."
+                  else
+                      "The word hit hardest has **${mended.worst}** holes, and only 75 spares. ${mended.lostWords} of $words words are lost.",
               )
           }
 
@@ -1552,7 +1693,7 @@ operations:
                           }
                       }
                       markdownNote(
-                          "Press squares to flip bits. Go to the box for Swap Two Letters, or flip the same bit up in one letter and down in another: the sum sees nothing. The remainder is CRC-32. [[back]] [[next]]",
+                          "The cat has already been turned round, and the sum has not noticed. Press squares to flip bits. Go to the box for Swap Two Letters, or flip the same bit up in one letter and down in another: the sum sees nothing. The remainder is CRC-32. [[back]] [[next]]",
                       )
                   }
                   step("A curve remembers", id = "curve") {
@@ -1579,7 +1720,7 @@ operations:
                   step("The same with letters", id = "letters") {
                       audience {
                           +"## The same, with letters".md
-                          figure("letters", "letters", height = 400)
+                          figure("letters", "letters", height = 690)
                           +"""
                               A real curve has awkward heights, like 7.25, and they soon get enormous. In the world of bytes every height is
                               a byte. And you only needed adding, taking away, multiplying and dividing to draw it.""".md
@@ -1593,7 +1734,7 @@ operations:
                   step("Nobody says which", id = "lies") {
                       audience {
                           +"## If nobody says which".md
-                          figure("lies", "lies", height = 400)
+                          figure("lies", "lies", height = 690)
                           +"""
                               A smudge you can see. A *wrong* letter you can't. Finding out where it is costs a spare, and putting it right costs
                               another, so four spares find two mistakes. Past that it usually gives up. Lie well, and it's sure of the
@@ -1655,7 +1796,7 @@ operations:
                           control("scribble", "brush", 30.0)
                       }
                       markdownNote(
-                          "Give somebody the mouse. Watch the orange number come up to the blue one. The first words go at the brush's edges, as pepper; then all of it goes. Wipe It Clean is in the box. Next leaves one column of spares, so 15, and a short stroke is too much. [[back]] [[next]]",
+                          "Give somebody the mouse. Watch the orange number come up to the blue one. The first words go at the brush's edges, as pepper; then all of it goes. Wipe It Clean is in the box. Next leaves one column of spares, so 15, and one stroke across half the picture is too much. A solid block is the kindest scribble; stripes one tile apart are the cruellest. [[back]] [[next]]",
                       )
                   }
                   step("The edge", id = "cliff") {

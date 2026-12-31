@@ -365,6 +365,7 @@ object DemoTranscriptExecSmokeTest {
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
         "explainer_dasher", // Ten CPU boxes, four of them a launched `loop { }`: arithmetic coding, a letter model and Dasher panels. The sound is off until asked for; the deck and the box that asks Ollama are not launched.
+        "explainer_mending", // Thirteen CPU boxes, three of them a launched `loop { }`: arithmetic on bytes, Reed-Solomon codes and a QR code. The audio players never start themselves; the deck is not launched.
         "files_as_pictures", // Nine CPU boxes: files as pictures, records read out of them, and glitches in four formats and a sound.
         "explainer_gif", // Nine CPU boxes: GIF encoding, its dictionary, its bits per pixel, and a price slider.
         "explainer_machines", // Fourteen CPU boxes, thirteen of them a launched `loop { }`: linkages, legs, a machine search and machines built from plates. The deck is not launched.

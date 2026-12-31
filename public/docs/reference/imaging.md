@@ -1119,7 +1119,7 @@ Credit: the idea comes from vizbin, by scottvr (https://github.com/scottvr/vizbi
 
 `src/jvmMain/kotlin/afield/media/image/byte_picture.kt` — [read the source](source/jvmMain/afield/media/image/byte_picture/)
 
-**Used in:** [Files as pictures, and how to break them](../files_as_pictures.md)
+**Used in:** [Pictures that mend themselves](../explainer_mending.md), [Files as pictures, and how to break them](../files_as_pictures.md)
 
 ### Top-level functions { #byte-picture-kt-functions }
 

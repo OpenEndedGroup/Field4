@@ -1,0 +1,595 @@
+name: explainer_mending_after
+description: >
+  Five boxes of explainer_mending, each taken one step on by a line run in it: ordinary multiplication, a fourth point lost, a
+  scratch that is not dealt out, a seventy-sixth tile. The second pictures on explainer_mending.md.
+docs:
+  - page: explainer_mending.md
+    why: "The second picture of five figures."
+operations:
+  - create:
+      box: mending_tables
+      name: tables
+      frame: { x: 80.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // The whole times table of a world with sixteen numbers in it. Press a square to see its sum, and its row.
+          var multiply = true
+          var ordinary = false
+          var row = 6
+          var column = 7
+
+          fun answer(a: Int, b: Int) = when {
+              ordinary && multiply -> a * b % 16
+              ordinary -> (a + b) % 16
+              multiply -> GF16.times(a, b)
+              else -> GF16.plus(a, b)
+          }
+
+          val cell = 34.0
+          val W = 17 * cell + 12
+          val H = 20.6 * cell
+
+          fun ink(v: Int) = if (v == 0) vec(0.13, 0.14, 0.18, 1.0) else okhsl(0.02 + v / 17.0, 0.75, 0.55)
+
+          fun block(x: Double, y: Double, w: Double, h: Double, ink: Vec4) = fline {
+              rect(x, y, w, h)
+              filled = true
+              stroked = false
+              color = ink
+          }
+
+          fun words(s: String, x: Double, y: Double, size: Double, ink: Vec4, anchor: String = "middle") = fline {
+              moveTo(x, y)
+              lineTo(x + 0.1, y)
+              color = vec(0, 0, 0, 0)
+              caption = LineCaption(s, x, y, size = size, color = ink, anchor = anchor, baseline = "middle")
+          }
+
+          fun faded(c: Vec4, a: Double) = vec(c.x, c.y, c.z, a)
+
+          fun draw() {
+              val white = vec(1, 1, 1, 1)
+              val out: MutableList<FLine> = [block(0.0, 0.0, W, H, vec(0.04, 0.05, 0.08, 1.0))]
+              val sign = if (multiply) "×" else "+"
+              out += words(sign, cell / 2 + 6, cell / 2 + 6, 20.0, white)
+              for (i in 0..15) {
+                  out += words("$i", (i + 1.5) * cell + 6, cell / 2 + 6, 15.0, faded(white, if (i == column) 1.0 else 0.5))
+                  out += words("$i", cell / 2 + 6, (i + 1.5) * cell + 6, 15.0, faded(white, if (i == row) 1.0 else 0.5))
+                  for (j in 0..15) {
+                      val v = answer(i, j)
+                      val lit = i == row
+                      val x = (j + 1) * cell + 6
+                      val y = (i + 1) * cell + 6
+                      out += block(x + 1, y + 1, cell - 2, cell - 2, if (lit) ink(v) else faded(ink(v), 0.62))
+                      out += words("$v", x + cell / 2, y + cell / 2, 15.0, faded(white, if (lit) 1.0 else 0.8))
+                  }
+              }
+              out += fline {
+                  rect((column + 1) * cell + 6, (row + 1) * cell + 6, cell, cell)
+                  color = white
+                  thickness = 3.0
+              }
+              // The row again, put in order: which answers turn up in it, and which never do.
+              val found = (0..15).map { answer(row, it) }.toSet()
+              val top = 18.3 * cell
+              out += words("the answers in row $row", cell + 8, 17.75 * cell, 15.0, faded(white, 0.6), "start")
+              for (v in 0..15) {
+                  val x = (v + 1) * cell + 6
+                  if (v in found) {
+                      out += block(x + 1, top, cell - 2, cell - 2, ink(v))
+                      out += words("$v", x + cell / 2, top + cell / 2, 15.0, white)
+                  } else
+                      out += fline {
+                          rect(x + 4, top + 3, cell - 8, cell - 8)
+                          color = faded(white, 0.25)
+                      }
+              }
+              out += words("$row $sign $column = ${answer(row, column)}", cell + 8, 19.95 * cell, 22.0, white, "start")
+              val said = if (found.size == 16) "each number once" else "only ${found.size} of the 16"
+              out +=
+                  words(
+                      said,
+                      W - 8,
+                      19.95 * cell,
+                      17.0,
+                      if (found.size == 16) faded(white, 0.6) else vec(1.0, 0.6, 0.25, 1.0),
+                      "end",
+                  )
+              lines(
+                  out,
+                  channel = "table",
+                  w = W,
+                  h = H,
+                  framing = LinesFraming.fixed(0.0, 0.0, W, H),
+                  sizePanel = true,
+                  onDrag = {
+                      column = ((it.x - 6) / cell - 1).toInt().coerceIn(0, 15)
+                      row = ((it.y - 6) / cell - 1).toInt().coerceIn(0, 15)
+                      draw()
+                  },
+              )
+          }
+
+          controlGroup {
+              checkbox("multiply", multiply) {
+                  multiply = it
+                  draw()
+              }
+              checkbox("the ordinary way, and start again at 16", ordinary) {
+                  ordinary = it
+                  draw()
+              }
+          }
+          draw()
+  - create:
+      box: mending_times
+      name: times
+      frame: { x: 1040.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+
+          // Multiply every byte of a photograph by the same number, and then divide it again.
+          val photo = imgFromFile("public/docs/assets/madp_tetra/tabby_cat.jpg")
+          val bytes = ByteArray(photo.data.size) { (photo.data[it] * 255).roundToInt().toByte() }
+
+          var by = 87
+          var ordinary = false
+
+          fun ByteArray.each(change: (Int) -> Int): ByteArray {
+              val table = ByteArray(256) { change(it).toByte() }
+              return ByteArray(size) { table[this[it].toInt() and 255] }
+          }
+
+          fun draw() {
+              val times: ByteArray
+              val back: ByteArray
+              if (ordinary) {
+                  times = bytes.each { it * by % 256 }
+                  // Several bytes can give the same answer. Which one was it? Take the first that fits.
+                  back = times.each { answer -> (0..255).firstOrNull { it * by % 256 == answer } ?: 0 }
+              } else {
+                  times = bytes.each { GF256.times(it, by) }
+                  back = times.each { GF256.over(it, by) }
+              }
+              fun seen(b: ByteArray) = bytesToImg(b, photo.width * 3, look = ByteLook.RGB)
+              showImgGrid("× $by" to seen(times), "÷ $by" to seen(back), channel = "photograph", columns = 2, cellSide = 512)
+              val wrong = back.indices.count { back[it] != bytes[it] }
+              markdown(
+                  "back",
+                  if (wrong == 0) "Every one of the ${"%,d".format(bytes.size)} bytes is back."
+                  else "**${"%,d".format(wrong)}** of the ${"%,d".format(bytes.size)} bytes came back wrong.",
+              )
+          }
+
+          controlGroup {
+              slider("times", 1.0, 255.0, step = 1.0, initialValue = by.d) {
+                  by = it.toInt()
+                  draw()
+              }
+              checkbox("the ordinary way, and start again at 256", ordinary) {
+                  ordinary = it
+                  draw()
+              }
+          }
+          draw()
+          displayOpen("photograph")
+  - create:
+      box: mending_curve
+      name: curve
+      frame: { x: 2000.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          // Four points settle a cubic. Three more on the same curve are spare. Click a point to lose it; drag a white one to
+          // change it.
+          val places = [1.0, 3.0, 5.0, 7.0]
+          val message = mutableMapOf(1.0 to 3.0, 3.0 to 7.0, 5.0 to 2.0, 7.0 to 6.0)
+          val lost = mutableSetOf(3.0, 4.0)
+
+          // The height at x of the one curve through these points with no more bends than it needs.
+          fun through(points: Map<Double, Double>, x: Double) =
+              points.entries.sumOf { (xi, yi) -> points.keys.filter { it != xi }.fold(yi) { t, xj -> t * (x - xj) / (xi - xj) } }
+
+          val W = 760.0
+          val H = 460.0
+          fun px(x: Double) = 50 + (x - 0.5) * 94
+          fun py(y: Double) = H - 60 - y * 38
+
+          val cyan = vec(0.4, 0.9, 1.0, 1.0)
+          val orange = vec(1.0, 0.6, 0.2, 1.0)
+          fun faded(c: Vec4, a: Double) = vec(c.x, c.y, c.z, a)
+
+          fun curve(points: Map<Double, Double>, ink: Vec4, wide: Double) = polylineFrom(
+              (0..200).map { vec(px(0.5 + it * 0.035), py(through(points, 0.5 + it * 0.035)).coerceIn(-60.0, H + 60)) },
+          ).apply {
+              color = ink
+              thickness = wide
+          }
+
+          fun draw() {
+              val all = places.associateWith { message.getValue(it) } + [2.0, 4.0, 6.0].associateWith { through(message, it) }
+              val left = all.filterKeys { it !in lost }
+              val out: MutableList<FLine> = [
+                  fline {
+                      rect(0, 0, W, H)
+                      filled = true
+                      color = vec(0.04, 0.05, 0.08, 1.0)
+                  },
+              ]
+              for (x in 1..7) out += seg(vec(px(x.d), 10), vec(px(x.d), H - 34)).apply { color = vec(1, 1, 1, 0.07) }
+              if (left.size >= 4) out += curve(left.entries.take(4).associate { it.key to it.value }, cyan, 2.5)
+              else {
+                  // Too few to settle it: every one of these goes through all the points that are left.
+                  val free = lost.sorted().take(4 - left.size)
+                  for (k in 0..40) {
+                      val guess = free.withIndex().associate { (i, x) -> x to 5 + 4.5 * sin(k * 0.153 * (i + 1) + i * 2) }
+                      out += curve(left + guess, faded(orange, 0.35), 1.2)
+                  }
+              }
+              for ((x, y) in all) out += fline {
+                  circle(px(x), py(y), 11.0)
+                  val mine = if (x in message) vec(1, 1, 1, 1) else cyan
+                  filled = x !in lost
+                  // A lost point is drawn only when the others say where it was.
+                  color = if (x !in lost) mine else if (left.size >= 4) faded(mine, 0.8) else vec(0, 0, 0, 0)
+                  thickness = 2.0
+              }
+              for (x in 1..7) out += fline {
+                  moveTo(px(x.d), H - 16)
+                  lineTo(px(x.d) + 0.1, H - 16)
+                  color = vec(0, 0, 0, 0)
+                  val name = if (x.d in lost && left.size < 4) "?" else all.getValue(x.d).f1
+                  caption = LineCaption(
+                      name,
+                      px(x.d),
+                      H - 16,
+                      size = 18.0,
+                      color = vec(1, 1, 1, if (x.d in lost) 1.0 else 0.6),
+                      anchor = "middle",
+                      baseline = "middle",
+                  )
+              }
+              lines(
+                  out,
+                  channel = "curve",
+                  w = W,
+                  h = H,
+                  framing = LinesFraming.fixed(0.0, 0.0, W, H),
+                  sizePanel = true,
+                  onDrag = ::touch,
+              )
+              markdown(
+                  "left",
+                  if (left.size >= 4)
+                      "**${left.size}** points left. Any four of them draw the same curve, so the rest are still there to be read off it."
+                  else "**${left.size}** points left. All of these curves go through them. The message could be anything.",
+              )
+          }
+
+          var held: Double? = null
+          var from = vec(0, 0)
+          var moved = false
+          fun touch(e: LinesDragEvent) {
+              val here = vec(e.x, e.y)
+              when (e.phase) {
+                  LinesDragEvent.Phase.START -> {
+                      held = (1..7).map { it.d }.minBy { abs(px(it) - e.x) }
+                      from = here
+                      moved = false
+                  }
+                  LinesDragEvent.Phase.MOVE -> {
+                      val x = held ?: return
+                      if ((here - from).length() > 5 && x in message) {
+                          moved = true
+                          message[x] = ((H - 60 - e.y) / 38).coerceIn(0.0, 10.0)
+                          lost -= x
+                          draw()
+                      }
+                  }
+                  LinesDragEvent.Phase.END -> {
+                      val x = held ?: return
+                      if (!moved) if (x in lost) lost -= x else lost += x
+                      draw()
+                  }
+              }
+          }
+          draw()
+  - create:
+      box: mending_scratch
+      name: scratch
+      frame: { x: 2960.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.audio.engine.WavFloatArrayWriter
+          import afield.math.coding.*
+
+          // Three seconds of a tune, and a scratch across it. Drag the scratch along the top one.
+          val rate = 22050
+          val notes = [0, 4, 7, 12, 16, 12, 7, 4, 2, 5, 9, 14, 17, 14, 9, 5, 0, 4, 7, 12, 16, 19, 24, 24]
+          val tune =
+              FloatArray(3 * rate) { i ->
+                  val t = i / rate.d
+                  notes.indices
+                      .sumOf { k ->
+                          val since = t - k * 0.12
+                          if (since < 0 || since > 1.2) 0.0
+                          else
+                              0.22 *
+                                  exp(-5 * since) *
+                                  sin(2 * PI * 261.6 * 2.0.pow(notes[k] / 12.0) * since) *
+                                  min(1.0, since * 200)
+                      }
+                      .f
+              }
+
+          // Two bytes a sample, and words of 223 bytes with 32 spares.
+          val code = ReedSolomon(32)
+          val count = 2 * tune.size / 223 + 1
+          val sheet = Interleaved(code, count)
+
+          var dealt = true
+          var at = 0.42
+          var long = 0.10
+
+          // The place on the disc of each byte of each word. Dealt out, neighbours on the disc are in different words.
+          fun place(word: Int, k: Int) = if (dealt) word + k * count else word * 255 + k
+
+          fun play() {
+              // Lay the sound along the disc, leaving out the places that are for spares.
+              val room = sheet.room
+              val inWord = IntArray(sheet.size).also { for (w in 0..<count) for (k in 0..254) it[place(w, k)] = w + k * count }
+              val order = inWord.filter { it < room }.toIntArray()
+              val samples = ShortArray(tune.size) { (tune[it] * 32767).toInt().coerceIn(-32768, 32767).toShort() }
+              val data = ByteArray(room)
+              for (i in 0..<2 * tune.size) data[order[i]] = (samples[i / 2].toInt() shr (8 * (i % 2))).toByte()
+
+              val came = sheet.protect(data)
+              val from = (at * sheet.size).toInt()
+              val holes = BooleanArray(sheet.size)
+              for (i in from..<min(sheet.size, from + (long * sheet.size).toInt())) {
+                  holes[inWord[i]] = true
+                  came[inWord[i]] = 0
+              }
+              val mended = sheet.mend(came, holes)
+
+              // Back to samples. A sample with either of its bytes gone is silent.
+              fun heard(bytes: ByteArray, gone: BooleanArray) = FloatArray(tune.size) {
+                  val low = order[2 * it]
+                  val high = order[2 * it + 1]
+                  if (gone[low] || gone[high]) Float.NaN
+                  else ((bytes[high].toInt() shl 8) or (bytes[low].toInt() and 255)) / 32767f
+              }
+              val before = heard(came, holes)
+              val after = heard(mended.bytes, mended.lost)
+              draw(before, after, IntArray(count) { w -> (0..254).count { holes[w + it * count] } })
+              display("before", wav(before))
+              display("after", wav(after))
+          }
+          fun wav(samples: FloatArray) =
+              WavFloatArrayWriter.encodeMono16(FloatArray(samples.size) { if (samples[it].isNaN()) 0f else samples[it] }, rate)
+
+          val W = 760.0
+          val H = 440.0
+          fun block(x: Double, y: Double, w: Double, h: Double, ink: Vec4) = fline {
+              rect(x, y, w, h)
+              filled = true
+              stroked = false
+              color = ink
+          }
+
+          fun words(s: String, x: Double, y: Double, size: Double, ink: Vec4, anchor: String = "middle") = fline {
+              moveTo(x, y)
+              lineTo(x + 0.1, y)
+              color = vec(0, 0, 0, 0)
+              caption = LineCaption(s, x, y, size = size, color = ink, anchor = anchor, baseline = "middle")
+          }
+
+          fun faded(c: Vec4, a: Double) = vec(c.x, c.y, c.z, a)
+          val white = vec(1, 1, 1, 1)
+          val orange = vec(1.0, 0.45, 0.1, 1.0)
+          val cyan = vec(0.4, 0.9, 1.0, 1.0)
+
+          fun draw(before: FloatArray, after: FloatArray, holes: IntArray) {
+              val out: MutableList<FLine> = [block(0.0, 0.0, W, H, vec(0.04, 0.05, 0.08, 1.0))]
+              val wide = W - 32
+              fun wave(y: Double, samples: FloatArray) {
+                  val columns = 364
+                  for (c in 0..<columns) {
+                      val part = samples.slice(c * samples.size / columns..<(c + 1) * samples.size / columns)
+                      val x = 16 + c * wide / columns
+                      if (part.any { it.isNaN() }) out += block(x, y - 46, 2.05, 92.0, faded(orange, 0.85))
+                      else
+                          part.maxOf { abs(it) }.let { out += block(x, y - 1 - 60 * it, 1.4, 2 + 120.0 * it, faded(white, 0.85)) }
+                  }
+              }
+              out += words("what is left of it", 16.0, 18.0, 16.0, faded(white, 0.5), "start")
+              wave(78.0, before)
+              out += words("holes in each of the $count words", 16.0, 156.0, 16.0, faded(white, 0.5), "start")
+              val floor = 282.0
+              fun up(n: Int) = 100.0 * n / 255
+              for ((w, n) in holes.withIndex()) if (n > 0)
+                  out += block(16 + w * wide / count, floor - up(n), wide / count + 0.1, up(n), if (n > 32) orange else cyan)
+              out += block(16.0, floor, wide, 1.0, faded(white, 0.3))
+              out += block(16.0, floor - up(32), wide, 1.0, white)
+              out += words("the white line is 32, the most a word can stand", W - 16, 156.0, 16.0, faded(white, 0.5), "end")
+              out += words("mended", 16.0, 316.0, 16.0, faded(white, 0.5), "start")
+              wave(376.0, after)
+              lines(
+                  out,
+                  channel = "disc",
+                  w = W,
+                  h = H,
+                  framing = LinesFraming.fixed(0.0, 0.0, W, H),
+                  sizePanel = true,
+                  onDrag = {
+                      at = ((it.x - 16) / wide - long / 2).coerceIn(0.0, 0.95)
+                      changed = true
+                  },
+              )
+          }
+
+          var changed = true
+          controlGroup {
+              slider("how long a scratch", 0.0, 0.3, initialValue = long) {
+                  long = it
+                  changed = true
+              }
+              checkbox("one word after another, not dealt out", !dealt) {
+                  dealt = !it
+                  changed = true
+              }
+          }
+          loop {
+              if (changed) {
+                  changed = false
+                  play()
+              }
+              delay(50)
+          }
+  - create:
+      box: mending_cliff
+      name: cliff
+      frame: { x: 3920.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.math.coding.*
+          import kotlin.random.Random
+
+          // Knock out whole tiles, one at a time. Up to the limit nothing shows. One more, and nothing comes back.
+          val photo = imgFromFile("public/docs/assets/madp_tetra/tabby_cat.jpg").crop(0, 0, 455, 341).resize(480, 360)
+
+          // The same tiles as before: 12 columns of picture and 5 of spares, 40 by 24 pixels each.
+          val words = 40 * 24 * 3
+          fun at(x: Int, y: Int) = (x / 40 * 15 + y / 24) * words + (y % 24 * 40 + x % 40) * 3
+          val code = Interleaved(ReedSolomon(75), words)
+          val sent = code.protect(
+              ByteArray(code.room).also {
+                  for (y in 0..<360) for (x in 0..<480) for (c in 0..2) it[at(x, y) + c] =
+                      (photo.data[(y * 480 + x) * 3 + c] * 255).roundToInt().toByte()
+              },
+          )
+
+          var gone = 75
+          var told = true
+          val order = (0..<255).shuffled(Random(4))
+
+          fun draw() {
+              val out = order.take(gone).toSet()
+              val noise = Random(1).nextBytes(code.size)
+              val came = ByteArray(code.size) { if (it / words in out) noise[it] else sent[it] }
+              val mended = code.mend(came, if (told) BooleanArray(code.size) { it / words in out } else null)
+              show(came, mended, if (told) 75 else 37)
+          }
+
+          val W = 680.0
+          val H = 730.0
+          val white = vec(1, 1, 1, 1)
+          val orange = vec(1.0, 0.45, 0.1, 1.0)
+          fun faded(c: Vec4, a: Double) = vec(c.x, c.y, c.z, a)
+          fun words(s: String, y: Double, size: Double, ink: Vec4) = fline {
+              moveTo(500, y)
+              lineTo(500.1, y)
+              color = vec(0, 0, 0, 0)
+              caption = LineCaption(s, 500.0, y, size = size, color = ink, anchor = "start", baseline = "middle")
+          }
+
+          fun show(came: ByteArray, mended: Repair, limit: Int) {
+              val picture = Img(680, 730, 3, FloatArray(680 * 730 * 3))
+              fun put(x: Int, y: Int, from: ByteArray?, i: Int) {
+                  for (c in 0..2) picture.data[(y * 680 + x) * 3 + c] =
+                      if (from == null) [0.04f, 0.05f, 0.08f][c] else (from[i + c].toInt() and 255) / 255f
+              }
+              for (y in 0..<360) for (x in 0..<680) {
+                  val i = at(x, y)
+                  // Where we are told which tiles are gone, they may as well be black.
+                  put(x, y, if (told && i / words in order.take(gone)) null else came, i)
+                  put(x, y + 370, if (x >= 480 || (told && mended.lost[i])) null else mended.bytes, i)
+                  if (y < 10) put(x, y + 360, null, 0)
+              }
+              val lines = [
+                  words("$gone tiles gone", 420.0, 24.0, orange),
+                  words(if (told) "it can stand $limit" else "it can find $limit", 452.0, 24.0, vec(0.4, 0.9, 1.0, 1.0)),
+                  words(
+                      if (mended.lostWords == 0) "every byte is back"
+                      else if (mended.lostWords == words) "not one word mends" else "${mended.lostWords} of $words lost",
+                      496.0,
+                      16.0,
+                      if (mended.lostWords == 0) white else orange,
+                  ),
+              ]
+              lines(
+                  lines,
+                  channel = "cliff",
+                  w = W,
+                  h = H,
+                  framing = LinesFraming.fixed(0.0, 0.0, W, H),
+                  sizePanel = true,
+                  under = picture,
+              )
+          }
+
+          controlGroup {
+              slider("tiles gone", 0.0, 100.0, step = 1.0, initialValue = gone.d) {
+                  gone = it.toInt()
+                  draw()
+              }
+              checkbox("nobody says which", !told) {
+                  told = !it
+                  draw()
+              }
+          }
+          draw()
+  - launch:
+      box: mending_tables
+      property: code
+  - launch:
+      box: mending_times
+      property: code
+  - launch:
+      box: mending_curve
+      property: code
+  - launch:
+      box: mending_scratch
+      property: code
+  - launch:
+      box: mending_cliff
+      property: code
+  - wait: pending
+  - execute:
+      box: mending_tables
+      type: fragment
+      code: |
+        ordinary = true
+        draw()
+        displayClose("controls")
+  - execute:
+      box: mending_times
+      type: fragment
+      code: |
+        by = 88
+        ordinary = true
+        draw()
+        displayClose("controls")
+  - execute:
+      box: mending_curve
+      type: fragment
+      code: |
+        lost += [2.0, 6.0]
+        draw()
+  - execute:
+      box: mending_scratch
+      type: fragment
+      code: |
+        dealt = false
+        changed = true
+        displayClose("controls")
+  - execute:
+      box: mending_cliff
+      type: fragment
+      code: |
+        gone = 76
+        draw()
+        displayClose("controls")
+  - wait: { frames: 30 }

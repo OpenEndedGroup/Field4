@@ -32,7 +32,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "public/docs"
 TRANSCRIPTS = ROOT / "dev_docs/agents/transcripts"
-DECKS = ("sound", "cameras", "lights", "mojo", "dasher")
+DECKS = ("sound", "cameras", "lights", "mojo", "dasher", "mending")
 # Every file this check reads, by its full repo path. The lander runs only the Python suites whose
 # checker names a changed file this way (check_staged_generated_artifacts._files_named_by_suites);
 # when these were built as f"explainer_{deck}.md", a branch that added three figures to the cameras
@@ -43,6 +43,7 @@ PAGES = {
     "lights": "public/docs/explainer_lights.md",
     "mojo": "public/docs/explainer_mojo.md",
     "dasher": "public/docs/explainer_dasher.md",
+    "mending": "public/docs/explainer_mending.md",
 }
 DECK_FILES = {
     "sound": "dev_docs/agents/transcripts/explainer_sound.yaml",
@@ -50,6 +51,7 @@ DECK_FILES = {
     "lights": "dev_docs/agents/transcripts/explainer_lights.yaml",
     "mojo": "dev_docs/agents/transcripts/explainer_mojo.yaml",
     "dasher": "dev_docs/agents/transcripts/explainer_dasher.yaml",
+    "mending": "dev_docs/agents/transcripts/explainer_mending.yaml",
 }
 # Figures that need several boxes are captured from a cut-down transcript; its boxes are the deck's too.
 CAPTURE_SETUPS = {
@@ -61,6 +63,10 @@ CAPTURE_SETUPS = {
     "dasher": (
         "dev_docs/agents/transcripts/docs_capture/explainer_dasher_still.yaml",
         "dev_docs/agents/transcripts/docs_capture/explainer_dasher_poster.yaml",
+    ),
+    "mending": (
+        "dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml",
+        "dev_docs/agents/transcripts/docs_capture/explainer_mending_drawn.yaml",
     ),
 }
 SHADERS = ("vertex", "fragment")
