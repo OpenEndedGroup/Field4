@@ -2,9 +2,9 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 30613 of 49570 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 30724 of 49710 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
-**2172 undocumented entry points** (types, top-level functions and values) and 15914 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
+**2172 undocumented entry points** (types, top-level functions and values) and 15932 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
 Ranking is by payoff, from signals the generator already has: files that a worked example page demonstrably calls come first, then types before functions before values, then the widest gaps. Write the KDoc next to the declaration, then run `./gradlew generateCodebaseReference` — the reference pages and this list both follow from the source.
 
@@ -286,6 +286,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [Patch.kt](../src/jvmMain/kotlin/afield/io/dmx/Patch.kt) | Lighting | dmx_lighting, chain_scene_to_light | 0 | 8 | 84% |
 | [I8080.kt](../src/jvmMain/kotlin/afield/lang/emu/I8080.kt) | Simulation | manchester_baby | 0 | 8 | 65% |
 | [RectSLSdfLook.kt](../src/jvmMain/kotlin/afield/lang/rectsl/RectSLSdfLook.kt) | Languages | rectsl_cheatsheet, rectsl_examples | 0 | 8 | 77% |
+| [SolidFaceFrames.kt](../src/jvmMain/kotlin/afield/lang/solidsl/SolidFaceFrames.kt) | Graphics | solid_notation | 0 | 8 | 46% |
 | [OpticalFlowOperation.kt](../src/jvmMain/kotlin/afield/media/vision/OpticalFlowOperation.kt) | Imaging | optical_flow | 0 | 8 | 55% |
 | [alife_weight_cube.kt](../src/jvmMain/kotlin/afield/simulation/agents/alife_weight_cube.kt) | Simulation | braitenberg_vehicles, agent_transcripts | 0 | 8 | 73% |
 | [SequentialLens.kt](../src/jvmMain/kotlin/afield/simulation/optics/SequentialLens.kt) | Simulation | explainer_cameras | 0 | 8 | 80% |
@@ -321,7 +322,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [SolidScene.kt](../src/jvmMain/kotlin/afield/lang/solidsl/study/SolidScene.kt) | Graphics | solid_conversation | 0 | 6 | 71% |
 | [RbfSdfReconstruction.kt](../src/jvmMain/kotlin/afield/math/functions/RbfSdfReconstruction.kt) | Math | functions_examples | 0 | 6 | 87% |
 | [Trajectory.kt](../src/jvmMain/kotlin/afield/math/oracle/Trajectory.kt) | Math | temporal_memory | 0 | 6 | 78% |
-| [imaging.kt](../src/jvmMain/kotlin/afield/media/image/imaging.kt) | Imaging | imaging_examples, optimal_transport, glass_pictures | 0 | 6 | 91% |
+| [imaging.kt](../src/jvmMain/kotlin/afield/media/image/imaging.kt) | Imaging | imaging_examples, drawn_currents, optimal_transport | 0 | 6 | 91% |
 | [alife_vehicles.kt](../src/jvmMain/kotlin/afield/simulation/agents/alife_vehicles.kt) | Simulation | braitenberg_vehicles, agent_transcripts | 0 | 6 | 92% |
 | [ControlPresets.kt](../src/jvmMain/kotlin/afield/ui/output/ControlPresets.kt) | Visualization | visualizers | 0 | 6 | 84% |
 | [OnnxRuntime.kt](../src/jvmMain/kotlin/afield/ai/inference/onnx/OnnxRuntime.kt) | Machine learning | onnx | 0 | 5 | 76% |
@@ -353,6 +354,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [Gezira.kt](../src/jvmMain/kotlin/afield/graphics/nile/Gezira.kt) | Graphics | afield_four_graphics | 0 | 4 | 90% |
 | [PathTraceGpuSmoke.kt](../src/jvmMain/kotlin/afield/graphics/scene/fabricated/PathTraceGpuSmoke.kt) | Renderers | path_tracing | 0 | 4 | 55% |
 | [Timecode.kt](../src/jvmMain/kotlin/afield/io/timecode/Timecode.kt) | Networking | smpte_timecode | 0 | 4 | 73% |
+| [SolidFaces.kt](../src/jvmMain/kotlin/afield/lang/solidsl/SolidFaces.kt) | Graphics | solid_notation | 0 | 4 | 71% |
 | [ContextModel.kt](../src/jvmMain/kotlin/afield/math/coding/ContextModel.kt) | Math | explainer_dasher | 0 | 4 | 73% |
 | [alife_vehicle_brains.kt](../src/jvmMain/kotlin/afield/simulation/agents/alife_vehicle_brains.kt) | ALife | braitenberg_vehicles | 0 | 4 | 94% |
 | [WalkOnSpheres.kt](../src/jvmMain/kotlin/afield/simulation/pde/WalkOnSpheres.kt) | Simulation | walk_on_spheres | 0 | 4 | 77% |
@@ -958,6 +960,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [LogoLanguage.kt](../src/jvmMain/kotlin/afield/lang/logo/LogoLanguage.kt) | Languages | — | 0 | 6 | 57% |
 | [PostScriptLanguage.kt](../src/jvmMain/kotlin/afield/lang/postscript/PostScriptLanguage.kt) | Languages | — | 0 | 6 | 50% |
 | [RectSLPrograms.kt](../src/jvmMain/kotlin/afield/lang/rectsl/study/RectSLPrograms.kt) | Languages | — | 0 | 6 | 86% |
+| [SolidMates.kt](../src/jvmMain/kotlin/afield/lang/solidsl/SolidMates.kt) | Graphics | — | 0 | 6 | 76% |
 | [StackSLSemantics.kt](../src/jvmMain/kotlin/afield/lang/stacksl/StackSLSemantics.kt) | Languages | — | 0 | 6 | 40% |
 | [StackSLGpu.kt](../src/jvmMain/kotlin/afield/lang/stacksl/study/StackSLGpu.kt) | Languages | — | 0 | 6 | 50% |
 | [FieldEncodeProcess.kt](../src/jvmMain/kotlin/afield/media/stream/FieldEncodeProcess.kt) | Imaging | — | 0 | 6 | 60% |
@@ -1187,7 +1190,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [StudyReport.kt](../src/jvmMain/kotlin/afield/study/evidence/StudyReport.kt) | Workspace | — | 0 | 2 | 33% |
 | [StudyKnob.kt](../src/jvmMain/kotlin/afield/study/ui/StudyKnob.kt) | Workspace | — | 0 | 2 | 81% |
 | [Ai4ChatAutocomplete.kt](../src/jvmMain/kotlin/afield/ai/completion/Ai4ChatAutocomplete.kt) | AI4 | — | 0 | 1 | 75% |
-| [AiImageBlobs.kt](../src/jvmMain/kotlin/afield/ai/conversation/AiImageBlobs.kt) | AI4 | — | 0 | 1 | 88% |
+| [AiImageBlobs.kt](../src/jvmMain/kotlin/afield/ai/conversation/AiImageBlobs.kt) | AI4 | — | 0 | 1 | 92% |
 | [ClipSmokeTest.kt](../src/jvmMain/kotlin/afield/ai/inference/onnx/ClipSmokeTest.kt) | Machine learning | — | 0 | 1 | 50% |
 | [LpipsSmokeTest.kt](../src/jvmMain/kotlin/afield/ai/inference/onnx/LpipsSmokeTest.kt) | Machine learning | — | 0 | 1 | 50% |
 | [OnnxSmokeTest.kt](../src/jvmMain/kotlin/afield/ai/inference/onnx/OnnxSmokeTest.kt) | Machine learning | — | 0 | 1 | 50% |

@@ -264,12 +264,13 @@ class ChartTest {
             wrapped[0] >= -4.0 && wrapped[1] >= -4.0 && wrapped[2] <= 784.0 && wrapped[3] <= 444.0,
             "a wrapped figure must fit its own 780x440 frame; it drew ${wrapped.toList()}"
         )
-        // The counterfactual, and the number that matters: unwrapped it was 1240 px wide, so a panel
-        // fitting those bounds drew a 780 px figure at 63% of its declared size.
+        // The counterfactual, and the number that matters: unwrapped it is 1035 px wide in Iosevka and
+        // 1240 in the wider fallback face, so a panel fitting those bounds drew a 780 px figure at 75%
+        // or 63% of its declared size.
         val unwrapped = drawnBox(figure(clip = false))
         val looseWidth = unwrapped[2] - unwrapped[0]
-        assertTrue(looseWidth > 1200.0, "unwrapped, this note must overhang badly; it was $looseWidth px wide")
-        assertTrue(780.0 / looseWidth < 0.70, "unwrapped, the figure must shrink below 70%; it was ${780.0 / looseWidth}")
+        assertTrue(looseWidth > 975.0, "unwrapped, this note must overhang badly; it was $looseWidth px wide")
+        assertTrue(780.0 / looseWidth < 0.80, "unwrapped, the figure must shrink below 80%; it was ${780.0 / looseWidth}")
     }
 
     @Test

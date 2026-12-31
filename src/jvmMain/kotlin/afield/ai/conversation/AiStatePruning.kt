@@ -105,3 +105,9 @@ fun Box.pruneAiStates(keepPerBranch: Int = 3, dryRun: Boolean = true): AiStatePr
     val folder = AiStateBlobs.folderFor(this) ?: return null
     return AiStatePruning.sweep(folder, AiStatePruning.retained(AiStatePruning.sessionsOf(this), keepPerBranch), dryRun)
 }
+
+/**
+ * Free the disk taken by chat pictures in this document's `ai4_blobs/` that no chat, backup or file of the
+ * document names ([AiImageBlobs.sweepPictures]); reports only unless [dryRun] is false.
+ */
+fun Box.pruneAiPictures(dryRun: Boolean = true): AiImageBlobs.Pruned? = AiImageBlobs.sweepPictures(this, dryRun)

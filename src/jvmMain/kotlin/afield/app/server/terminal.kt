@@ -392,7 +392,7 @@ private val setWindowSizeIoctl: MethodHandle by lazy {
 }
 
 private object TerminalSessions {
-    private const val MAX_RUNNING = 4
+    private const val MAX_RUNNING = 16
     private const val MAX_KEPT = 12
     private val sessions = LinkedHashMap<String, TerminalSession>()
 

@@ -1033,7 +1033,8 @@ The guessing here is a standard method, prediction by partial matching, a plaine
 - [A language model built by hand](explainer_transformer.md) is about where good guesses come from.
 - [Pictures that mend themselves](explainer_mending.md) adds bytes instead of taking them out, so that a picture can lose some.
 - [Where the bytes of a GIF go](explainer_gif.md) packs pictures with a dictionary instead of a guess.
-- [Local AI](local_ai.md) runs a much better guesser on your own machine.
+- [Local AI](local_ai.md) connects Field to a language model on your own machine, a much better guesser than counting letters.
+- [A pen that expects what comes next](learned_pen.md#what-the-pen-expects-next) is the same idea with a learned guesser for handwriting.
 - [Sound](sound.md) has better instruments to put behind the notes.
 - Things to try: steer through your own diary; give the tunes box a song of yours twice over, so that it leans that way; add a habit that draws
   your initial; make the *things* the colours of a painting, or the steps of a dance.

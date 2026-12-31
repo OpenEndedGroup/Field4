@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-28T12:50:07.793Z",
+  "capturedAt": "2026-12-31T11:55:35.667Z",
   "documentName": "explainer_machines",
   "outputs": [
     {
@@ -200,7 +200,7 @@
       "warnings": [],
       "kinds": [],
       "width": 299,
-      "height": 40,
+      "height": 45,
       "path": "outputs/17.html"
     },
     {

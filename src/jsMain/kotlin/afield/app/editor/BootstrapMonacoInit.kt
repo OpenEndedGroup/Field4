@@ -196,6 +196,8 @@ internal fun monacoInstallPropertySwitchActions(monaco: dynamic, ed: dynamic) {
     disposePropertySwitchActions(w.propertyActionDisposables)
     ed.afieldPropertySwitchActionsInstalled = true
 
+    // stackSL and rectSL have no default key: they once shared Alt-M with "code", and the last one
+    // registered (rectSL) won, so Alt-M switched to RectSL. Bind them in keybindings.yaml if wanted.
     // By name, as quickpick.js's palettePropertySwitchKeybindings has them. These were once matched
     // to monacoPropertyNames by position, and inserting "msl" silently moved Alt-P and Alt-D down
     // one property each.
@@ -203,8 +205,6 @@ internal fun monacoInstallPropertySwitchActions(monaco: dynamic, ed: dynamic) {
         "code" to monaco.KeyCode.KeyM,
         "vertex" to monaco.KeyCode.KeyV,
         "fragment" to monaco.KeyCode.KeyF,
-        "stackSL" to monaco.KeyCode.KeyM,
-        "rectSL" to monaco.KeyCode.KeyM,
         "vertex_fragment" to monaco.KeyCode.KeyP,
         "compute" to monaco.KeyCode.KeyD
     )

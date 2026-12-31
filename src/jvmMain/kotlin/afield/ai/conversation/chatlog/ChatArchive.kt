@@ -1,6 +1,7 @@
 package afield.ai.conversation.chatlog
 
 import afield.ai.conversation.AiChatBlock
+import afield.ai.conversation.AiImageBlobs
 import afield.ai.conversation.AiChatImage
 import afield.ai.conversation.AiChatToolCall
 import afield.ai.conversation.AiChatToolFamilies
@@ -104,10 +105,10 @@ object ChatArchive {
     private val dataUrl = Regex("data:image/([a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)")
 
     /** Data URLs replaced by the `ai4img:` references `AiImageBlobs.extract` would give them. */
-    internal fun asBlobRefs(markdown: String): String = dataUrl.replace(markdown) { m ->
+    internal fun asBlobRefs(markdown: String): String = AiImageBlobs.canonical(dataUrl.replace(markdown) { m ->
         val (type, data) = m.destructured
         "ai4img:${sha256Hex(data).take(16)}.$type"
-    }
+    })
 
     fun tree(chat: StoredChat, families: AiChatToolFamilies = ChatToolFamilies.default): ChatTree {
         val lines = chat.session.lineSequence().filter { it.isNotBlank() }.mapNotNull {

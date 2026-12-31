@@ -193,8 +193,8 @@ fun Box.lines(
     transition: Double = 0.0,
     onView: ((LinesViewEvent) -> Unit)? = null,
     sizePanel: Boolean = false,
-    onEditCommitted: ((List<FLine>) -> Unit)? = null,
     under: Img? = null,
+    onEditCommitted: ((List<FLine>) -> Unit)? = null,
 ): EditableFLineViewState? {
     require(under == null || w > 0 && h > 0) { "a picture under lines needs a size: give w and h" }
     val lines = m.asList().renderableLines()
@@ -257,8 +257,8 @@ fun Box.lines(
     transition: Double = 0.0,
     onView: ((LinesViewEvent) -> Unit)? = null,
     sizePanel: Boolean = false,
-    onEditCommitted: ((List<FLine>) -> Unit)? = null,
     under: Img? = null,
+    onEditCommitted: ((List<FLine>) -> Unit)? = null,
 ): EditableFLineViewState? {
     require(under == null || w > 0 && h > 0) { "a picture under lines needs a size: give w and h" }
     val lines = m.renderableLines()

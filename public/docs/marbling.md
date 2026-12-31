@@ -585,6 +585,8 @@ The same method works for any function that bends a line, not only these: see
 
 - Open the [marbling starting point](agent_transcripts.md#marbling) to change these sheets, or to
   play with the one under *With your own hands*.
+- [Draw a current](drawn_currents.md) turns a line into a stream that carries the ink along it, and keeps it inside a pond
+  if you draw one.
 - [FLine examples](fline_examples.md) has everything else you can do with the curves: cut them against
   other shapes, thicken them, morph between two sheets.
 - [Drawing and Notation](drawing_and_notation.md) and [Drawing on iPad](drawing_on.md) bring in hand-drawn

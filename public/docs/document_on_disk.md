@@ -159,10 +159,13 @@ writes each picture once, as an ordinary PNG or JPEG in the document's `ai4_blob
 chat names it where it was shown:
 
 ```diffstatic {data-lang=text}
-![tool image](ai4img:2e830bad36f29af5.jpeg)
+![tool image](ai4_blobs/2e830bad36f29af5.jpeg)
 ```
 
-The chat's backups, `document.md` and `<box>_ai4_session_.jsonl` hold the same short references. In
+That is an ordinary relative link, so any Markdown viewer that opens the chat's file from the document
+folder draws the pictures. The session file, `<box>_ai4_session_.jsonl`, writes the same picture as
+`ai4img:2e830bad36f29af5.jpeg`, a name only Field reads, because it is JSON and no viewer shows it. The
+chat's backups and `document.md` hold the short references too. In
 one real document with 67 pictures, a save after a chat message wrote 272 MB before this and
 1.8 MB after, and took 0.3 to 0.9 seconds instead of 2 to 5.5.
 
@@ -170,11 +173,35 @@ In Field, opening the document puts the pictures back into the chat.
 Copying a box, saving a template file and exporting a document carry the pictures themselves, so
 those work without the folder.
 
-**Keep `ai4_blobs` with the document.** If you copy a document by hand, copy the whole folder.
+**Keep `ai4_blobs` with the document.** If you copy a document by hand, copy the whole folder, or the
+chat's file and the folder together so that the relative links still resolve.
 A picture whose file is missing or damaged is shown in the chat as "Picture missing or damaged",
 with the name of the file. Field keeps the reference when it saves, so if you put the file back and
-reopen the document, the picture returns. Field never deletes anything from the folder, because
-backups and rewound turns still name those files.
+reopen the document, the picture returns.
+
+### Clearing out pictures nothing uses
+
+The first time a chat in a document stores a picture in a session, Field deletes the files in
+`ai4_blobs` that nothing names. A file stays if any of these holds:
+
+- a chat or session tree open in the document names it, including a branch you rewound away from;
+- any text file of the document names it: the chat's file, its session file, `document.md`,
+  `metadata.edn` or any backup, which is what **History** restores from;
+- Field stored or read it earlier in this session;
+- it was written in the last 24 hours.
+
+The saved box states in `ai4_blobs/state` are read as well, unpacked, in case one holds the text of a chat. When a
+sweep removes anything, the server log (channel `info,save`) says how many files, which ones and how many megabytes.
+
+So the folder shrinks only as the backups that named a picture age out. To see what would go, or to run it
+yourself from a box, call `pruneAiPictures`; it reports and deletes nothing unless you pass `dryRun = false`:
+
+```diffstatic {data-lang=kotlin}
+println(thisBox.pruneAiPictures())
+```
+
+A blob a backup still names stays even if you cleared the chat, and a blob you deleted by hand is not
+a loss Field repairs: the chat reports "Picture missing or damaged" as described above.
 
 A picture that Field cannot store there, for example because the disk is full, stays inside the
 chat's own file, and the next save tries again.
@@ -191,8 +218,17 @@ work in the older one:
 - A box that you copy there into another document, save as a template or export takes the
   references without the pictures.
 
-Another Markdown viewer shows the pictures in `document.md` and in the chat's file as broken images
-too, because only Field reads `ai4img:` references. The files in `ai4_blobs` open anywhere.
+**A Field from before 31 December 2026 cannot show a chat file written in the new spelling.** It does not
+recognise `ai4_blobs/...` as a picture of the chat: the transcript shows broken images, and the link stays as written when it saves. Open such a document in a current Field to see the pictures. Nothing is lost,
+because the files in `ai4_blobs` are the same ones.
+
+A chat file written before this change names its pictures `ai4img:...`; Field reads both, and writes the
+relative link the next time the chat is saved. In `document.md` the chat is not shown as Markdown, so
+there is nothing to draw. The files in `ai4_blobs` open anywhere.
+
+Opening a turn used to send the browser the whole chat again, pictures included, before the reply began to
+stream. Now it sends only what the panel does not already show, after the panel has checked that it
+holds the same start; if it does not, it asks for the chat whole, as before.
 
 [`AiImageBlobs`](reference/ai4.md#aiimageblobs-kt-aiimageblobs) does the conversion, and its
 documentation says when it refuses to make one.

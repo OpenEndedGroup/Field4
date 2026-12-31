@@ -14,7 +14,7 @@ Where the neighbours are. [Solvers](solvers.md) is Ceres, which finds the shape 
 
 The prose, with pictures: [Physics: particles, constraints and cloth](../physics.md) for the real-time stack — read it before touching `stiffness`, because it and `iterations` are not two knobs — and [Filling a solid: tetrahedral meshing with TetGen](../tetgen.md) for the meshing and the route into Kratos. Four loadable Kratos documents (thermal, flow, structural and the parameter study) and the cloth starting point are in the [Agent Transcript Gallery](../agent_transcripts.md); [Frames and the Animation Loop](../animation_time_model.md) explains why an integrator wants a fixed `dt`. `dev_docs/TETGEN.md` carries the mesher comparison that chose this route.
 
-82 source file(s), 2672 public symbol(s), 1785 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+85 source file(s), 2700 public symbol(s), 1812 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1585,6 +1585,102 @@ The genetic algorithm itself: where a creature comes from, how one is scored, an
 | <a id="creatures-kt--creatureevolution--evolvesuspend"></a>[<code class="highlight"><span class="k">suspend</span> <span class="k">fun</span> <span class="nf">evolveSuspend</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nc">EvolutionConfig</span> <span class="o">=</span> <span class="nc">EvolutionConfig</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">controller</span><span class="p">:</span> <span class="nc">EvolutionController</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">onGeneration</span><span class="p">:</span> <span class="k">suspend</span> <span class="p">(</span><span class="nc">EvolutionUpdate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="p">)</span><span class="p">:</span> <span class="nc">EvolutionResult</span></code>](source/jvmMain/afield/simulation/creatures/Creatures/#L1208) | [`evolve`](simulation.md#creatures-kt--creatureevolution--evolve) for a coroutine: the same run, suspending instead of blocking, with a suspending `onGeneration`. |
 | <a id="creatures-kt--creatureevolution--evolveflow"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">evolveFlow</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nc">EvolutionConfig</span> <span class="o">=</span> <span class="nc">EvolutionConfig</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">controller</span><span class="p">:</span> <span class="nc">EvolutionController</span> <span class="o">=</span> <span class="nc">EvolutionController</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">:</span> <span class="nc">Flow</span><span class="p">&lt;</span><span class="nc">EvolutionUpdate</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/creatures/Creatures/#L1227) | The evolution as a cold `kotlinx.coroutines.flow.Flow` of [`EvolutionUpdate`](simulation.md#creatures-kt-evolutionupdate), one per generation, which is usually what a box wants: collect it and redraw the champion as the generations arrive. |
 
+## Current.kt { #current-kt }
+
+A flow made of soft swirls, which can be drawn, dragged, added together and carried lines through.
+
+An [`Eddy`](simulation.md#current-kt-eddy) turns whatever is inside its radius, and does nothing outside. A [`Current`](simulation.md#current-kt-current) is a list of them with an
+optional steady drift, and says how fast and which way it moves at any point:
+
+```diffstatic {data-lang=kotlin}
+val pool = Current([Eddy(200, 150, radius = 120, speed = 80), Eddy(330, 180, radius = 90, speed = -60)])
+pool.velocity(vec(240, 150))     // units a second
+val later = pool.carry(2.0)(ring) // the FLine called ring, two seconds on
+```
+
+No eddy creates or destroys fluid, so no sum of them does. That holds exactly, and there is nothing to solve for:
+the velocity is the turned gradient of a stream function, `ψ = Σ s h² φ(|x - c| / h)`, with
+`φ(r) = (1 - r)⁶ (35r² + 18r + 3)`, Wendland's C⁴ function, which is 0 from `r = 1` on. Two derivatives of the velocity are
+continuous everywhere, the edges of the eddies included.
+
+[`currentAlong`](simulation.md#drawncurrent-kt--currentalong) makes a current that follows an FLine, [`walledBy`](simulation.md#drawncurrent-kt--walledby) stops one from crossing an outline, and [`currentHere`](graphics.md#shadercurrent-kt--currenthere) gives
+one to a shader. This is a way of describing a flow. It is not a simulation of a fluid: nothing here has momentum, pressure or
+viscosity.
+
+The idea of building a flow from compact divergence-free kernels comes from "SimDFKs", https://arxiv.org/abs/2601.17693, which
+fits thousands of them to the equations of a fluid at each step.
+
+Tests: `CurrentTest`.
+
+`src/jvmMain/kotlin/afield/simulation/flow/Current.kt` — [read the source](source/jvmMain/afield/simulation/flow/Current/)
+
+**Used in:** [Draw a current](../drawn_currents.md)
+
+### Eddy { #current-kt-eddy }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Eddy</span><span class="p">(</span><span class="k">val</span> <span class="n">x</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">speed</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/Current/#L59)
+
+A soft swirl: it turns what is near ([`x`](math.md#linalg-kt--x), `y`), and nothing further than `radius` away.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="current-kt--eddy--center"></a>[<code class="highlight"><span class="k">val</span> <span class="n">center</span><span class="p">:</span> <span class="nc">Vec2</span></code>](source/jvmMain/afield/simulation/flow/Current/#L69) | The centre as a point. |
+| <a id="current-kt--eddy--strength"></a>[<code class="highlight"><span class="k">val</span> <span class="n">strength</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/simulation/flow/Current/#L72) | The number that multiplies the kernel: `s` in `ψ = s h² φ(r)`. Its middle turns at `56 s` radians a second. |
+| <a id="current-kt--eddy--at"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">at</span><span class="p">(</span><span class="n">center</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/Current/#L75) | This eddy with its centre at `center`. |
+| <a id="current-kt--eddy-companion--fastest"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">FASTEST</span></code>](source/jvmMain/afield/simulation/flow/Current/#L79) | How far out an eddy is fastest, as a fraction of its radius. |
+
+### Current { #current-kt-current }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">Current</span><span class="p">(</span><span class="k">val</span> <span class="n">eddies</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Eddy</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">drift</span><span class="p">:</span> <span class="nc">Vec2</span> <span class="o">=</span> <span class="nf">vec</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/Current/#L150)
+
+A flow that is the sum of its `eddies` and a steady `drift`. It never creates or destroys fluid.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="current-kt--current--velocity"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">velocity</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">)</span><span class="p">:</span> <span class="nc">Vec2</span></code>](source/jvmMain/afield/simulation/flow/Current/#L202) | How fast, and which way, the flow moves at `p`. |
+| <a id="current-kt--current--gradient"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">gradient</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">)</span><span class="p">:</span> <span class="nc">DoubleArray</span></code>](source/jvmMain/afield/simulation/flow/Current/#L205) | How the velocity `(u, v)` changes around `p`: `[du/dx, du/dy, dv/dx, dv/dy]`. The first and the last always cancel. |
+| <a id="current-kt--current--vorticity"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">vorticity</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/simulation/flow/Current/#L208) | How fast the flow spins at `p`, twice its turning rate in radians a second. Positive turns from x towards y. |
+| <a id="current-kt--current--stream"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">stream</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/simulation/flow/Current/#L214) | The stream function at `p`. The flow runs along its contours, and the difference between two points is how much crosses any line drawn between them. |
+| <a id="current-kt--current--plus"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">plus</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="nc">Current</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/Current/#L217) | Both flows at once. |
+| [<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">plus</span><span class="p">(</span><span class="n">eddy</span><span class="p">:</span> <span class="nc">Eddy</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/Current/#L220) | This flow with one more eddy. |
+| <a id="current-kt--current--times"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">times</span><span class="p">(</span><span class="n">k</span><span class="p">:</span> <span class="nc">Number</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/Current/#L223) | This flow, `k` times as fast. Below 0 it runs backwards. |
+| <a id="current-kt--current--unaryminus"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">unaryMinus</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/Current/#L226) | This flow, backwards. |
+| <a id="current-kt--current--carry"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">carry</span><span class="p">(</span><span class="n">seconds</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nc">Int</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">MarblingMap</span></code>](source/jvmMain/afield/simulation/flow/Current/#L254) | Where the flow takes things in `seconds`, as a map of the plane. |
+| <a id="current-kt--current--path"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">path</span><span class="p">(</span><span class="n">from</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="n">seconds</span><span class="p">:</span> <span class="nc">Number</span><span class="p">)</span><span class="p">:</span> <span class="nc">FLine</span></code>](source/jvmMain/afield/simulation/flow/Current/#L261) | The way something dropped at `from` goes in the next `seconds`. Below 0 it is the way it came. |
+| <a id="current-kt--current--streamlines"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">streamlines</span><span class="p">(</span><span class="n">within</span><span class="p">:</span> <span class="nc">Rect</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">24</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="nf">max</span><span class="p">(</span><span class="n">within</span><span class="p">.</span><span class="n">w</span><span class="p">,</span> <span class="n">within</span><span class="p">.</span><span class="n">h</span><span class="p">)</span> <span class="p">/</span> <span class="mi">200</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/flow/Current/#L300) | Lines the flow runs along. They are contours of the stream function, so the same amount flows between each pair of neighbours, and where they crowd together it is fast. |
+| <a id="current-kt--current--toimg"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toImg</span><span class="p">(</span><span class="n">width</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">cell</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">Img</span></code>](source/jvmMain/afield/simulation/flow/Current/#L326) | The flow sampled on a grid of `width` by `height` points, `cell` apart, with u in the first channel and v in the second, as [VectorFieldTopology](graphics.md#vectorfieldtopology-kt-vectorfieldtopology) takes it. |
+| <a id="current-kt--current--adrift"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">adrift</span><span class="p">(</span><span class="n">seconds</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nc">Int</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">Current</span></code>](source/jvmMain/afield/simulation/flow/Current/#L346) | This current after `seconds` in which its eddies have carried each other: each centre goes where the flow takes it, and keeps its radius and its speed. Two eddies turning the same way circle each other, and two turning opposite ways travel side by side. |
+| <a id="current-kt--current--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/Current/#L364) |  |
+
+## DrawnCurrent.kt { #drawncurrent-kt }
+
+Currents that follow what you draw.
+
+[`currentAlong`](simulation.md#drawncurrent-kt--currentalong) places eddies on both sides of a line and finds the speeds that send the flow along it. [`walledBy`](simulation.md#drawncurrent-kt--walledby) adds eddies on an
+outline until nothing crosses it. Both are the same small calculation, [`fitCurrent`](simulation.md#drawncurrent-kt--fitcurrent): the eddies are given, the flow should have
+certain speeds in certain places, and the eddies' own speeds are unknown. The flow is a sum over the eddies, so that is a linear
+least-squares problem, solved once.
+
+`src/jvmMain/kotlin/afield/simulation/flow/DrawnCurrent.kt` — [read the source](source/jvmMain/afield/simulation/flow/DrawnCurrent/)
+
+**Used in:** [Draw a current](../drawn_currents.md)
+
+### Top-level functions { #drawncurrent-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="drawncurrent-kt--flowtargets"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">flowTargets</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="n">velocity</span><span class="p">:</span> <span class="nc">Vec2</span><span class="p">,</span> <span class="n">weight</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FlowTarget</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/flow/DrawnCurrent/#L32) | The targets that ask for the whole `velocity` at `p`. |
+| <a id="drawncurrent-kt--fitcurrent"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">fitCurrent</span><span class="p">(</span><span class="n">places</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Eddy</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">targets</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FlowTarget</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">ridge</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mi">1e</span><span class="p">-</span><span class="mi">4</span><span class="p">)</span><span class="p">:</span> <span class="nc">Current</span></code>](source/jvmMain/afield/simulation/flow/DrawnCurrent/#L46) | The current with eddies at these `places` that comes closest to `targets`. The speeds that the places have already are ignored. |
+| <a id="drawncurrent-kt--currentalong"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">currentAlong</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nc">FLine</span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">reach</span><span class="p">:</span> <span class="nc">Number</span> <span class="o">=</span> <span class="mi">8</span><span class="p">,</span> <span class="n">swell</span><span class="p">:</span> <span class="p">(</span><span class="nc">Double</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Number</span> <span class="o">=</span> <span class="p">{</span> <span class="mf">1.0</span> <span class="p">}</span><span class="p">)</span><span class="p">:</span> <span class="nc">Current</span></code>](source/jvmMain/afield/simulation/flow/DrawnCurrent/#L197) | A current that flows along `line`, from its start to its end. |
+| <a id="drawncurrent-kt--walledby"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Current</span><span class="p">.</span><span class="nf">walledBy</span><span class="p">(</span><span class="n">outline</span><span class="p">:</span> <span class="nc">FLine</span><span class="p">,</span> <span class="n">grain</span><span class="p">:</span> <span class="nc">Double</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">Current</span></code>](source/jvmMain/afield/simulation/flow/DrawnCurrent/#L242) | This current with eddies added along `outline`, so that it runs beside the outline and does not cross it. |
+| <a id="drawncurrent-kt--crossing"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Current</span><span class="p">.</span><span class="nf">crossing</span><span class="p">(</span><span class="n">outline</span><span class="p">:</span> <span class="nc">FLine</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/simulation/flow/DrawnCurrent/#L266) | The fastest that this current crosses `outline` anywhere, in units a second. |
+
+### FlowTarget { #drawncurrent-kt-flowtarget }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">FlowTarget</span><span class="p">(</span><span class="k">val</span> <span class="n">x</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">dx</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">dy</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">speed</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">weight</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/DrawnCurrent/#L29)
+
+Something asked of a flow: at ([`x`](math.md#linalg-kt--x), `y`) its velocity in the direction (`dx`, `dy`) should be [`speed`](patterns.md#patalgebra-kt--speed).
+
 ## FlowShaders.kt { #flowshaders-kt }
 
 Packaged GLSL helpers (`grain.glsl`, `strokes.glsl`, `motion.glsl`, `tiles.glsl`) for flow
@@ -1607,6 +1703,20 @@ Small shader functions; passes, resources and artistic controls remain editable 
 | --- | --- |
 | <a id="flowshaders-kt--flowshaders--source"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">source</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/simulation/flow/FlowShaders/#L19) |  |
 | <a id="flowshaders-kt--flowshaders--install"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/FlowShaders/#L28) | Explicitly register the packaged root, replacing a custom "flow" registration. Ordinary includes already have a built-in fallback, so documents need no setup call. |
+
+## ShaderCurrentGpuSmoke.kt { #shadercurrentgpusmoke-kt }
+
+`src/jvmMain/kotlin/afield/simulation/flow/ShaderCurrentGpuSmoke.kt` — [read the source](source/jvmMain/afield/simulation/flow/ShaderCurrentGpuSmoke/)
+
+### ShaderCurrentGpuSmoke { #shadercurrentgpusmoke-kt-shadercurrentgpusmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">ShaderCurrentGpuSmoke</span></code>](source/jvmMain/afield/simulation/flow/ShaderCurrentGpuSmoke/#L29)
+
+`#include "currents/<name>"` on a real GPU against Kotlin, at 4096 points, and again after the current has changed under the shader.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="shadercurrentgpusmoke-kt--shadercurrentgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/flow/ShaderCurrentGpuSmoke/#L73) | Run it and exit with 0 when it passes. |
 
 ## TileAtlasLayout.kt { #tileatlaslayout-kt }
 

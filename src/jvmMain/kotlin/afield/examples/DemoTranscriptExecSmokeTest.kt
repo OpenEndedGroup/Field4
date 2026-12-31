@@ -336,6 +336,8 @@ object DemoTranscriptExecSmokeTest {
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
+        // A chat with pictures written without a model; its file links ai4_blobs/ and pruning reports a dry run.
+        "ai4_chat_pictures_travel",
         // A marker sparkline and bop string, and a box printing the lines AI4 reads about them; CPU only.
         "ai4_marker_notes",
         // One CPU box rerun ten times; replay arms recordControl ten times and its count stays at 1.
@@ -832,6 +834,8 @@ object DemoTranscriptExecSmokeTest {
         // The solid_notation.md gallery and the geometry_from_disk.md repair demo, as starting points.
         // CPU only; the Manifold halves print an install message and fall back when it is absent.
         "solidsl_gallery",
+        // solid_notation.md#every-face-has-a-name: the clickable solid and the lamp, meshed and solved. CPU only.
+        "solidsl_faces",
         "mesh_repair_demo",
         // mesh_examples.md#distance-along-the-surface-and-carving-toolpaths: heat geodesics, isolines,
         // a spiral toolpath and roughing passes; pure CPU, three { } output.
@@ -1305,6 +1309,10 @@ object DemoTranscriptExecSmokeTest {
         // pixels are the `drawn-light-house` film in drawn_light.md; four.lit-drawing.smoke compares the
         // shader with the CPU sweep.
         "light_a_drawing",
+        // Currents drawn as lines: eight CPU boxes of ink, and 65,536 grains of a ParticleSketch on its own Window +
+        // Renderer. Its pictures are the captures of drawn_currents.md; four.currents.gpu compares the shader's
+        // flow with Kotlin's.
+        "drawn_currents",
         // Two-species ShaderPhysarumSystem with an attraction matrix plus TrailFollowers on a native
         // Window + Renderer; alife.physarum-gpu.smoke measures its territories and followers, and
         // its pixels are the `alife-stigmergy-species` docs capture.

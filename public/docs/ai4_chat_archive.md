@@ -52,7 +52,7 @@ The first glaze turned the canvas almost black. It lifted the blues back, restat
 
 A block can cite several stretches, separated by commas; the storm request in this lens cites
 both times it was asked. Pictures can be reused by their `ai4img:` reference, which names a file in the
-document's [`ai4_blobs` folder](document_on_disk.md#the-pictures-in-an-ai4-chat). Field checks that the
+document's [`ai4_blobs` folder](document_on_disk.md#the-pictures-in-an-ai4-chat). (A chat's own file links the same pictures as `ai4_blobs/<name>`, which the archive reads as the same reference, and which other Markdown viewers can draw.) Field checks that the
 addresses exist, but it cannot check whether a summary is accurate. `ChatLogViews.lensProblems`
 lists invalid citations, and `lensStats` reports coverage and length:
 

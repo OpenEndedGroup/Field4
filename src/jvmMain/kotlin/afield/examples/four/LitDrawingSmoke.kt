@@ -36,7 +36,7 @@ expect:
  *
  * The CPU sweep is itself checked against brute-force rays and a ruler in `DrawnLightTest`, so
  * agreement here carries those results over to the shader. Each size, wide and tall, is compared
- * with the blur, the packed directions and a bounce switched on. Two controls have to fail: a
+ * with the blur, the packed directions and a bounce switched on, and with 1 to 8 frames averaged. Two controls have to fail: a
  * shader with its two interpolation weights swapped, and one that reads its neighbour from the
  * wrong side.
  *
@@ -57,6 +57,10 @@ object LitDrawingSmoke {
             for ((w, h) in listOf(200 to 200, 333 to 190, 190 to 333, 640 to 512)) for (k in listOf(3, 8, 16)) {
                 val worst = compare(renderer, window, w, h, k, bounces = if (k == 8) 1 else 0)
                 expect(worst < 0.02, "$w x $h, $k directions: the GPU's light is the CPU's (rms $worst of the mean)")
+            }
+            for (n in listOf(1, 2, 3, 8)) {
+                val worst = compare(renderer, window, 200, 200, 8, frames = n)
+                expect(worst < 0.02, "$n frames averaged: the GPU's light is the CPU's (rms $worst of the mean)")
             }
             val good = LitDrawing.sweepShader(8)
             val swapped = good.replace("mix(straight, aside, d.x)", "mix(aside, straight, d.x)")
@@ -101,15 +105,18 @@ object LitDrawingSmoke {
         }
     }
 
-    private fun compare(renderer: Renderer, window: Window, w: Int, h: Int, k: Int, bounces: Int = 0, shader: String = LitDrawing.sweepShader(k)): Double {
+    private fun compare(renderer: Renderer, window: Window, w: Int, h: Int, k: Int, bounces: Int = 0, frames: Int = 4, shader: String = LitDrawing.sweepShader(k)): Double {
         val lit = LitDrawing(w, h, Rect(0.0, 0.0, 100.0, 100.0 * h / w), k, renderer, "smoke", shader = shader)
         lit.installInto()
         lit.bounces = bounces
+        lit.frames = frames
+        lit.softness = 2.0
+        lit.refinement = 0.5
         lit.draw { room() }
         val answer = lit.snapshot()
         pump(renderer, window) { answer.isDone }
         val gpu: LightField = answer.get()
-        val cpu = sweepLight(lit.scene, SweepDirections(k, lit.refinement), lit.softness, bounces)
+        val cpu = sweepLight(lit.scene, SweepDirections(k, lit.refinement), lit.softness, bounces, frames)
         var sum = 0.0; var mean = 0.0
         for (i in cpu.bins.indices) {
             val e = (gpu.bins[i] - cpu.bins[i]).toDouble()
@@ -143,16 +150,28 @@ object LitDrawingSmoke {
             repeat(6) { window.pollEvents(); renderer.render() }
             return lit.sweeps - before
         }
+        val all = lit.frames.toLong()
         sweepsIn(10) { lit.draw { room() } }
         val same = sweepsIn(20) { lit.draw { room() } }
         expect(same == 0L, "20 frames of the same drawing are not swept again ($same)")
         var x = 20.0
         val moving = sweepsIn(20) { x += 1; lit.draw { room(); lamp(x, 80, radius = 3) } }
-        expect(moving == 20L, "20 frames of a moving lamp are 20 sweeps ($moving)")
+        expect(moving == 20 + all - 1, "20 frames of a moving lamp are 20 sweeps, and ${all - 1} more to settle ($moving)")
         val back = sweepsIn(20) { lit.draw { room() } }
-        expect(back == 1L, "going back to the first drawing is one ($back)")
+        expect(back == all, "going back to the first drawing is $all, one a frame ($back)")
         val brighter = sweepsIn(20) { lit.draw { room(); ambient = vec(0.2, 0.2, 0.2) } }
-        expect(brighter == 1L, "a new ambient light is one ($brighter)")
+        expect(brighter == all, "a new ambient light is $all ($brighter)")
+        // at() after the averaging has run its course, one sweep a frame, against the whole answer at once
+        val places = (0 until 60).map { 4.0 + it * 1.5 to 60.0 }
+        val slowly = places.map { (x, y) -> lit.at(x, y).level }
+        val answer = lit.snapshot()
+        pump(renderer, window) { answer.isDone }
+        repeat(6) { window.pollEvents(); renderer.render() }
+        val off = places.indices.maxOf { abs(slowly[it] - lit.at(places[it].first, places[it].second).level) }
+        expect(off < 1e-3f, "a drawing left alone settles on the average of all $all sweeps (off by $off)")
+        lit.frames = 1
+        val single = sweepsIn(20) { lit.draw { room(); ambient = vec(0.2, 0.2, 0.2) } }
+        expect(single == 1L, "with averaging turned off, a change is one sweep ($single)")
     }
 
     /**

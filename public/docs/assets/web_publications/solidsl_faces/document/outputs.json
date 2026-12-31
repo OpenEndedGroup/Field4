@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-31T11:50:32.236Z",
+  "documentName": "solidsl_faces",
+  "outputs": [
+    {
+      "uid": "faces_click",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 760,
+      "height": 480,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "faces_click",
+      "channel": "the solid",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 154,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "faces_lamp",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 760,
+      "height": 560,
+      "path": "outputs/2.html"
+    }
+  ]
+}

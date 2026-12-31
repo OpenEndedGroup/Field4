@@ -384,6 +384,35 @@ With a house for a drawing, and some insects that ask it how bright they are:
 
 [Light a Drawing](drawn_light.md) has the house, and how the light is found.
 
+## Dust in a current
+
+`currentHere` gives a shader a flow that you have drawn. The shader includes it by name and asks it which way to go:
+
+```diffstatic {data-lang=kotlin}
+import afield.simulation.flow.*
+
+val stroke = fline {
+    moveTo(130, 620)
+    cubicTo(120, 80, 560, 40, 610, 380)
+}
+val river = currentAlong(stroke, speed = 170, width = 80)
+currentHere("river") { river }
+```
+
+```diffstatic {data-lang=glsl}
+#include "currents/river"
+
+vec2 v = river_velocity(p);
+```
+
+Here are 65,536 grains in one. Drag in the window and you add another stream:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_currents/dust.mp4" type="video/mp4">
+</video>
+
+[Draw a Current](drawn_currents.md) has the whole of it.
+
 ## Where to go from here
 
 - [Field 4 Graphics](afield_four_graphics.md) is the full walkthrough: buffers, cameras, compute
@@ -393,6 +422,8 @@ With a house for a drawing, and some insects that ask it how bright they are:
   window drew. Open **Welcome → Starting points → canonical_graphics** in Field to run them.
 - [Graphics in an Output Area](four_in_output_areas.md) has more on the view in the panel: sizes,
   re-running, sharing it between boxes, and Linux.
+- [Paint a shader by face](solid_notation.md#paint-a-shader-by-face) colours a solid by which piece of
+  the expression made each pixel, and inks its edges.
 
 Next on the Tour, [Looking at Data](tour_data.md) starts with values you can inspect in a box and
 works up to a live GPU probe.

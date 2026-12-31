@@ -1,6 +1,7 @@
 package afield.ai.conversation
 
 import afield.app.protocol.AiChatAppend
+import afield.app.protocol.AiChatBase
 import afield.app.protocol.AiChatLive
 import afield.app.protocol.Message
 import afield.app.protocol.payload
@@ -23,11 +24,15 @@ import afield.app.protocol.Set_output
  * [snapshot] answers with the transcript and the number it corresponds to.
  *
  * @param prefix the transcript before the reply; it must end where a transcript block can start.
+ * @param shown the transcript the panels showed before the turn; the first full send leaves out the start of [prefix] that it shares ([AiChatBase]).
  * @param send delivers a message to every client of the document. It is called under this object's lock, so the
  *   updates leave in the order they are numbered; it must not block.
  */
-internal class AiChatPanelStream(private val uid: String, prefix: String, private val send: (Message) -> Unit) {
+internal class AiChatPanelStream(private val uid: String, prefix: String, shown: String = "", private val send: (Message) -> Unit) {
     private var prefix = prefix
+
+    /** What every panel is known to show the start of: the transcript before the turn, then the prefix last sent whole. */
+    private var known = shown
     private var turn = newTurn()
     private var seq = -1
     private var tail = ""
@@ -44,7 +49,12 @@ internal class AiChatPanelStream(private val uid: String, prefix: String, privat
         if (seq < 0) {
             seq = 0
             tail = next
-            send(Message("set-output").payload(Set_output(uid, "outputarea", "ai-chat", prefix + tail, mark())))
+            // The panels already show the start of it, so a long chat is not sent again to open a turn.
+            val whole = prefix + tail
+            val shared = commonPrefix(known, whole)
+            val base = if (shared >= MIN_BASE) AiChatBase.of(whole, shared) else null
+            known = prefix
+            send(Message("set-output").payload(Set_output(uid, "outputarea", "ai-chat", if (base == null) whole else whole.substring(shared), mark(base))))
             return
         }
         if (next == tail && !done) return
@@ -63,9 +73,12 @@ internal class AiChatPanelStream(private val uid: String, prefix: String, privat
         seq = -1
     }
 
-    private fun mark() = if (done) null else AiChatLive(turn, seq, prefix.length)
+    private fun mark(base: AiChatBase? = null) = if (done) null else AiChatLive(turn, seq, prefix.length, base)
 
     companion object {
+        /** A shared start shorter than this is not worth the extra check. */
+        const val MIN_BASE = 4096
+
         private fun newTurn() = java.util.UUID.randomUUID().toString()
 
         /**

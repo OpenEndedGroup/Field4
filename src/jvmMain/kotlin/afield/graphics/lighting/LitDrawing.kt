@@ -67,7 +67,8 @@ import kotlin.math.min
  *
  * [draw] replaces the whole drawing and may be called every frame. The work does not depend on what
  * is drawn, only on [width], [height] and [directionsPerBin]; a drawing identical to the last one,
- * under the same settings, is not lit again. [at] reads the light of the last finished frame, a frame or two behind.
+ * under the same settings, is not lit again once [frames] sweeps of it have been averaged. [at] reads
+ * the light of the last finished frame, a frame or two behind.
  *
  * Building another one with the same [name] on the same renderer replaces this one.
  *
@@ -98,13 +99,28 @@ class LitDrawing(
     @Volatile
     var exposure: Double = 1.0
 
-    /** How many directions the light spreads over in crossing the drawing; 0 turns the blur off. See [sweepLight]. */
+    /**
+     * How many directions the light spreads over in crossing the drawing; 0 turns the blur off. See [sweepLight].
+     * It hides streaks at the price of washed-out shadows, so it is for when [frames] is 1.
+     */
     @Volatile
-    var softness: Double = 2.0
+    var softness: Double = 0.0
 
-    /** How far directions are packed toward the edges of the bins, 0 to 1. See [SweepDirections]. */
+    /**
+     * How many frames of light are averaged into the picture, 1 to 8. Each frame sweeps directions
+     * that lie between those of the others, so 8 directions over 4 frames show no more streaks than
+     * 32 would, at the cost of 8. What it takes in exchange is time: when the drawing moves, its light
+     * trails by up to `frames - 1` frames. 1 turns the averaging off.
+     */
     @Volatile
-    var refinement: Double = 0.5
+    var frames: Int = 4
+
+    /**
+     * How far directions are packed toward the edges of the bins, 0 to 1. See [SweepDirections]. It closes a gap
+     * that [softness] leaves on the diagonals and opens the ones along the axes, so it goes with softness.
+     */
+    @Volatile
+    var refinement: Double = 0.0
 
     /** How many times light is sent on by the surfaces it falls on. Each bounce costs another sweep. */
     @Volatile
@@ -123,7 +139,7 @@ class LitDrawing(
     private val longest = max(width, height)
 
     private val sceneBuffer = defaultBuffer(name = "${name}Scene") { size = cells * 12L }.toBuffer(renderer)
-    private val directionBuffer = defaultBuffer(name = "${name}Directions") { size = directionsPerBin * 16L }.toBuffer(renderer)
+    private val directionBuffer = defaultBuffer(name = "${name}Directions") { size = MAX_LIGHT_FRAMES * directionsPerBin * 16L }.toBuffer(renderer)
     private val lines = List(2) { single("Line$it", 8L * directionsPerBin * longest * 12L) }
     // the light of the eight bins, and after it the way each travels
     private val bins = single("Bins", cells * 64L)
@@ -131,6 +147,8 @@ class LitDrawing(
     private val bounced = single("Bounced", cells * 4L)
     private val probeWidth = (width + PROBE_STEP - 1) / PROBE_STEP
     private val probeHeight = (height + PROBE_STEP - 1) / PROBE_STEP
+    // for every frame that is averaged, its light in each cell; then for every frame, five floats a probe
+    private val history = single("History", MAX_LIGHT_FRAMES * (cells * 4L + probeWidth * probeHeight * 20L))
     private val probeBuffer = defaultBuffer(name = "${name}Probe") {
         size = probeWidth * probeHeight * 24L
         streamReads()
@@ -159,9 +177,15 @@ class LitDrawing(
     private val spare = ConcurrentLinkedQueue<IntArray>()
     private val requests = ConcurrentLinkedQueue<CompletableFuture<LightField>>()
     private var readback: FrameBufferGroup? = null
+    private var readbackFrames = 0
     private var lastSettings: List<Any>? = null
     private var source: FrameBufferGroup? = null
     private var gatherMode = 0
+
+    // the set of directions to sweep, out of how many; and how many sweeps until the average is of one drawing
+    private var frame = 0
+    private var averaged = 0
+    private var unsettled = 0
 
     @Volatile
     private var probe: FloatArray? = null
@@ -293,16 +317,27 @@ class LitDrawing(
             sceneBuffer.mapAndWrite_ints { put(0, fresh, 0, fresh.size) }
             spare += fresh
         }
-        val settings = listOf<Any>(softness, refinement, bounces, scene.ambient.x, scene.ambient.y, scene.ambient.z)
+        val n = frames.coerceIn(1, MAX_LIGHT_FRAMES)
+        val settings = listOf<Any>(softness, refinement, bounces, n, scene.ambient.x, scene.ambient.y, scene.ambient.z)
         val wanted = requests.toList()
-        if (fresh == null && settings == lastSettings && !always && wanted.isEmpty()) return
+        if (fresh != null || settings != lastSettings) unsettled = n
+        if (unsettled == 0 && !always && wanted.isEmpty()) return
         lastSettings = settings
-        val directions = SweepDirections(directionsPerBin, refinement).packed()
+        // with nothing yet to average with, or someone waiting for the whole answer, every frame's share at once
+        val now = if (averaged != n || wanted.isNotEmpty()) n else 1
+        averaged = n
+        unsettled = max(0, unsettled - now)
+        val directions = (0 until n).flatMap { SweepDirections(directionsPerBin, refinement, it, n).packed().asList() }.toFloatArray()
         directionBuffer.mapAndWrite { put(0, directions, 0, directions.size) }
 
         barrier(command, everything = true)
-        repeat(repeats) { light(command) }
-        if (wanted.isNotEmpty()) recordReadback(command, wanted)
+        val answer = if (wanted.isEmpty()) null else readbackFor(n)
+        repeat(now) {
+            frame = (frame + 1) % n
+            repeat(repeats) { light(command) }
+            if (answer != null) copyBins(command, answer, it)
+        }
+        if (answer != null) deliver(answer, n, wanted)
         barrier(command, everything = true)
 
         val slot = probeBuffer.get()
@@ -311,7 +346,7 @@ class LitDrawing(
             val out = FloatArray(probeWidth * probeHeight * 6)
             slot.mapAndRead { get(0, out, 0, out.size) }
             probe = out
-            sweeps++
+            sweeps += now
         }
     }
 
@@ -341,7 +376,7 @@ class LitDrawing(
             push.clear()
             push.putLong(scene).putLong(from)
             push.putLong(if (turn % 2 == 0) a else b).putLong(if (turn % 2 == 0) b else a)
-            push.putLong(bins.getGPUAddress(cmd)).putLong(directionBuffer.getGPUAddress(cmd))
+            push.putLong(bins.getGPUAddress(cmd)).putLong(directionBuffer.getGPUAddress(cmd) + frame * directionsPerBin * 16L)
             push.putInt(width).putInt(height).putInt(turn * block).putInt(longest)
             push.putFloat(this.scene.ambient.x).putFloat(this.scene.ambient.y).putFloat(this.scene.ambient.z).putFloat(exchange)
             push.flip()
@@ -356,37 +391,54 @@ class LitDrawing(
         push.clear()
         push.putLong(sceneBuffer.getGPUAddress(cmd)).putLong(bins.getGPUAddress(cmd))
         push.putLong((if (gatherMode == 1) bounced else total).getGPUAddress(cmd)).putLong(probeBuffer.get(write = true).getGPUAddress(cmd))
-        push.putInt(width).putInt(height).putInt(probeWidth).putInt(gatherMode)
+        val past = history.getGPUAddress(cmd)
+        push.putLong(past).putLong(past + MAX_LIGHT_FRAMES * cells * 4L)
+        push.putInt(width).putInt(height).putInt(probeWidth).putInt(probeHeight).putInt(gatherMode).putInt(frame).putInt(averaged)
         push.flip()
         VK10.vkCmdPushConstants(cmd.vkCommandBuffer, inside.pipelineLayout, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 0, push)
         VK10.vkCmdDispatch(cmd.vkCommandBuffer, (width + 7) / 8, (height + 7) / 8, 1)
         barrier(cmd)
     }
 
-    private fun recordReadback(command: CommandBuffer, wanted: List<CompletableFuture<LightField>>) {
-        val into = readback ?: defaultBuffer(name = "${name}Readback") {
-            size = cells * 64L
+    // room for the bins of [n] sweeps
+    private fun readbackFor(n: Int): FrameBufferGroup {
+        readback?.let { old ->
+            if (readbackFrames == n) return old
+            renderer.whenCurrentGraphicsFrameComplete { old.buffers.forEach { it.cleanup() } }
+        }
+        readbackFrames = n
+        return defaultBuffer(name = "${name}Readback") {
+            size = n * cells * 64L
             dest()
             streamReads()
         }.toBuffer(renderer).also { readback = it }
-        val slot = into.get()
+    }
+
+    private fun copyBins(command: CommandBuffer, into: FrameBufferGroup, place: Int) {
         barrier(command, everything = true)
         MemoryStack.stackPush().use { stack ->
-            val region = VkBufferCopy.calloc(1, stack).size(cells * 64L)
-            VK10.vkCmdCopyBuffer(command.vkCommandBuffer, bins.get().buffer, slot.buffer, region)
+            val region = VkBufferCopy.calloc(1, stack).dstOffset(place * cells * 64L).size(cells * 64L)
+            VK10.vkCmdCopyBuffer(command.vkCommandBuffer, bins.get().buffer, into.get().buffer, region)
         }
+        barrier(command, everything = true)
+    }
+
+    private fun deliver(from: FrameBufferGroup, n: Int, wanted: List<CompletableFuture<LightField>>) {
+        val slot = from.get()
         requests.removeAll(wanted.toSet())
         renderer.whenCurrentGraphicsFrameComplete {
-            val packed = IntArray(cells * 16)
-            slot.mapAndRead_ints { get(0, packed, 0, packed.size) }
+            val packed = List(n) { IntArray(cells * 16) }
+            slot.mapAndRead_ints { packed.forEachIndexed { i, p -> get(i * p.size, p, 0, p.size) } }
             // unpacked off the render thread
             wanted.forEach { f ->
                 f.completeAsync {
-                    LightField(
-                        width, height, scene.view,
-                        FloatArray(cells * 24) { unpackLight(packed[it / 3], it % 3) },
-                        FloatArray(cells * 16) { java.lang.Float.float16ToFloat((packed[cells * 8 + it / 2] ushr (16 * (it % 2))).toShort()) },
-                    )
+                    averageLight(packed.map { p ->
+                        LightField(
+                            width, height, scene.view,
+                            FloatArray(cells * 24) { unpackLight(p[it / 3], it % 3) },
+                            FloatArray(cells * 16) { java.lang.Float.float16ToFloat((p[cells * 8 + it / 2] ushr (16 * (it % 2))).toShort()) },
+                        )
+                    })
                 }
             }
         }
@@ -419,7 +471,7 @@ class LitDrawing(
         installed.clear()
         sweepModule.current.cleanup()
         gatherModule.current.cleanup()
-        (listOf(sceneBuffer, directionBuffer, bins, total, bounced, probeBuffer) + lines + listOfNotNull(readback))
+        (listOf(sceneBuffer, directionBuffer, bins, total, bounced, history, probeBuffer) + lines + listOfNotNull(readback))
             .forEach { g -> g.buffers.forEach { it.cleanup() } }
     }
 
@@ -551,7 +603,7 @@ class LitDrawing(
             }
         """.trimIndent()
 
-        /** Adds the eight bins up; keeps every fourth cell, with its direction, for [at]; or prepares a bounce. */
+        /** Adds the eight bins up and averages them with the frames before; keeps every fourth cell, with its direction, for [at]; or prepares a bounce. */
         private val GATHER_SHADER = """
             #version 450
             #extension GL_EXT_buffer_reference : require
@@ -565,7 +617,10 @@ class LitDrawing(
                 Words bins;
                 Words into;
                 Floats probe;
-                int w; int h; int probeWidth; int bounce;
+                Words history;        // [frame][cell]
+                Floats probeHistory;  // [frame][probe][5]
+                int w; int h; int probeWidth; int probeHeight; int bounce;
+                int frame; int frames;
             } push;
             $PACKING
 
@@ -588,16 +643,23 @@ class LitDrawing(
                     push.into.v[cell] = packLight(unpackLight(push.scene.v[n + cell]) + unpackLight(push.scene.v[2 * n + cell]) * sum);
                     return;
                 }
-                push.into.v[cell] = packLight(sum);
+                push.history.v[push.frame * n + cell] = packLight(sum);
+                vec3 mean = sum;
+                for (int f = 0; f < push.frames; f++) if (f != push.frame) mean += unpackLight(push.history.v[f * n + cell]);
+                push.into.v[cell] = packLight(mean / float(push.frames));
                 ivec2 slot = at / $PROBE_STEP;
                 // the middle cell of each four, or the last cell where the drawing ends first
                 if (at == min(slot * $PROBE_STEP + ${PROBE_STEP / 2}, ivec2(push.w, push.h) - 1)) {
-                    int o = (slot.y * push.probeWidth + slot.x) * 6;
-                    push.probe.v[o] = sum.r;
-                    push.probe.v[o + 1] = sum.g;
-                    push.probe.v[o + 2] = sum.b;
-                    push.probe.v[o + 3] = toward.x;
-                    push.probe.v[o + 4] = toward.y;
+                    int p = slot.y * push.probeWidth + slot.x;
+                    int o = p * 6;
+                    float here[5] = float[5](sum.r, sum.g, sum.b, toward.x, toward.y);
+                    for (int c = 0; c < 5; c++) {
+                        float all = 0.0;
+                        push.probeHistory.v[(push.frame * push.probeWidth * push.probeHeight + p) * 5 + c] = here[c];
+                        for (int f = 0; f < push.frames; f++)
+                            all += f == push.frame ? here[c] : push.probeHistory.v[(f * push.probeWidth * push.probeHeight + p) * 5 + c];
+                        push.probe.v[o + c] = all / float(push.frames);
+                    }
                     push.probe.v[o + 5] = push.scene.v[cell] >> 27 == 0u ? 1.0 : 0.0;
                 }
             }

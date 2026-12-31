@@ -842,6 +842,16 @@ Boxes can ask how bright any spot is, so things can live in there. This house is
 
 [Light a Drawing](drawn_light.md) shows how to light your own.
 
+### Draw a current
+
+A line can be a stream, too. `currentAlong(line, speed = 100, width = 44)` makes a flow that runs along whatever you drew, and it carries ink, curves or a windowful of dust. Take hold of an eddy and pull, and the ink follows while you drag:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_currents/by_hand.mp4" type="video/mp4">
+</video>
+
+It's the starting point **drawn_currents**, and [Draw a Current](drawn_currents.md) shows how it's done.
+
 ### Scribbles that heal
 
 You can also scribble on a photograph, and it comes back. It isn't a guess: the strip of noise down the side is spare bytes, worked out from the picture before you touched it, and any 75 of the 255 bytes in a group can go. Cover too much and it stops, all at once:
@@ -886,6 +896,21 @@ val bent = letter.through(sheet)
 ```
 
 There's a font of it too. In that one, holding down the full stop plays the dance.
+
+## A lamp that knows where it bends
+
+Tell Field that a bolt goes in a hole and that two bars touch side by side, and you have a hinge. Say that three times and you have a desk lamp. Nothing here is animated: the mouse holds the shade, and the arms work out where they have to be:
+
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="A desk lamp with a white foot, a red lower arm, a brass upper arm and a green shade that casts a cone of light. A yellow handle on the shade is dragged right, down, round to the front of the foot and back up; the arms fold and the lamp turns on its foot to follow." src="assets/solid_notation/lamp_drag.mp4"></video>
+
+That works because every face of a solid has a name, so you can ask for one by the piece it came from:
+
+```diffstatic {data-lang=kotlin}
+lower[bolt, "wall"] concentricWith turret[hole(0.62), "wall"]
+lower["-y"] touches turret["+y"]
+```
+
+You can also click a face to find out which piece of code made it, or draw on it and have the drawing stay put while you change the shape. [Every face has a name](solid_notation.md#every-face-has-a-name) does all three.
 
 # Keyframes and timelines
 

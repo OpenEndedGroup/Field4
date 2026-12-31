@@ -653,6 +653,16 @@ explains the opt-in and the tools.
 
 [Open →](offline.html?file=assets/agent_transcripts/ai4_iframe_hello/metadata.edn)
 
+### ai4_chat_pictures_travel
+
+**A chat whose pictures travel with its document.** Run box 1 to give a box called Painter chat a
+six-picture AI4 chat without a model, and let the document save. The chat's own file then links each picture as
+`ai4_blobs/<name>.png`, which any Markdown viewer draws. Run box 2 to read that file back, see the pictures, and run
+`pruneAiPictures` as a dry run: it would remove the two stray blobs box 1 left, and nothing the chat names. See
+[the pictures in an AI4 chat](document_on_disk.md#the-pictures-in-an-ai4-chat).
+
+[Open →](offline.html?file=assets/agent_transcripts/ai4_chat_pictures_travel/metadata.edn)
+
 ### ai4_marker_notes
 
 One box keeps a sparkline at the end of a line of its code and moves a glyph along a step string. A
@@ -3378,6 +3388,19 @@ box prints both; read apart, that pair of lines looks like a contradiction.
 ![Two panels of the same part: a rectangular plate with four corner holes and a domed boss blended into its centre. The left panel, the hybrid build, draws the plate as a handful of large flat triangles with long diagonals and the bores as clean swept strips, while only the central boss carries a fine mesh. The right panel, fully marched, is uniformly finely triangulated everywhere including the flat faces](assets/solid_notation/hybrid.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/solidsl_notation/metadata.edn)
+
+### solidsl_faces
+
+**A solid that can name its faces, and a lamp put together by them.** From [Every face has a
+name](solid_notation.md#every-face-has-a-name) and [Parts that fit together](solid_notation.md#parts-that-fit-together).
+*Click a face* is a drilled plate with a post. Click any face and the panel says which piece of the expression made it and
+which numbers shape it, and a flower moves to where you clicked; drag the sliders and it stays on that face. *A lamp to pull
+about* is five parts joined by eight mates such as `lower["-y"] touches turret["+y"]`. Drag the yellow handle on the shade
+and the arms and the turret follow.
+
+![A drilled plate with a post, each face its own colour, and a flower drawn round the post's wall](assets/solid_notation/faces_click.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/solidsl_faces/metadata.edn)
 
 ### solidsl_gallery
 
@@ -6272,6 +6295,21 @@ draws a tree under a moon with `notation`, and lights whatever you add with ++al
 </video>
 
 [Open →](offline.html?file=assets/agent_transcripts/light_a_drawing/metadata.edn)
+
+### drawn_currents
+
+**Currents you can draw.** Eleven boxes. Eight need no renderer: a line that pulls a tray of ink along it, its
+streamlines, a disc carried down a stream, a pond with an island, two pairs of eddies that slip through each other, Vermeer's *Girl with a
+Pearl Earring* repainted along a flow fitted to her, a sheet to draw on with ++alt+d++, and a tray with
+two eddies to **pull about by hand**. The other three open a window of 65,536 grains of dust; **drag in it to draw a current**.
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_currents/dust.mp4" type="video/mp4">
+</video>
+
+Walkthrough: [Draw a Current](drawn_currents.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/drawn_currents/metadata.edn)
 
 ### direct_lighting
 

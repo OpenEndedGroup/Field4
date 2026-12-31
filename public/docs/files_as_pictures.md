@@ -277,7 +277,7 @@ showImgGrid(*broken.toTypedArray(), columns = 4, cellSide = 300)
 - **BMP** has a number for each colour of each pixel. Forty bytes are thirteen pixels, somewhere near the right edge.
 - **PNG** stores how each pixel differs from its neighbours, then compresses that and adds a checksum. The checksum is wrong now, so many programs would refuse the
   file. Open it anyway and the mistake is passed down from row to row, all the way to the bottom.
-- **JPEG** stores 16 × 16 blocks, as codes of different lengths, with each block's brightness and colour given as a change from the last. Damage makes the
+- **JPEG** stores 8 × 8 blocks, as codes of different lengths, with each block's brightness and colour given as a change from the last. Damage makes the
   decoder lose its place for a few blocks. When it finds it again the picture has slipped sideways, and the colours stay wrong, because every later change is
   added to a wrong total.
 - **GIF** has a code for each run of pixels, and the codes stand for runs seen earlier. A bad one brings in the wrong run, of the wrong length, and everything after it
@@ -421,6 +421,7 @@ its is used here. *Girl with a Pearl Earring* is by Johannes Vermeer, about 1665
 - [Open the boxes on this page](agent_transcripts.md#files_as_pictures) as one document.
 - [Where the bytes of a GIF go](explainer_gif.md) takes one format apart, code by code.
 - [Pictures that mend themselves](explainer_mending.md) goes the other way: spare bytes that put back what you break.
+- [Data](tour_data.md#open-a-file-nobody-has-explained) shows the viewer in the tour, one stop among the ways to look at data.
 - [JPEG XL art](jxl_art.md) makes pictures out of the decoder instead of the pixels.
 - [Imaging and computer vision](imaging_examples.md) covers `Img`, which every picture here becomes.
 - The [reference](reference/imaging.md) lists the rest of [`byte_glitch.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/media/image/byte_glitch.kt).

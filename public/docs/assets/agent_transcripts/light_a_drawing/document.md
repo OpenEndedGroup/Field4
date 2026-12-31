@@ -42,7 +42,7 @@ The light. Every box beneath this one can draw into it with light.draw { } and
 ask it how bright a place is with light.at(x, y).
 
 ```edn [field-box id="light_light" role="properties"]
-{"id" "light_light" "index" 1 "name" "light" "parents" ["root" "light_renderer"] "children" ["light_house" "light_layer"] "properties" {"children" #{#afield/box "light_house" #afield/box "light_layer"} "parents" #{#afield/box "root" #afield/box "light_renderer"} "name" "light" "_tombstone" false "frame" #afield/rect [40.0 200.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_light_code_.kt" "lines" 17 "characters" 740 "sha256" "06374b42639ca6071203a6c445235070a5dfb0e512f9549f5a46b6d70a0476cc"}]}
+{"id" "light_light" "index" 1 "name" "light" "parents" ["root" "light_renderer"] "children" ["light_house" "light_layer"] "properties" {"children" #{#afield/box "light_house" #afield/box "light_layer"} "parents" #{#afield/box "root" #afield/box "light_renderer"} "name" "light" "_tombstone" false "frame" #afield/rect [40.0 200.0 260.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "light_light_code_.kt" "lines" 21 "characters" 983 "sha256" "1f7239bb65d0220d6b4e215c3b007a0ad5dddf638aa50d6bae13cca399895150"}]}
 ```
 
 ```kotlin [field-property box="light_light" name="code" path="light_light_code_.kt"]
@@ -60,7 +60,11 @@ light.installInto()
 controlGroup {
     slider("exposure", min = 0.2, max = 4.0, step = 0.05, initialValue = light.exposure) { light.exposure = it }
     slider("bounces", min = 0.0, max = 3.0, step = 1.0, initialValue = 0.0) { light.bounces = it.toInt() }
-    // how far neighbouring directions blur into each other: at 0 the light breaks into streaks
+    // each frame looks in directions between the others': at 1 the light breaks into streaks
+    slider("frames averaged", min = 1.0, max = 8.0, step = 1.0, initialValue = light.frames.toDouble()) {
+        light.frames = it.toInt()
+    }
+    // the other way to hide streaks: blur neighbouring directions together, and shadows with them
     slider("softness", min = 0.0, max = 3.0, step = 0.05, initialValue = light.softness) { light.softness = it }
 }
 ```

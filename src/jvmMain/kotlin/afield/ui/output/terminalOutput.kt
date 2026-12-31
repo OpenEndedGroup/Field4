@@ -149,7 +149,7 @@ private val boxTerminals = ConcurrentHashMap<String, String>()
  *
  * With no [command] it is your login shell. Running the box again kills the terminal it showed on
  * that channel and starts a fresh one, unless [keep] is true, in which case a still-running one is
- * re-shown as it is. At most four terminals run at once, across Field.
+ * re-shown as it is. At most sixteen terminals run at once, across Field.
  *
  * ```kotlin
  * val t = terminal()                         // a shell in the document's directory

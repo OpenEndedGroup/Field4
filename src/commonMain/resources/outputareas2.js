@@ -3091,7 +3091,16 @@ const LIVE_RESYNC_TIMEOUT_MS = 10_000;
 
 /** Show [markdown], the whole chat of box [uid]. [live] ({turn, seq, prefixLength}) marks one with a reply under way. */
 function aiChatUpdate(container, uid, markdown, live) {
-        const text = markdown || "";
+        let text = markdown || "";
+        if (live?.base) {
+                // The server left out the start of the chat that this panel shows (AiChatBase); check it is the same start.
+                const have = controllerChatHistory.get(uid);
+                if (!aiChatBaseMatches(have, live.base)) {
+                        resyncLiveChat(uid, {turn: live.turn, seq: -1, keep: 0, text: "", done: false});
+                        return;
+                }
+                text = have.slice(0, live.base.length) + text;
+        }
         const waiting = liveChatResyncs.get(uid)?.changes || [];
         liveChatResyncs.delete(uid);
         const state = live ? {
@@ -3107,6 +3116,16 @@ function aiChatUpdate(container, uid, markdown, live) {
         if (state) for (const change of waiting) {
                 if (change.turn === state.turn && !applyLiveChange(uid, change)) { resyncLiveChat(uid, change); break; }
         }
+}
+
+/** Whether [have] begins with the transcript start that [base] ({length, head, tail, sample}) describes; AiChatBase.sampleOf is the same hash. */
+function aiChatBaseMatches(have, base) {
+        if (typeof have !== "string" || have.length < base.length) return false;
+        if (have.slice(0, base.head.length) !== base.head) return false;
+        if (have.slice(base.length - base.tail.length, base.length) !== base.tail) return false;
+        let h = -2128831035;
+        for (let i = 0; i < base.length; i += 97) h = Math.imul(h ^ have.charCodeAt(i), 16777619);
+        return h === base.sample;
 }
 
 function showAiChat(container, chat, uid, text, options) {

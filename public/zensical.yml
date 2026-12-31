@@ -343,6 +343,8 @@ nav:
       - Engraved Maps: engraved_atlas.md
       # Drops, combs and swirls as exact maps of FLines; beside the other plotter sheets.
       - Marbling with Lines: marbling.md
+      # Flows made of soft eddies along a drawn line; they move the ink of the page above.
+      - Draw a Current: drawn_currents.md
       # One page for the multigrid: the flat tilings, the 3D tiling of rhombohedra, both printed
       # through Manifold, and the flat tiling's graph spectrum struck as a drum (eigendrum.md links
       # straight to that section, since Sound & Music has no entry for it).
