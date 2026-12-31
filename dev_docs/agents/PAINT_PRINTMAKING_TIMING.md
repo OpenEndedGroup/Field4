@@ -22,3 +22,17 @@ What changed: the box reports "stroke n of N" on a `status` channel (cleared at 
 Not reproduced: C1230-1b (`run --value` then `launch` of a shader box left undrawn). The
 traditional-triangle box, run with `--value` and then launched under a renderer parent, drew its
 triangle (native screenshot). If it recurs, the box probably had a `frames`/compute stage; try that.
+
+## Follow-up (same day)
+
+- The 300 s timeout was exercised at 5 s inside `frames {}`: before a catch, the failure was silent
+  (the status panel stayed at "stroke 5 of 15"). The box now catches `TimeoutCancellationException`
+  and says so in the status panel. A native `wash` cannot be cancelled mid-stroke (1 s at most), so
+  the stop lands at the next stroke boundary.
+- `wash` has a `black` slider. Watercolours are nearly black on black (see watercolor.md, On black);
+  with `Gouaches.turquoise/naplesYellow/rose` in `deposits` the same flow is saturated and legible.
+- C1230-1b tried again with the implicit_painting `wash` box (mesh + frames, GLSL fragment):
+  `run --value` then `launch` drew it. Still not reproduced; on the do-not-retry list unless a
+  concrete box is named.
+- Recapture: the docs runner waited about 17 min for a machine slot; battery was 78% discharging
+  then charging, and the capture ran.
