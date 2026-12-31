@@ -207,7 +207,7 @@ private fun visitProfile(p: Profile, out: MutableList<String>) {
  * The scale of an extrusion's profile at the fraction [u] of its height. A pyramid's would reach 0 at
  * its tip and turn the field there, and everywhere above it, into NaN, so it stops just short.
  */
-private fun taperAt(top: Double, u: Double): Double = (1.0 + (top - 1.0) * u).let { if (top >= 0.0) max(it, SMALLEST_TAPER) else it }
+internal fun taperAt(top: Double, u: Double): Double = (1.0 + (top - 1.0) * u).let { if (top >= 0.0) max(it, SMALLEST_TAPER) else it }
 
 /** See [taperAt]: the GLSL and gradient lowerings use the same number. */
 internal const val SMALLEST_TAPER = 1e-6
@@ -444,41 +444,11 @@ fun Profile.toField2(): Field2 = when (this) {
         Field2 { px, py -> f.at(px, py) - d }
     }
 
-    is Profile.Translate -> {
-        val f = child.toField2(); val tx = x; val ty = y
-        Field2 { px, py -> f.at(px - tx, py - ty) }
-    }
-
-    is Profile.Rotate -> {
-        val f = child.toField2()
-        val a = Math.toRadians(-degrees)
-        val c = cos(a); val s = sin(a)
-        Field2 { px, py -> f.at(c * px - s * py, s * px + c * py) }
-    }
-
-    is Profile.Fold -> {
-        val f = child.toField2()
-        val a = Math.toRadians(degrees)
-        val nx = -sin(a); val ny = cos(a)
-        Field2 { px, py ->
-            val k = 2 * max(px * nx + py * ny, 0.0)
-            f.at(px - k * nx, py - k * ny)
-        }
-    }
-
-    is Profile.Repeat -> {
-        val f = child.toField2()
-        val sx = x; val sy = y; val nx = countX; val ny = countY
-        Field2 { px, py -> f.at(repeatCell(px, sx, nx), repeatCell(py, sy, ny)) }
-    }
-
-    is Profile.Scale -> {
-        val f = child.toField2()
-        require(abs(x) > 1e-12 && abs(y) > 1e-12) { "a profile scale must not be zero, got ($x, $y)" }
-        val sx = x; val sy = y
-        val k = min(abs(sx), abs(sy))
-        Field2 { px, py -> f.at(px / sx, py / sy) * k }
-    }
+    is Profile.Translate -> moveProfile(this, child.toField2())
+    is Profile.Rotate -> moveProfile(this, child.toField2())
+    is Profile.Fold -> moveProfile(this, child.toField2())
+    is Profile.Repeat -> moveProfile(this, child.toField2())
+    is Profile.Scale -> moveProfile(this, child.toField2())
 
     is Profile.Union -> {
         val fs = children.map { it.toField2() }.toTypedArray()
@@ -511,6 +481,44 @@ fun Profile.toField2(): Field2 = when (this) {
     }
 
     Profile.Empty -> Field2 { _, _ -> FAR }
+}
+
+/** What a transform [p] does to its child's 2D field [f]: [moveField]'s rule for a [Profile]. */
+internal fun moveProfile(p: Profile, f: Field2): Field2 = when (p) {
+
+    is Profile.Translate -> {
+        val tx = p.x; val ty = p.y
+        Field2 { px, py -> f.at(px - tx, py - ty) }
+    }
+
+    is Profile.Rotate -> {
+        val a = Math.toRadians(-p.degrees)
+        val c = cos(a); val s = sin(a)
+        Field2 { px, py -> f.at(c * px - s * py, s * px + c * py) }
+    }
+
+    is Profile.Fold -> {
+        val a = Math.toRadians(p.degrees)
+        val nx = -sin(a); val ny = cos(a)
+        Field2 { px, py ->
+            val k = 2 * max(px * nx + py * ny, 0.0)
+            f.at(px - k * nx, py - k * ny)
+        }
+    }
+
+    is Profile.Repeat -> {
+        val sx = p.x; val sy = p.y; val nx = p.countX; val ny = p.countY
+        Field2 { px, py -> f.at(repeatCell(px, sx, nx), repeatCell(py, sy, ny)) }
+    }
+
+    is Profile.Scale -> {
+        require(abs(p.x) > 1e-12 && abs(p.y) > 1e-12) { "a profile scale must not be zero, got (${p.x}, ${p.y})" }
+        val sx = p.x; val sy = p.y
+        val k = min(abs(sx), abs(sy))
+        Field2 { px, py -> f.at(px / sx, py / sy) * k }
+    }
+
+    else -> error("${p::class.simpleName} is not a transform")
 }
 
 // ==============================================================================================

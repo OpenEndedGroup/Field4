@@ -422,7 +422,7 @@ internal fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when
 private fun smallestFactor(e: SolidExpr.Scale) = min(abs(e.x), min(abs(e.y), abs(e.z)))
 
 /** The point a transform [e] asks its child about, for the point [p]: [moveField]'s rule. */
-private fun emitMoved(e: SolidExpr, p: GlslPoint, w: GlslWriter): GlslPoint = when (e) {
+internal fun emitMoved(e: SolidExpr, p: GlslPoint, w: GlslWriter): GlslPoint = when (e) {
 
     is SolidExpr.Translate -> GlslPoint(
         w.assign("x", "${p.x} - ${w.lit(e.x)}"),
@@ -537,7 +537,7 @@ private fun foldSolid(
 }
 
 /** [repeatCell] in GLSL: the coordinate [c] in its nearest cell of spacing [s], at most [n] cells out (`n < 0` unbounded). */
-private fun emitRepeatCell(c: String, s: Double, n: Int, prefix: String, w: GlslWriter): String {
+internal fun emitRepeatCell(c: String, s: Double, n: Int, prefix: String, w: GlslWriter): String {
     if (s == 0.0) return c
     val raw = "floor($c / ${w.lit(s)} + 0.5)"
     val k = if (n < 0) w.assign("t", raw) else w.assign("t", "clamp($raw, ${w.lit(-n.toDouble())}, ${w.lit(n.toDouble())})")
@@ -577,13 +577,13 @@ private fun emitCappedConeZ(p: GlslPoint, h: Double, r1: Double, r2: Double, w: 
     )
 }
 
-private fun emitSmoothMin(a: String, b: String, k: Double, w: GlslWriter): String {
+internal fun emitSmoothMin(a: String, b: String, k: Double, w: GlslWriter): String {
     val h = w.assign("t", "clamp(0.5 + 0.5 * ($b - $a) / ${w.lit(k)}, 0.0, 1.0)")
     val blend = w.assign("t", "$b + ($a - $b) * $h - ${w.lit(k)} * $h * (1.0 - $h)")
     return pastTheBlend(a, b, h, blend, w)
 }
 
-private fun emitSmoothMax(a: String, b: String, k: Double, w: GlslWriter): String {
+internal fun emitSmoothMax(a: String, b: String, k: Double, w: GlslWriter): String {
     val h = w.assign("t", "clamp(0.5 - 0.5 * ($b - $a) / ${w.lit(k)}, 0.0, 1.0)")
     val blend = w.assign("t", "$b + ($a - $b) * $h + ${w.lit(k)} * $h * (1.0 - $h)")
     return pastTheBlend(a, b, h, blend, w)
@@ -597,7 +597,7 @@ private fun pastTheBlend(a: String, b: String, h: String, blend: String, w: Glsl
 
 // ---- 2D ----
 
-private fun emitProfile(p: Profile, x: String, y: String, w: GlslWriter): String = when (p) {
+internal fun emitProfile(p: Profile, x: String, y: String, w: GlslWriter): String = when (p) {
 
     is Profile.Circle -> w.assign("d", "sqrt($x * $x + $y * $y) - ${w.lit(p.radius)}")
 
