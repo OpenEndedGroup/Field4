@@ -177,7 +177,33 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
         val meshInvocations: Int,
         val taskInvocations: Int,
         val taskGroupLimit: Long,
-    )
+        val meshGroupLimit: Long,
+        val taskGroupAxes: List<Long>,
+        val meshGroupAxes: List<Long>,
+        val taskLocalAxes: List<Int>,
+        val meshLocalAxes: List<Int>,
+        val outputComponents: Int,
+        val outputBytes: Int,
+        val taskSharedBytes: Int,
+        val meshSharedBytes: Int,
+    ) {
+        /** Same axis and product checks as vkCmdDrawMeshTasksEXT. Never multiply three UInts. */
+        fun gridError(task: Boolean, x: Int, y: Int, z: Int): String? {
+            val axes = if (task) taskGroupAxes else meshGroupAxes
+            val limit = if (task) taskGroupLimit else meshGroupLimit
+            val stage = if (task) "task" else "mesh"
+            val badAxis = when {
+                x !in 0L..axes[0] -> 0
+                y !in 0L..axes[1] -> 1
+                z !in 0L..axes[2] -> 2
+                x != 0 && y != 0 && z != 0 && x > limit / y / z -> 3
+                else -> return null
+            }
+            val rule = (if (task) 7322 else 7326) + badAxis
+            return "Field preflight [VUID-vkCmdDrawMeshTasksEXT-TaskEXT-0$rule] " +
+                "$stage grid $x × $y × $z exceeds axes ${axes.joinToString(" × ")} or total $limit"
+        }
+    }
     val meshShaderLimits: MeshShaderLimits?
     /** Optional shader/vision features. SDKs are not required to enable these Vulkan features. */
     val supportsOpticalFlow: Boolean
@@ -220,7 +246,8 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
      * Construction overwrites the value here the same way [usePresentIndexing] does.
      */
     var enableMeshShading = !Options.isMac
-    internal val directMeshOnly = physicalDevice.isKosmicKrisp && System.getenv("MESA_KK_DIRECT_MESH") == "1"
+    internal val directMeshOnly = physicalDevice.isKosmicKrisp &&
+        physicalDevice.driverInfo.contains("(experimental direct mesh)")
 
     /**
      * Whether ray-tracing pipelines were enabled at device creation. [supportsRayTracing] is the
@@ -436,7 +463,14 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 MeshShaderLimits(limits.maxMeshOutputVertices(), limits.maxMeshOutputPrimitives(),
                     limits.maxTaskPayloadSize(), limits.maxMeshMultiviewViewCount(),
                     limits.maxMeshWorkGroupInvocations(), limits.maxTaskWorkGroupInvocations(),
-                    limits.maxTaskWorkGroupTotalCount().toUInt().toLong())
+                    limits.maxTaskWorkGroupTotalCount().toUInt().toLong(),
+                    limits.maxMeshWorkGroupTotalCount().toUInt().toLong(),
+                    List(3) { limits.maxTaskWorkGroupCount(it).toUInt().toLong() },
+                    List(3) { limits.maxMeshWorkGroupCount(it).toUInt().toLong() },
+                    List(3) { limits.maxTaskWorkGroupSize(it) },
+                    List(3) { limits.maxMeshWorkGroupSize(it) },
+                    limits.maxMeshOutputComponents(), limits.maxMeshOutputMemorySize(),
+                    limits.maxTaskSharedMemorySize(), limits.maxMeshSharedMemorySize())
             } else null
             raySupport = RayDeviceSupport.probe(physicalDevice.vkPhysicalDevice, supportedExtensions)
             supportsAccelerationStructures = Options.enableRayTracing && raySupport.accelerationUsable

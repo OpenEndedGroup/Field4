@@ -40,7 +40,8 @@ object DirectMeshSmoke {
         val window = Window("Task and mesh readback")
         val renderer = Renderer(window)
         try {
-            if (System.getenv("MESA_KK_DIRECT_MESH") == "1") {
+            if (System.getenv("MESA_KK_DIRECT_MESH") == "1" ||
+                Options.macVulkanDriver == Options.MacVulkanDriver.KOSMICKRISPMESH) {
                 check(renderer.device.directMeshOnly && renderer.device.enableMeshShading) {
                     "Expected the experimental KosmicKrisp ICD with task and mesh features"
                 }

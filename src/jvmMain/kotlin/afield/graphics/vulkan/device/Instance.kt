@@ -102,6 +102,10 @@ class Instance @JvmOverloads constructor(
             val hasPortabilityEnumeration = PORTABILITY_EXTENSION in supportedExts
             val usePortability = (OS == OSType.MACOS) && hasPortabilityEnumeration
             val hasDebugUtils = EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME in supportedExts
+            // Mesa reports compiler diagnostics through debug utils even without the layer.
+            val listen = hasDebugUtils && (supportsValidation ||
+                Options.macVulkanDriver == Options.MacVulkanDriver.KOSMICKRISPMESH ||
+                System.getenv("MESA_KK_DIRECT_MESH") == "1")
             val hasLayerSettings = "VK_EXT_layer_settings" in supportedExts
             val hasValidationFeatures =
                 EXTValidationFeatures.VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME in supportedExts
@@ -109,7 +113,7 @@ class Instance @JvmOverloads constructor(
             // --- Build extension list
             val extNames = ArrayList<String>(glfwExts.remaining() + 6).apply {
                 while (glfwExts.hasRemaining()) add(MemoryUtil.memUTF8(glfwExts.get()))
-                if (supportsValidation && hasDebugUtils) add(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME)
+                if (listen) add(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME)
                 if (supportsValidation && hasValidationFeatures) add(EXTValidationFeatures.VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME)
                 if (supportsValidation && hasLayerSettings) add("VK_EXT_layer_settings")
                 if (usePortability && PORTABILITY_EXTENSION !in this) add(PORTABILITY_EXTENSION) // VK_KHR_portability_enumeration
@@ -144,7 +148,7 @@ class Instance @JvmOverloads constructor(
             var pNextHead: Long = MemoryUtil.NULL
 
             // Debug utils callback create-info
-            if (supportsValidation && hasDebugUtils) {
+            if (listen) {
                 debugUtilsCreateInfo = createDebugCallBack()
                 pNextHead = debugUtilsCreateInfo!!.address()
             }
@@ -218,7 +222,7 @@ class Instance @JvmOverloads constructor(
 
             // --- Debug messenger (if validation on)
             vkDebugHandle = VK10.VK_NULL_HANDLE
-            if (supportsValidation && hasDebugUtils) {
+            if (listen) {
                 val p = stack.mallocLong(1)
                 vkCheck(
                     EXTDebugUtils.vkCreateDebugUtilsMessengerEXT(
@@ -883,7 +887,9 @@ class Instance @JvmOverloads constructor(
                         )
                     ) {
                     } else {
-                        globalAsyncDebugHandler?.invoke((if (isPrintf) "PRINTF" else "VK") + where + ": " + said)
+                        val id = if (idName.isNotBlank() && !said.contains(idName)) " [$idName]" else ""
+                        val message = (if (isPrintf) "PRINTF" else "VK") + id + where + ": " + said
+                        if (!MeshDiagnostics.deliver(cb, message)) globalAsyncDebugHandler?.invoke(message)
                     }
 
 

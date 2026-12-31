@@ -91,6 +91,7 @@ class MeshMesh(var renderer: Renderer = fromContext()) : MeshTask {
 
     lateinit var inside: MeshModulePointer
 
+    private var lastGridError: String? = null
     var update = MapOfSequences<String>()
 
     var push = Structure()
@@ -178,12 +179,13 @@ class MeshMesh(var renderer: Renderer = fromContext()) : MeshTask {
                 val yy = dispatchY ?: y
                 val zz = dispatchZ ?: z
                 if (renderer.device.directMeshOnly) {
-                    val limit = requireNotNull(renderer.device.meshShaderLimits).taskGroupLimit
-                    require(xx in 0..limit && yy in 0..limit && zz in 0..limit && xx.toLong() * yy * zz <= limit) {
-                        "KosmicKrisp task grid $xx × $yy × $zz exceeds $limit workgroups"
-                    }
+                    val issue = requireNotNull(renderer.device.meshShaderLimits)
+                        .gridError(inside.tsm != 0L, xx, yy, zz)
+                    if (issue != null && issue != lastGridError) inside.parameters.errorHandler(issue, null)
+                    lastGridError = issue
+                    if (issue != null) return
                 }
-                if (xx * yy * zz > 0) {
+                if (xx > 0 && yy > 0 && zz > 0) {
                     vkCmdDrawMeshTasksEXT(cmd.vkCommandBuffer, xx, yy, zz)
                 } else {
                     lprintln("warning,graphics", "MeshMesh has no work to do $xx $yy $zz")
