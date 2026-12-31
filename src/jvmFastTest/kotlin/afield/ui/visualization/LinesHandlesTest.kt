@@ -116,7 +116,8 @@ class LinesHandlesTest {
             assertEquals(7.0 to 3.0, at!!.x to at!!.y)
         }
         val png = java.util.Base64.getDecoder().decode(shown.last().substringAfter("base64,").substringBefore('"'))
-        assertContentEquals(picture.data, afield.media.image.imgFromBytes(png).data)
+        // The PNG has a fourth channel: the same red and blue, and opaque.
+        assertContentEquals(floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f, 1f, 1f), afield.media.image.imgFromBytes(png).data)
         assertFailsWith<IllegalArgumentException> { box.lines(emptyList<afield.geometry.path.FLine>(), channel = "photo", under = picture) }
     }
 }

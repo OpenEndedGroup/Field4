@@ -331,7 +331,7 @@ multiplies: it looks up how many steps each byte is from 1, adds the steps, and 
 
 Here is what being able to divide buys you. Multiply every byte of a photograph by 87, and then divide by 87:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-times" screenshot="assets/explainer_mending/times.png" max-width="1600" wait="3" w="860" padding="12" alt="On the left, a photograph multiplied by 87: coloured noise with a few faint streaks. On the right, the same bytes divided by 87: a tabby cat on a red railing. Below: every one of the 523,776 bytes is back."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-times" screenshot="assets/explainer_mending/times.png" scale="2" wait="3" w="860" padding="12" alt="On the left, a photograph multiplied by 87: coloured noise with a few faint streaks. On the right, the same bytes divided by 87: a tabby cat on a red railing. Below: every one of the 523,776 bytes is back."}
 import afield.math.coding.*
 
 // Multiply every byte of a photograph by the same number, and then divide it again.
@@ -384,7 +384,7 @@ displayOpen("photograph")
 
 It isn't *nearly* the same photograph. Drag **times** and watch the right-hand picture not move. Then tick the box for the ordinary way at 88:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_times" name="mending-times-ordinary" hidden=true screenshot="assets/explainer_mending/times_ordinary.png" max-width="1600" wait="4" w="860" padding="12" alt="By ordinary multiplication and starting again at 256, the right-hand picture is almost black, with faint edges where the cat was."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_times" name="mending-times-ordinary" hidden=true screenshot="assets/explainer_mending/times_ordinary.png" scale="2" wait="4" w="860" padding="12" alt="By ordinary multiplication and starting again at 256, the right-hand picture is almost black, with faint edges where the cat was."}
 // The box above, one step on: explainer_mending_after.yaml runs a line in it.
 ```
 
@@ -1357,7 +1357,7 @@ All 2,880 words are mended again each time you move the pen.
 
 Take away whole tiles and every word loses the same number of bytes. So either all of them can be mended or none can:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-cliff" screenshot="assets/explainer_mending/cliff.png" max-width="1500" wait="4" w="860" padding="12" alt="A photograph with 75 of its tiles black, scattered over the cat and over the strip of noise beside it. Below it the photograph is whole. It says 75 tiles gone, it can stand 75, every byte is back."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-cliff" screenshot="assets/explainer_mending/cliff.png" scale="2" wait="4" w="860" padding="12" alt="A photograph with 75 of its tiles black, scattered over the cat and over the strip of noise beside it. Below it the photograph is whole. It says 75 tiles gone, it can stand 75, every byte is back."}
 import afield.math.coding.*
 import kotlin.random.Random
 
@@ -1452,7 +1452,7 @@ draw()
 
 And one more:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_cliff" name="mending-cliff-over" hidden=true screenshot="assets/explainer_mending/cliff_over.png" max-width="1500" wait="4" w="860" padding="12" alt="76 tiles gone. The lower picture has the same black tiles as the upper one, and it says not one word mends."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_cliff" name="mending-cliff-over" hidden=true screenshot="assets/explainer_mending/cliff_over.png" scale="2" wait="4" w="860" padding="12" alt="76 tiles gone. The lower picture has the same black tiles as the upper one, and it says not one word mends."}
 // The box above, one step on: explainer_mending_after.yaml runs a line in it.
 ```
 

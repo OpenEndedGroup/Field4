@@ -391,7 +391,7 @@ loop {
 <!-- field-box id="mending_drawn" index="3" -->
 
 ```edn [field-box id="mending_drawn" role="properties"]
-{"id" "mending_drawn" "index" 3 "name" "drawn" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "drawn" "_tombstone" false "frame" #afield/rect [4080.0 1280.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_drawn_code_.kt" "lines" 66 "characters" 2736 "sha256" "b08b3deba407b69e3f5ee4ce4120c46fa57e97852bbfdca8b452233def9829bb"}]}
+{"id" "mending_drawn" "index" 3 "name" "drawn" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "drawn" "_tombstone" false "frame" #afield/rect [4080.0 1280.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_drawn_code_.kt" "lines" 68 "characters" 2784 "sha256" "3fb521660d0c3f1c07adf9b7d910bc38524070f1b1af54c35591f20175a0994f"}]}
 ```
 
 ```kotlin [field-property box="mending_drawn" name="code" path="mending_drawn_code_.kt"]
@@ -460,6 +460,8 @@ fun mend() {
 
 show(seen(sent, null, 680), "photograph")
 mend()
+displayOpen("photograph")
+displayOpen("mended")
 notation.onChange { mend() }
 ```
 

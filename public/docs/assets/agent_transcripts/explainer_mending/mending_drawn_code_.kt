@@ -63,4 +63,6 @@ fun mend() {
 
 show(seen(sent, null, 680), "photograph")
 mend()
+displayOpen("photograph")
+displayOpen("mended")
 notation.onChange { mend() }
