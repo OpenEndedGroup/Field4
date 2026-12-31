@@ -161,7 +161,7 @@ GF16.over(1, 6) // 7
 The same works for 256 numbers, which is how many a byte can be. Here are all the sums and all the products of two bytes, one
 pixel each:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-quilt" screenshot="assets/explainer_mending/quilt.png" wait="2" w="860" padding="12" alt="Two square pictures side by side. The sums make squares within squares, with a black line from corner to corner where a number is added to itself. The products make a fine woven texture with rings in it that crowds towards the lower right."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-quilt" screenshot="assets/explainer_mending/quilt.png" wait="2" w="860" padding="12" alt="Two square pictures side by side. The sums make squares within squares, with a black line from corner to corner where a number is added to itself. The products make a fine woven texture, coarser at the top left, with a cross running through its middle."}
 import afield.math.coding.*
 
 // Every sum and every product of two bytes, one pixel each. The colour is the answer.
@@ -213,7 +213,7 @@ the slider runs through them. This is the first, and it's the one QR codes use.
 
 Start at 1 and keep doubling. Where do you go?
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-wheel" video="assets/explainer_mending/wheel.mp4" duration="19" fps="20" restart-target=true w="860" padding="12" alt="A circle of 255 dots. Lines jump from dot to dot, first in a sweep of long curves and then in a tangle, until every dot is lit. Then it clears, and a sparser figure is drawn that lights only 51 of the dots."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-wheel" video="assets/explainer_mending/wheel.mp4" duration="19" fps="20" restart-target=true w="860" padding="12" alt="A circle of 255 dots. Lines jump from dot to dot, and between them they build a bright curve like the light in the bottom of a cup, until every dot is lit. Then it clears, and a sparser figure is drawn that lights only 51 of the dots."}
 import afield.math.coding.*
 
 // Start at 1 and keep multiplying by the same byte. Where do you go, and when are you back?
@@ -331,7 +331,7 @@ multiplies: it looks up how many steps each byte is from 1, adds the steps, and 
 
 Here is what being able to divide buys you. Multiply every byte of a photograph by 87, and then divide by 87:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-times" screenshot="assets/explainer_mending/times.png" wait="3" w="860" padding="12" alt="On the left, a photograph multiplied by 87: coloured noise with a few faint streaks. On the right, the same bytes divided by 87: a tabby cat on a red railing. Below: every one of the 523,776 bytes is back."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-times" screenshot="assets/explainer_mending/times.png" max-width="1600" wait="3" w="860" padding="12" alt="On the left, a photograph multiplied by 87: coloured noise with a few faint streaks. On the right, the same bytes divided by 87: a tabby cat on a red railing. Below: every one of the 523,776 bytes is back."}
 import afield.math.coding.*
 
 // Multiply every byte of a photograph by the same number, and then divide it again.
@@ -384,7 +384,7 @@ displayOpen("photograph")
 
 It isn't *nearly* the same photograph. Drag **times** and watch the right-hand picture not move. Then tick the box for the ordinary way at 88:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_times" name="mending-times-ordinary" hidden=true screenshot="assets/explainer_mending/times_ordinary.png" wait="4" w="860" padding="12" alt="By ordinary multiplication and starting again at 256, the right-hand picture is almost black, with faint edges where the cat was."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_times" name="mending-times-ordinary" hidden=true screenshot="assets/explainer_mending/times_ordinary.png" max-width="1600" wait="4" w="860" padding="12" alt="By ordinary multiplication and starting again at 256, the right-hand picture is almost black, with faint edges where the cat was."}
 // The box above, one step on: explainer_mending_after.yaml runs a line in it.
 ```
 
@@ -397,7 +397,7 @@ The file is on the first line, so try it with a photograph of yours.
 
 Before you can mend anything, you have to know that it broke. So send a little extra with the message, worked out from it:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-checksum" screenshot="assets/explainer_mending/checksum.png" wait="2" w="860" padding="12" alt="The bits of the words a tac on the rail, in columns of eight squares, with the changed ones orange. Below, the sum was 223 and still is: it saw nothing. The remainder was f52e56a4 and is now something else: it caught it."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-checksum" screenshot="assets/explainer_mending/checksum.png" wait="2" w="860" padding="12" alt="The bits of the words a tac on the rail, in columns of eight squares, with the changed ones orange. Below, the sum was 223 and still is: it saw nothing. The remainder was f52e56a4 and is now e3396673: it caught it."}
 import java.util.zip.CRC32
 
 // Two ways to notice that something changed. Press a square to flip that bit.
@@ -961,7 +961,7 @@ draw()
 ```
 
 They can. The curve through most of the points misses the wrong ones. It costs one spare to find out where a mistake is and another to put
-it right, so four spares mend two mistakes. [`ReedSolomon`](reference/math.md#reedsolomon-kt--reedsolomon) does this without trying every
+it right, so four spares mend two mistakes. [`ReedSolomon`](reference/math.md#reedsolomon-kt-reedsolomon) does this without trying every
 curve, and takes any mixture:
 
 > twice the mistakes, plus the holes, can be no more than the spares.
@@ -1140,7 +1140,7 @@ another, not dealt out**. It's the same scratch, and the same number of spares:
 // The box above, one step on: explainer_mending_after.yaml runs a line in it.
 ```
 
-[`Interleaved`](reference/math.md#reedsolomon-kt--interleaved) is the dealer. A compact disc deals its bytes out too, through two of these
+[`Interleaved`](reference/math.md#reedsolomon-kt-interleaved) is the dealer. A compact disc deals its bytes out too, through two of these
 codes, and can lose [about two and a half millimetres](https://www.bramjacobse.nl/wordpress/wp-content/uploads/2021/03/PTechReview-40-1982-166.pdf) of its track
 without a sound being wrong.
 
@@ -1357,7 +1357,7 @@ All 2,880 words are mended again each time you move the pen.
 
 Take away whole tiles and every word loses the same number of bytes. So either all of them can be mended or none can:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-cliff" screenshot="assets/explainer_mending/cliff.png" wait="4" w="860" padding="12" alt="A photograph with 75 of its tiles black, scattered over the cat and over the strip of noise beside it. Below it the photograph is whole. It says 75 tiles gone, it can stand 75, every byte is back."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="explainer-mending-cliff" screenshot="assets/explainer_mending/cliff.png" max-width="1500" wait="4" w="860" padding="12" alt="A photograph with 75 of its tiles black, scattered over the cat and over the strip of noise beside it. Below it the photograph is whole. It says 75 tiles gone, it can stand 75, every byte is back."}
 import afield.math.coding.*
 import kotlin.random.Random
 
@@ -1452,7 +1452,7 @@ draw()
 
 And one more:
 
-```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_cliff" name="mending-cliff-over" hidden=true screenshot="assets/explainer_mending/cliff_over.png" wait="4" w="860" padding="12" alt="76 tiles gone. The lower picture has the same black tiles as the upper one, and it says not one word mends."}
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" embed=true macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_after.yaml" capture-box="mending_cliff" name="mending-cliff-over" hidden=true screenshot="assets/explainer_mending/cliff_over.png" max-width="1500" wait="4" w="860" padding="12" alt="76 tiles gone. The lower picture has the same black tiles as the upper one, and it says not one word mends."}
 // The box above, one step on: explainer_mending_after.yaml runs a line in it.
 ```
 
@@ -1532,17 +1532,26 @@ fun mend() {
 
 show(seen(sent, null, 680), "photograph")
 mend()
+displayOpen("photograph")
+displayOpen("mended")
 notation.onChange { mend() }
 ```
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="760x900" screenshot="assets/explainer_mending/drawn.png" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_drawn.yaml" padding="0" wait="0" timeout="300" embed=true hidden=true name="mending-drawn-pen" alt="Two broad pale pencil strokes on Field's canvas cross a photograph of a cat and the noise beside it. Below, a second panel has the cat with no strokes on it, and says the word hit hardest has fewer holes than the 75 spares, and every byte is back."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="760x930" screenshot="assets/explainer_mending/drawn.png" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_drawn.yaml" padding="0" wait="0" timeout="300" embed=true hidden=true name="mending-drawn-pen" alt="Two broad pale pencil strokes on Field's canvas cross a photograph of a cat and the noise beside it. Below, a second panel has the cat with no strokes on it, and says the word hit hardest has 49 holes, and 75 spares, and every byte is back."}
 // Turn the drawing layer on, choose the pencil at its broadest, draw two strokes with the mouse, and turn the layer off
 // again.
 fun numbers(js: String) = Regex("-?[0-9.]+").findAll(ui.eval(js).toString()).map { it.value.toDouble() }.toList()
-ui.eval(
-    "return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'mending_drawn', openOutputs: true, expectOutputs: 'panel' });",
-)
-ui.pause(1500)
+// Open the panels, and look again until the photograph has its full height.
+for (i in 1..20) {
+    ui.eval(
+        "return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'mending_drawn', openOutputs: true, expectOutputs: 'panel' });",
+    )
+    ui.pause(1500)
+    val tall =
+        "return Math.min(...[...document.querySelectorAll('.disclosure-content')].slice(0, 2).map(e => e.clientHeight));"
+    if (numbers(tall)[0] > 350) break
+    if (i == 20) error("the photograph's panel never opened")
+}
 ui.press("Alt+d")
 ui.pause(1500)
 ui.press("p")
@@ -1759,7 +1768,7 @@ this figure from a screenshot. Try your phone.
 Type an address, and scribble on it. The bars count the wrong bytes. The reader here already knows where the squares are; a phone has to find
 them, so it gives up sooner if you draw over the three big corners or the dotted lines that join them.
 
-[`QrCode`](reference/math.md#qrcode-kt--qrcode) draws one as an `FLine`, so you can plot it, cut it or knit it:
+[`QrCode`](reference/math.md#qrcode-kt-qrcode) draws one as an `FLine`, so you can plot it, cut it or knit it:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" timeout="300" embed=true name="mending-qr-line" screenshot="assets/explainer_mending/qr_line.png" wait="2" w="420" padding="12" alt="A plain black and white QR code"}
 import afield.math.coding.*
@@ -1791,7 +1800,7 @@ markdown("main", "`${String(sent, 0, 22)}`\n\n`${mended?.let { String(it, 0, 22)
 ```
 
 `mend` gives you `null` when there is too much damage. Leave out `holes` and it looks for the mistakes itself, and mends half as many. For more
-than 255 bytes, use [`Interleaved`](reference/math.md#reedsolomon-kt--interleaved): `protect` a `ByteArray`, and `mend` it.
+than 255 bytes, use [`Interleaved`](reference/math.md#reedsolomon-kt-interleaved): `protect` a `ByteArray`, and `mend` it.
 
 ## Where it came from
 
