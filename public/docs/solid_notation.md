@@ -6,6 +6,13 @@ solid that is safe to cut holes from, or a shader that draws it live on the GPU.
 [Talking a solid into existence](solid_conversation.md) builds one in AI4 chat, from a sphere to a
 glowing bronze lamp.
 
+Because the description is kept, every face of the solid has a name. You can click a face to find out which piece
+made it, draw on it, or say which faces of two parts have to touch. This desk lamp is held together by nothing else:
+
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="A desk lamp whose shade is dragged by a yellow handle; the arms fold and the lamp turns on its foot to follow." src="assets/solid_notation/lamp_drag.mp4"></video>
+
+[Every face has a name](#every-face-has-a-name) and [Parts that fit together](#parts-that-fit-together) show how.
+
 You write the part as ordinary Kotlin: `cuboid(4, 2.6, 0.7) - cylinder(3.0, 0.42)` is a block
 with a hole through it. That expression does not compute any geometry yet. It builds a small tree
 that records "a cuboid, minus a cylinder", and the tree is the shape. Each output is a
