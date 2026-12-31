@@ -749,20 +749,20 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**49710 public symbols across 2243 source files**, 30724 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**49722 public symbols across 2246 source files**, 30725 of them (61%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
-| [Examples](examples.md) | 264 | 850 | 386 (45%) | Runnable examples, galleries and verification programs. |
+| [Examples](examples.md) | 265 | 852 | 386 (45%) | Runnable examples, galleries and verification programs. |
 | [Internal](internal.md) | 29 | 263 | 104 (39%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 77 | 2986 | 2311 (77%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 32 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 573 | 13477 | 8860 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 575 | 13487 | 8861 (65%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 55 | 1005 | 603 (60%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1236,6 +1236,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr>lighting/<wbr></small> [DirectLighting.kt](graphics.md#directlighting-kt) | Graphics | 26 | 7 | Direct lighting from one-sided rectangular area emitters, shaded over a raster G-buffer. | [Direct lighting](../direct_lighting.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr>lighting/<wbr></small> [DirectLightingDemo.kt](graphics.md#directlightingdemo-kt) | Graphics | 13 | 1 | A small scene for trying `DirectLighting`: a floor, three cubes and a moving area light. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr>lighting/<wbr></small> [DirectLightingQualitySmoke.kt](graphics.md#directlightingqualitysmoke-kt) | Graphics | 2 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [DirectMeshSmoke.kt](examples.md#directmeshsmoke-kt) | Examples | 2 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [DirectoryProxyAttachments.kt](ai4.md#directoryproxyattachments-kt) | AI4 | 1 | 1 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [DirectoryProxyFiles.kt](workspace.md#directoryproxyfiles-kt) | Workspace · internal | 11 | 4 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>statistics/<wbr></small> [dirichlet.kt](math.md#dirichlet-kt) | Math | 11 | 0 | 2D multiplicatively weighted Voronoi (Apollonius) diagrams. |  |
@@ -1737,6 +1738,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>document/<wbr>workspace/<wbr></small> [Kits.kt](workspace.md#kits-kt) | Workspace | 25 | 21 | Kits package the shared parts of one kind of document so many documents can be installed from, and migrated to, the same source. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [KitTools.kt](ai4.md#kittools-kt) | AI4 | 4 | 0 | The AI4 tool that reports which kit a document runs and which of its kit-provided properties and assets have drifted from the kit. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>study/<wbr>ui/<wbr></small> [KnobNames.kt](workspace.md#knobnames-kt) | Workspace | 0 | 0 | Short names for the numbers of a program, like `wave drift speed` or `star brightness`, for the sliders of a study card, written by Field's fast model from what the compiler already knows. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [KosmicKrispMesh.kt](graphics.md#kosmickrispmesh-kt) | Graphics | 10 | 1 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [Kotlin24SyntaxSmokeTest.kt](workspace.md#kotlin24syntaxsmoketest-kt) | Workspace · internal | 3 | 1 | Smoke test that a box compiles Kotlin 2.4 syntax: collection literals, positional destructuring with square brackets, and name-based destructuring with renamed entries. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>completion/<wbr></small> [KotlinCompletionSupport.kt](workspace.md#kotlincompletionsupport-kt) | Workspace · internal | 0 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [KotlinEngineDisposalSmokeTest.kt](workspace.md#kotlinenginedisposalsmoketest-kt) | Workspace · internal | 2 | 1 |  |  |
@@ -1932,6 +1934,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>mesh/<wbr></small> [mesh_surface.kt](graphics.md#mesh-surface-kt) | Graphics | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>mesh/<wbr></small> [mesh_topology.kt](graphics.md#mesh-topology-kt) | Graphics | 37 | 37 | What a `TriMesh` *is*, as opposed to where it is: adjacency, boundaries, components, manifoldness, orientation, and the Euler characteristic those add up to — plus the repairs (`TriMesh.weld`, `TriMesh.fixWinding`, `TriMesh.removeDegenerateTriangles`) that turn a mesh which fails those checks into one that passes. | [Meshes and 3D geometry](../mesh_examples.md), [Geometry from disk](../geometry_from_disk.md), [Solids that cannot fail: Manifold in Field](../manifold.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr></small> [MeshBuilder.kt](graphics.md#meshbuilder-kt) | Graphics | 16 | 4 | Two ways of writing vertices into a `Mesh`, of which one is wired up. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [MeshDiagnostics.kt](graphics.md#meshdiagnostics-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr></small> [MeshFromDisk.kt](graphics.md#meshfromdisk-kt) | Graphics | 5 | 5 | Connects the loaders that read geometry off disk to the CPU renderer that can *look* at it. | [Geometry from disk](../geometry_from_disk.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>mesh/<wbr></small> [MeshGallery.kt](examples.md#meshgallery-kt) | Examples | 5 | 4 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>conformal/<wbr></small> [MeshMap.kt](math.md#meshmap-kt) | Math | 10 | 7 | A triangle mesh whose corners have moved, as a `PlaneMap` (`MeshMap`), and a way to move them by a few pins (`PinnedMesh`). | [Letters That Dance](../chain_dancing_letters.md), [Imaging and computer vision](../imaging_examples.md) |
