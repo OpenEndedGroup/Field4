@@ -1411,6 +1411,7 @@ by adding bars end to end, each turning at its own steady speed. They need a mot
 ## Where to go next
 
 - [Open the boxes on this page](agent_transcripts.md#explainer_machines) as one document.
+- [A Machine Ties a Knot](chain_machine_knots.md) sets three bars and a crank to tracing a trefoil, then turns the paper under the pen to tie links of rope.
 - [Physics](physics.md#rigid-bodies-in-the-plane) gives shapes weight and lets them fall, which is where a walker that can trip would start.
 - [Moving parts and clearance](swept_clearance.md) measures how close one swinging or sliding solid comes to what is around it.
 - [Hinged cubes](hinged_cubes.md) folds solid pieces about hinges in three dimensions.
