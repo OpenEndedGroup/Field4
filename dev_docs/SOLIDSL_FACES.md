@@ -62,7 +62,7 @@ six shortest, and settles each with the points that still touch as equations.
 | --- | --- |
 | 2 | 0.6 s |
 | 3 | 4.7 s |
-| 5 | about 85 s |
+| 5 | 56 s |
 
 ## Other traps
 
