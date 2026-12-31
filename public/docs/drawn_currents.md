@@ -280,7 +280,7 @@ print("areas: " + later.joinToString { abs(it.area2D()).f1 })
 ```
 
 The flow never squeezes anything, so the ribbon at the end covers as much paper as the disc did. The
-box prints the five areas, which run from 6648.7 to 6651.5. `carry(-seconds)` says where things came from.
+box prints the five areas, which run from 6648.4 to 6651.2. `carry(-seconds)` says where things came from.
 
 ## Keep it in a pond
 
@@ -335,7 +335,7 @@ val ink = marbling(760, 460, paper = water.paper) {
 showPlane(ink.lines() + land + bank, window = sheet, width = 760, height = 460, padding = 0.0)
 ```
 
-The bank is close to watertight. Before, the current crossed it at up to 24.5 units a second, and after at
+The bank is close to watertight. Before, the current crossed it at up to 23.8 units a second, and after at
 no more than 0.9. A smaller `grain` closes it further and takes longer.
 
 ## Draw it on the canvas

@@ -391,7 +391,10 @@ With a house for a drawing, and some insects that ask it how bright they are:
 ```diffstatic {data-lang=kotlin}
 import afield.simulation.flow.*
 
-val stroke = fline { moveTo(130, 620); cubicTo(120, 80, 560, 40, 610, 380) }
+val stroke = fline {
+    moveTo(130, 620)
+    cubicTo(120, 80, 560, 40, 610, 380)
+}
 val river = currentAlong(stroke, speed = 170, width = 80)
 currentHere("river") { river }
 ```

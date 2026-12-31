@@ -167,7 +167,7 @@ internal fun FLine.courses(): List<Course> {
         xs.clear()
         ys.clear()
     }
-    uniform_linearize(16) { p, instruction ->
+    uniform_linearize(96) { p, instruction ->
         if (instruction < 0) finish()
         if (xs.isEmpty() || p.x.toDouble() != xs.last() || p.y.toDouble() != ys.last()) {
             xs += p.x.toDouble()

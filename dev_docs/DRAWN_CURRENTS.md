@@ -19,10 +19,13 @@ The description of a flow by divergence-free kernels follows SimDFKs (https://ar
 
 `currentAlong` puts rows of eddies at 0.5, 1.5 and 3 widths either side, with radii of 2, 4 and 8 widths, and solves one ridge
 least-squares problem for their speeds. Targets that sit beside the line but on another part of it (inside a bend) are dropped, or
-the fit is asked for two things in one place. The cost grows with the cube of the number of eddies. Measured
-in a box on an M1 Max with other work running, medians of 15: the page's first line (144 eddies) 2.7 ms, the GPU river's two strokes 3.5 ms,
-its wall 1.8 ms. Redrawing the tray of `currents_by_hand` takes 3.4 ms while an eddy is dragged and 40 ms while a stroke is
-drawn, nearly all of it carrying the ink.
+the fit is asked for two things in one place. The cost grows with the cube of the number of eddies. Medians
+of 15 in a box on an M1 Max that was busy with other builds, over four runs: the page's first line (144 eddies) 4 to 8 ms, the GPU river's two
+strokes 6 to 13 ms, its wall 3 to 5 ms. Redrawing the tray of `currents_by_hand` took 6 to 27 ms while an eddy is dragged and 90 to 230 ms while
+a stroke is drawn, nearly all of it carrying the ink. The machine's load decides where in the range it falls.
+
+A line is cut into 96 chords for each cubic before any of this. With 16 the flow followed the chords: the worst sideways speed on the
+test's line was 6.1 for 100 along it, against 3.3 with 96 (exact tangents, 4,002 places). The worst place is where the two cubics join.
 
 ## Traps
 
