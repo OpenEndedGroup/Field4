@@ -42,7 +42,7 @@ test's line was 6.1 for 100 along it, against 3.3 with 96 (exact tangents, 4,002
 - **Optical flow is a poor thing to fit.** A solid body crossing the frame is not divergence-free, so the fit smears it. The turned gradient of an image is
   divergence-free already.
 - **Browsers cannot reach the native window.** Dragging in the GPU window goes through GLFW, and no automation drives it without
-  moving the user's pointer. The box's own redraw path is checked by assigning `strokes` and `river`.
+  moving the user's pointer (conjecture, 2026-12-31). The box's own redraw path is checked by assigning `strokes` and `river`.
 
 ## Rebuilding the figures
 
