@@ -3366,6 +3366,19 @@ box prints both; read apart, that pair of lines looks like a contradiction.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidsl_notation/metadata.edn)
 
+### solidsl_faces
+
+**A solid that can name its faces, and a lamp put together by them.** From [Every face has a
+name](solid_notation.md#every-face-has-a-name) and [Parts that fit together](solid_notation.md#parts-that-fit-together).
+*Click a face* is a drilled plate with a post. Click any face and the panel says which piece of the expression made it and
+which numbers shape it, and a flower moves to where you clicked; drag the sliders and it stays on that face. *A lamp to pull
+about* is five parts joined by eight mates such as `lower["-y"] touches turret["+y"]`. Drag the yellow handle on the shade
+and the arms and the turret follow.
+
+![A drilled plate with a post, each face its own colour, and a flower drawn round the post's wall](assets/solid_notation/faces_click.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/solidsl_faces/metadata.edn)
+
 ### solidsl_gallery
 
 The three boxes from the end of [SolidSL](solid_notation.md#open-this). *One shape, two evaluations*

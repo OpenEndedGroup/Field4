@@ -786,6 +786,8 @@ their weights. Choose `NONE` whenever the weights are meant to trade off.
 - The [Solvers reference](reference/solvers.md) documents every constraint, the session and
   `InteractionPolicy`, which sets how hard a dragged point is held and how many iterations each
   phase of a drag gets.
+- [Parts that fit together](solid_notation.md#parts-that-fit-together) states constraints between the faces of solid
+  parts, such as a bolt in its hole, and solves for where the parts go.
 - [Polytopes](polytope_examples.md) uses Ceres to relax a polytope's realization toward canonical
   form.
 - The binding's source is

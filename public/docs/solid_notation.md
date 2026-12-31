@@ -399,6 +399,266 @@ whole solid (25.4 steps), to 0.4 of the field (19.7) and to the whole field (7.3
 // dev_docs/agents/transcripts/solidsl_gallery.yaml, box "how far a ray may step"
 ```
 
+## Every face has a name {#every-face-has-a-name}
+
+Ask a solid about a point on its surface and it can tell you which piece of the expression made that point, and which
+side of that piece. `faces()` gives the [`SolidFaces`](reference/graphics.md#solidfaces-kt-solidfaces) of a solid, and
+`nameAt` names a point:
+
+```diffstatic {data-lang=kotlin}
+val hole = cylinder(2, 0.4).at(1, 0, 0)
+val plate = cuboid(4, 2, 0.5) - hole
+val faces = plate.faces()
+
+faces.nameAt(1.4, 0.0, 0.0).orThrow().face // Difference/1/Translate/Cylinder#wall
+faces[hole, "wall"]                        // the same face, asked for by the piece it came from
+```
+
+The name is an address in the tree, the same one [`numericSlots()`](#naming-the-numbers) uses, then the side: a cuboid's
+are `+x -x +y -y +z -z`, a cylinder's `wall`, `top` and `bottom`, an extrusion's its two ends and one for each edge of its
+profile. It depends on the tree and not on the numbers in it. Make the plate wider or the hole smaller and every face
+keeps its name.
+
+That makes a face something you can click. This box meshes the solid with `faceMesh()`, whose triangles know their faces,
+and gives `three { }` one mesh for each face, with the name as its id. A click then arrives with the name:
+
+```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/solidsl_faces.yaml" box="faces_click" property="code" from="val part =" until="val face = faces[chosen]"}
+```
+
+Below, the wall of the post is chosen. The panel shows the numbers that shape it, which are the slots whose address
+starts with the face's:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/faces_click.png" wait="8.0" capture="box" open-outputs="true" padding="20" embed=true hidden=true name="solidsl-faces-click" macro-file="../../dev_docs/agents/transcripts/solidsl_faces.yaml" capture-box="faces_click" alt="A plate with a round post at one end and a round hole at the other, each face a different muted colour. The post's wall is yellow with a white six-petalled flower drawn round it. A panel at the top left reads: wall of Union/1/Translate/Cylinder, height 1.20, radiusLow 0.50, radiusHigh 0.50. Below are sliders for the width, the hole radius and the post height"}
+// dev_docs/agents/transcripts/solidsl_faces.yaml, box "click a face"
+```
+
+### Draw on a face
+
+The flower in that picture is an ordinary flat `FLine`. `frameOf` says where a face is, as a
+[`SolidFaceFrame`](reference/graphics.md#solidfaceframes-kt-solidfaceframe): the plane, cylinder, cone, sphere or torus it lies on, its
+middle and its directions. `draw` puts a drawing there, wrapped round if the face is a cylinder:
+
+```diffstatic {data-lang=kotlin}
+val wall = faces.frameOf(faces[hole, "wall"]).orThrow()
+lines(wall.draw(flower, lift = 0.01)) // 0.01 off the surface, so that the surface does not hide it
+```
+
+`frame.locate(point)` goes the other way, from a point on the face to how far along and up it is. The box above keeps the
+spot you clicked in those terms, so the flower stays at its place on the face while the sliders move the face.
+
+A gyroid, a twisted or tapered side and an unevenly scaled round face have no such place, and `frameOf` refuses them with
+the reason.
+
+### Paint a shader by face {#paint-a-shader-by-face}
+
+`toGlslFaces()` is [`toGlsl()`](#the-same-source-as-a-shader) with a second result: a `vec4` that names the face.
+
+| | |
+| --- | --- |
+| `face.x` | the face's number, its place in `faces.all` |
+| `face.y` | the face it is blended with, or the one past the nearest edge |
+| `face.z` | how much of this point belongs to `face.x`: 1 except on a blend |
+| `face.w` | how far ahead it was of any other face: 0 on an edge |
+
+`toRaymarchFragment` calls it for you when you give it a `surface` function. This one looks a colour up by the face,
+mixes two along the blend, and draws ink where `face.w` is small, which outlines every edge:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/faces_painted.png" alt="A block with a hollow round post rising out of it, a slot cut across it at an angle and a large round hole at the far end, drawn like a comic: the top is blue, the side green, the slot's floor yellow, the post cream with a red rim, and thin black lines along every edge. Where the post flows into the block the cream fades into the blue with no line" wait="4" timeout="120" capture="native-window" native-wait-frames="4" trim-native=true max-width=1600 graphics-context=true embed=true name="solid-faces-painted"}
+import afield.lang.solidsl.*
+
+val slot = cuboid(0.5, 3, 0.5).turned(0, 0, 20).at(0.1, 0, 0.4)
+val part = smoothUnion(cuboid(3.4, 2, 0.6), cylinder(1.6, 0.45).at(-0.95, 0, 0.6), 0.5) -
+    cylinder(3, 0.45).at(1, 0, 0) - cylinder(3, 0.2).at(-0.95, 0, 0) - slot
+
+val faces = part.faces()
+val inks = ["#f4ecd8", "#e4572e", "#f2c14e", "#4d9078", "#2e86ab", "#f2a7a0"]
+val colours = faces.all.indices.joinToString { i -> hexColor(inks[i % inks.size]).let { "vec3(${it.x}, ${it.y}, ${it.z})" } }
+
+val shader = Module(
+    parameters(renderer) {
+        vertex = SOLID_RAYMARCH_VERTEX
+        fragment = part.toRaymarchFragment(
+            surface = """
+            const vec3 COLOURS[${faces.all.size}] = vec3[](${colours});
+
+            // face is (which one, the one next to it, how much of this point is its own, how far ahead it is)
+            vec3 surface(vec3 p, vec4 face) {
+                vec3 c = COLOURS[int(face.x)];
+                if (face.z < 1.0) c = mix(COLOURS[int(face.y)], c, face.z);
+                float ink = smoothstep(0.012, 0.02, face.w);
+                return c * c * mix(0.05, 1.0, ink);
+            }
+            """,
+        )
+        depthTest = false
+    },
+).pointer()
+
+val quad = fullscreenTriangle(shader)
+shader += "quad" to quad
+quad.push.bind("uResolution") { vec(window.width.toFloat(), window.height.toFloat()) }
+quad.push.bind("uTime") { 7.6f }
+quad.push.bind("uCameraDistance") { 1.5f }
+renderer += "painted" to shader
+```
+
+Change `0.012` and `0.02` for a heavier line, or return a pattern in `p` for some faces and not others.
+
+### Where one name is not enough
+
+- **On a smooth blend** the surface lies on neither piece. The name's `shares` list every face that made it and how much
+  of it is each one's. The shares are the proportions in which the two faces' directions mix to give the surface's own.
+- **Rounded edges** are shared too. `cuboid(2, 2, 2).rounded(0.2)` has a strip along each edge that belongs to both
+  sides, half and half at its middle.
+- **Copies** share one name, because there is one piece in the tree. `copies` says which: a repeat gives its cell, a
+  fold which side of the mirror.
+- **A shell** has an inside. Its faces are called `inner wall`, `inner top` and so on.
+- **Away from the surface** there is no name, and `nameAt` refuses. `nearest` answers anyway, for a point near the
+  surface.
+
+### Sharp edges from a marched mesh {#sharp-edges-from-a-marched-mesh}
+
+Marching cubes cuts corners off, because it never puts a vertex on an edge. With names it can. `marchFaces` finds each
+mesh edge that runs from one face to another and moves an end of it to the nearest point that is on both faces, and does
+the same with three faces for a corner. Here is one drilled plate, turned so that nothing lines up with the grid,
+marched both ways at the same resolution:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/faces_sharp.png" wait="6.0" capture="box" open-outputs="true" padding="20" embed=true name="solidsl-faces-sharp" alt="ALT_SHARP"}
+import afield.lang.solidsl.*
+
+val turned = (cuboid(4, 2, 0.8) - cylinder(2, 0.5).at(1, 0, 0)).turned(20, 30, 10)
+
+threeGrid(
+    "march(24)" to turned.march(24),
+    "marchFaces(24)" to turned.marchFaces(24).coloured { vec(0.85, 0.6, 0.3) },
+    columns = 2,
+    cellWidth = 430,
+    height = 400,
+    view = MeshView(yawDegrees = 20.0, pitchDegrees = 40.0),
+)
+```
+
+`faceMesh()` uses this when a solid has no exact form, and Manifold's exact mesh when it does. An edge finer than the
+grid can stay blunt, and a blend is left as it is, since it has no edge.
+
+## Parts that fit together {#parts-that-fit-together}
+
+Once faces have names you can say where a part goes by what it touches. A `solidAssembly` is a list of parts and a list of
+mates between their faces:
+
+```diffstatic {data-lang=kotlin}
+val stand = solidAssembly {
+    val base = part("base", cylinder(0.3, 1.2), fixed = true)
+    val post = part("post", cylinder(3, 0.15), at = vec(2, 1, 1), turned = vec(100, 20, 0))
+    post["bottom"] touches base["top"]
+    post["bottom"] centredOn base["top"]
+}
+val pose = stand.solve()
+pose["post"]   // the post, standing on the base: an ordinary solid
+pose.report()  // each mate, and whether it holds
+```
+
+The mates are:
+
+| | |
+| --- | --- |
+| `a touches b` | the faces meet, looking at each other: two flat ones, a flat and a round one, or two round ones side by side |
+| `a.gapTo(b, 0.2)` | the same, 0.2 apart |
+| `a flushWith b` | two flat faces lie in one plane and look the same way |
+| `a centredOn b` | their middles are straight across from each other |
+| `a concentricWith b` | two round faces have one axis: a pin in its hole, a ball on a post |
+| `a parallelTo b` | they, or their axes, point along one direction |
+| `a.atAngleTo(b, 60.0)` | their directions are 60 degrees apart |
+
+Every mate is a few equations between two frames, and the parts' positions and angles are the unknowns. A frame is
+computed with [exact derivatives](#solving-for-the-numbers) in every number of the tree, and `leastSquaresAD` solves for
+them, starting from where the parts are. When there is more than one way to meet the mates you get one near where you started.
+
+### Pull on it
+
+Mates usually leave some freedom, and that is what makes an assembly move. Give `solve` a `SolidPull` and it brings a
+point of one part as near to somewhere as the mates allow. A [drag handle](three_output.md#drag-handles) supplies the
+somewhere. This desk lamp is five parts, and a hinge is two mates, a bolt in a hole and two sides that touch:
+
+```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/solidsl_faces.yaml" box="faces_lamp" property="code" from="lateinit var held" until="val brass"}
+```
+
+Only the shade is told where to go. The handle's callback solves from the last pose and draws again:
+
+```diffstatic {data-lang=kotlin transcript-text="../../dev_docs/agents/transcripts/solidsl_faces.yaml" box="faces_lamp" property="code" from="handle(\"shade\"" until="camera(yaw"}
+```
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="faces_lamp" video="assets/solid_notation/lamp_drag.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/solidsl_faces.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="solidsl-lamp-drag" alt="ALT_LAMP"}
+// Drag the shade with the real mouse, round and back to where it started.
+fun handle(): Pair<Double, Double> {
+    val at =
+        ui.eval(
+                """
+        const f = document.querySelector('iframe[src*="/threejs"]');
+        if (!f || !f.contentWindow.FieldHandles) return 'missing';
+        const r = f.getBoundingClientRect();
+        const h = f.contentWindow.FieldHandles.list().find((h) => h.id === 'shade');
+        return h ? (r.left + h.client[0]) + ',' + (r.top + h.client[1]) : 'missing';
+    """,
+            )
+            .toString()
+            .trim('"')
+    check(at != "missing") { "no handle in the three view" }
+    val (x, y) = at.split(',').map { it.toDouble() }
+    return x to y
+}
+
+// where the pointer goes, in pixels from where it picked the shade up
+val stops = [0.0 to 0.0, 130.0 to 40.0, 110.0 to 150.0, -60.0 to 170.0, -190.0 to 20.0, -90.0 to -60.0, 0.0 to 0.0]
+
+ui.pause(1500)
+val (x, y) = handle()
+ui.moveMouse(x - 60, y - 60)
+// the film starts here
+ui.moveMouse(x, y, 8)
+ui.pause(300)
+ui.mouseDown()
+for ((a, b) in stops.zipWithNext()) for (k in 1..22) {
+    val t = k / 22.0
+    val s = t * t * (3 - 2 * t)
+    ui.moveMouse(x + a.first + (b.first - a.first) * s, y + a.second + (b.second - a.second) * s)
+    ui.pause(45)
+}
+ui.pause(300)
+ui.mouseUp()
+ui.pause(500)
+```
+
+Each part is meshed once. `pose.transform("shade")` is its place as the matrix `mesh(…, transform = …)` takes, so a drag
+moves meshes and makes none.
+
+### Numbers that are free, and parts that collide
+
+A mate can change a shape as well as move it. `free` hands the solver a number inside a part, here the height of a leg
+that has to reach from the floor to a shelf:
+
+```diffstatic {data-lang=kotlin}
+leg.free("height", "Cylinder.height")
+leg["bottom"] touches ground["+z"]
+leg["top"] touches shelf["-z"]
+// after solving: pose.value("leg.height")
+```
+
+Mates know nothing about collisions: fold the lamp up tightly and the shade passes through the arm. `keepApart(a, b)`
+adds that. When the solved parts overlap it looks for the shortest straight way out that the mates can live with, and
+then adds the points that still touch as equations. It samples the surfaces, so it is good to about a ten-thousandth of
+the parts' size, and it takes long enough that it suits settling parts more than dragging them.
+
+If the mates cannot all be met, `solve` returns the nearest attempt, `holds` is false and `unmet` lists the ones that
+failed.
+
+### Where this comes from
+
+Finding a face by which child won at every boolean, and stating how parts fit as constraints between the faces, are from
+[TorchCAD](https://arxiv.org/abs/2612.37246). Its solids are built from half-spaces, so a leaf there is already a face.
+Here a leaf is a whole primitive, so the sides, the blends, the copies and the round faces are SolidSL's own, and so is
+the solver.
+
 ## A rough surface {#a-rough-surface}
 
 `rough` adds random noise to a solid's distance field, so that its surface becomes clay, stone or
@@ -1715,6 +1975,10 @@ For structure there is a third, [`solidsl_structure_search`](agent_transcripts.m
 three boxes that each run a [program search](#recovering-the-program) on a part and show what came
 back.
 
+[`solidsl_faces`](agent_transcripts.md#solidsl_faces) has the two live boxes from
+[Every face has a name](#every-face-has-a-name) and [Parts that fit together](#parts-that-fit-together): the solid you
+click, and the lamp you pull about.
+
 The rough solids have their own starting point, [`rough_solids`](agent_transcripts.md#rough_solids), with
 sliders for the length scale and the amplitude. It needs a GPU.
 
@@ -1722,6 +1986,14 @@ sliders for the length scale and the amplitude. It needs a GPU.
 
 - [Talking a solid into existence](solid_conversation.md): a SolidSL study in AI4 chat, which the
   model edits, turns, cuts open and shades in GLSL of its own.
+- [Shapes from constraints](ceres.md): the same kind of dragging for a shape's corners and edges, with Ceres.
+- [Drag handles](three_output.md#drag-handles): more of what a handle in a scene can do.
 - [Studies](studies.md): the operations a study shares with the function, shader and scene studies.
 - [Gaussian processes](gaussian_processes.md): the noise behind a [rough surface](#a-rough-surface),
   and how to condition a field on measurements.
+
+Things to try from here:
+
+- Put a slider on `arm(2.2)` and solve again from the old pose, for a lamp that grows.
+- A linkage: a crank, two rods and a foot, with the crank's angle pulled round by `loop { }`.
+- Write a word on a face with `frameOf(…).draw(…)`, and cut it in.

@@ -831,6 +831,8 @@ object DemoTranscriptExecSmokeTest {
         // The solid_notation.md gallery and the geometry_from_disk.md repair demo, as starting points.
         // CPU only; the Manifold halves print an install message and fall back when it is absent.
         "solidsl_gallery",
+        // solid_notation.md#every-face-has-a-name: the clickable solid and the lamp, meshed and solved. CPU only.
+        "solidsl_faces",
         "mesh_repair_demo",
         // mesh_examples.md#distance-along-the-surface-and-carving-toolpaths: heat geodesics, isolines,
         // a spiral toolpath and roughing passes; pure CPU, three { } output.

@@ -92,7 +92,7 @@ adding it, for example `mesh(boxMesh().translated(2.0, 0.0, 0.0))`.
 | `panel` | `0` | Zero-based viewport index, or `-1` to draw in every viewport. |
 | `id` | empty | A stable name returned with mesh hits and geometry review references. Give distinct meshes distinct IDs. |
 | `pickable` | `false` | Allow the ruler to measure the mesh. Also enabled by a click callback or hover colour. |
-| `onClick` | none | A Kotlin callback receiving a `ThreeSurfaceHit` with mesh ID and hit coordinates/indices. |
+| `onClick` | none | A Kotlin callback receiving a `ThreeSurfaceHit` with mesh ID and hit coordinates/indices. [Every face has a name](solid_notation.md#every-face-has-a-name) turns a click into the piece of a solid that made the face. |
 | `hoverColor` | none | A `Vec4` highlight colour while the pointer is over the mesh. |
 | `group` | `-1` | Index into the inspector's `groups`; `-1` leaves it outside assembly groups. |
 
@@ -206,6 +206,8 @@ position. While one viewer drags a handle, the others show the marker moving.
 A handle's callback can hand the position to a constraint solver instead of using it directly.
 [Shapes from constraints](ceres.md) drags the corners of a cube whose faces must stay flat, and of
 boxes whose edges run toward vanishing points, with Ceres re-solving the shape on every move.
+[Parts that fit together](solid_notation.md#pull-on-it) drags the shade of a desk lamp, and the arms follow because
+of which faces have to touch.
 
 ### Toolbar controls
 
