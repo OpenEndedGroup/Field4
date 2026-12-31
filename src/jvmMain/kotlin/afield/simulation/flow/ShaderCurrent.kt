@@ -157,7 +157,7 @@ vec2 N_carry(vec2 p, float seconds) {
  * animated while a shader uses it.
  *
  * ```kotlin
- * currentHere("river") { river } // `river` is a var that something else assigns
+ * currentHere("river") { river } // river is a var that something else assigns
  * ```
  *
  * Shaders in this box and the boxes beneath can `#include "currents/<name>"`, which defines:

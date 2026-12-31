@@ -7,7 +7,7 @@
  * ```kotlin
  * val pool = Current([Eddy(200, 150, radius = 120, speed = 80), Eddy(330, 180, radius = 90, speed = -60)])
  * pool.velocity(vec(240, 150))     // units a second
- * val later = pool.carry(2.0)(ring) // the FLine `ring`, two seconds on
+ * val later = pool.carry(2.0)(ring) // the FLine called ring, two seconds on
  * ```
  *
  * No eddy creates or destroys fluid, so no sum of them does. That holds exactly, and there is nothing to solve for:

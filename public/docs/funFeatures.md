@@ -842,6 +842,16 @@ Boxes can ask how bright any spot is, so things can live in there. This house is
 
 [Light a Drawing](drawn_light.md) shows how to light your own.
 
+### Draw a current
+
+A line can be a stream, too. `currentAlong(line, speed = 100, width = 44)` makes a flow that runs along whatever you drew, and it carries ink, curves or a windowful of dust. Take hold of an eddy and pull, and the ink follows while you drag:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_currents/by_hand.mp4" type="video/mp4">
+</video>
+
+It's the starting point **drawn_currents**, and [Draw a Current](drawn_currents.md) shows how it's done.
+
 ## Fonts that do arithmetic
 
 Fonts are small programs, if you let them be. `makeFont` takes glyphs you draw in a box, and rules for replacing one run of glyphs with another, and hands back a real font. This one does addition. You type `27+58=`, and the font writes the answer: there's no code running in the page, only the font. Below the typing field is every step it takes, carries and all:

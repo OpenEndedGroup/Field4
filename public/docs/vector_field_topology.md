@@ -304,6 +304,9 @@ plain source or sink: what the solve removes is small and fine-grained. Reading 
 13 ms, most of it waiting for that frame's GPU work, and turning it into images under 2 ms after the
 first read.
 
+A flow can also be drawn by hand. `toImg` on a [drawn current](drawn_currents.md) gives a grid that `VectorFieldTopology` takes as it
+is, and its swirls are all centres, because such a flow has no divergence to begin with.
+
 ## API reference
 
 - Extracting critical points and streamlines:

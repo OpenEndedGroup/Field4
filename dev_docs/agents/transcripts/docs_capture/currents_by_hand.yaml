@@ -59,6 +59,7 @@ operations:
                 channel = "pool",
                 w = sheet.w,
                 h = sheet.h,
+                sizePanel = true,
                 framing = LinesFraming.Fixed(0.0, 0.0, sheet.w, sheet.h),
                 handles = handles,
                 onDrag = ::touch,

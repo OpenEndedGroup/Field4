@@ -1304,6 +1304,10 @@ object DemoTranscriptExecSmokeTest {
         // pixels are the `drawn-light-house` film in drawn_light.md; four.lit-drawing.smoke compares the
         // shader with the CPU sweep.
         "light_a_drawing",
+        // Currents drawn as lines: eight CPU boxes of ink, and 65,536 grains of a ParticleSketch on its own Window +
+        // Renderer. Its pictures are the captures of drawn_currents.md; four.currents.gpu compares the shader's
+        // flow with Kotlin's.
+        "drawn_currents",
         // Two-species ShaderPhysarumSystem with an attraction matrix plus TrailFollowers on a native
         // Window + Renderer; alife.physarum-gpu.smoke measures its territories and followers, and
         // its pixels are the `alife-stigmergy-species` docs capture.

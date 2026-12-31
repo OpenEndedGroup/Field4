@@ -384,6 +384,32 @@ With a house for a drawing, and some insects that ask it how bright they are:
 
 [Light a Drawing](drawn_light.md) has the house, and how the light is found.
 
+## Dust in a current
+
+`currentHere` gives a shader a flow that you have drawn. The shader includes it by name and asks it which way to go:
+
+```diffstatic {data-lang=kotlin}
+import afield.simulation.flow.*
+
+val stroke = fline { moveTo(130, 620); cubicTo(120, 80, 560, 40, 610, 380) }
+val river = currentAlong(stroke, speed = 170, width = 80)
+currentHere("river") { river }
+```
+
+```diffstatic {data-lang=glsl}
+#include "currents/river"
+
+vec2 v = river_velocity(p);
+```
+
+Here are 65,536 grains in one. Drag in the window and you add another stream:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/drawn_currents/dust.mp4" type="video/mp4">
+</video>
+
+[Draw a Current](drawn_currents.md) has the whole of it.
+
 ## Where to go from here
 
 - [Field 4 Graphics](afield_four_graphics.md) is the full walkthrough: buffers, cameras, compute

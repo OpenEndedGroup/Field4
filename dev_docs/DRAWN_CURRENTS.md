@@ -1,0 +1,43 @@
+# Drawn currents (`afield.simulation.flow.Current`)
+
+The user page is [`drawn_currents.md`](../public/docs/drawn_currents.md). This note is for whoever changes the code.
+The description of a flow by divergence-free kernels follows SimDFKs (https://arxiv.org/abs/2601.17693); the line fit, the walls and
+`adrift` are Field's own and none of them is a fluid solver.
+
+## The kernel
+
+`ψ = Σ s h² φ(|x − c| / h)` with the Wendland C⁴ function `φ(r) = (1−r)⁶(35r² + 18r + 3)`, and `u = (∂ψ/∂y, −∂ψ/∂x)`. With `y = (x − c)/h`:
+
+- `u = s h a(r) (y₂, −y₁)` where `a(r) = φ′/r = −56 (1−r)⁵ (5r+1)`, and `a′/r = 1680 (1−r)⁴`. Neither divides by `r`, so the middle needs no special case.
+- vorticity is `56 s (1−r)⁴ (2 + 8r − 40r²)`.
+- the speed peaks at `r = (4 + √156)/70 ≈ 0.236`. `Eddy.speed` is the speed there; `Eddy.strength` is `s`, and is what the shader gets.
+- positive turns x towards y, the same sense as marbling's `Swirl`.
+
+`gradient` returns `−∂u/∂x` for `∂v/∂y`, so an analytic divergence of zero proves nothing. `CurrentTest` takes the divergence by finite differences.
+
+## The line fit
+
+`currentAlong` puts rows of eddies at 0.5, 1.5 and 3 widths either side, with radii of 2, 4 and 8 widths, and solves one ridge
+least-squares problem for their speeds. Targets that sit beside the line but on another part of it (inside a bend) are dropped, or
+the fit is asked for two things in one place. The cost grows with the cube of the number of eddies. Measured
+in a box on an M1 Max with other work running, medians of 15: the page's first line (144 eddies) 2.7 ms, the GPU river's two strokes 3.5 ms,
+its wall 1.8 ms. Redrawing the tray of `currents_by_hand` takes 3.4 ms while an eddy is dragged and 40 ms while a stroke is
+drawn, nearly all of it carrying the ink.
+
+## Traps
+
+- **A window needs a wall.** Dust in an unwalled current leaves through the window's edges and leaves black lanes where the water comes in
+  from outside. `wrap()` does not help, since the flow is not periodic. `walledBy(rect)` fixes it.
+- **`MarblingBath.raster` with a current in it is slow** (it stalled the runloop for 30 s): it walks back through the flow for every sample.
+  Use `bath.lines()`.
+- **`RecordBuffer.on` registers its per-frame producer only once the buffer exists.** It used to do so first, and a current too big for the initial
+  buffer failed on every frame after. Closures, maps and pigments share that class.
+- **Optical flow is a poor thing to fit.** A solid body crossing the frame is not divergence-free, so the fit smears it. The turned gradient of an image is
+  divergence-free already.
+- **Browsers cannot reach the native window.** Dragging in the GPU window goes through GLFW, and no automation drives it without
+  moving the user's pointer. The box's own redraw path is checked by assigning `strokes` and `river`.
+
+## Rebuilding the figures
+
+`drawn_currents.yaml` is the demo; `docs_capture/currents_by_hand.yaml` and `docs_capture/currents_dust.yaml` hold the same boxes alone, for the two films.
+Change a box in all the places it appears.

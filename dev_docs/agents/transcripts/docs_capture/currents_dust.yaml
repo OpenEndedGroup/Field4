@@ -7,7 +7,7 @@ operations:
     box: currents_renderer
     name: renderer
     frame:
-      x: 1060.0
+      x: 2060.0
       y: 1900.0
       w: 240.0
       h: 100.0
@@ -28,7 +28,7 @@ operations:
     box: currents_river
     name: river
     frame:
-      x: 1060.0
+      x: 2060.0
       y: 2060.0
       w: 240.0
       h: 100.0
@@ -83,7 +83,7 @@ operations:
     box: currents_dust
     name: dust
     frame:
-      x: 1060.0
+      x: 2060.0
       y: 2420.0
       w: 240.0
       h: 100.0

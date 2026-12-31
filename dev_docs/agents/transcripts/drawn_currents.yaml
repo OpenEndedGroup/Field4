@@ -1,10 +1,10 @@
 name: drawn_currents
 description: >
   A flow you can draw. Every current is a sum of soft swirls that neither create nor destroy
-  fluid, placed along a line, dragged by hand, held inside a pond, carrying each other, fitted to
-  a painting, or moving 65,536 grains of dust on the GPU. The first seven boxes need no renderer:
-  run any of them on its own. The last three open a Vulkan window, where dragging draws a current.
-  Code matches public/docs/drawn_currents.md.
+  fluid, placed along a line, dragged by hand, carrying a disc, held inside a pond, carrying each
+  other, fitted to a painting, or moving 65,536 grains of dust on the GPU. The first eight boxes
+  need no renderer: run any of them on its own. The last three open a Vulkan window, where
+  dragging draws a current. Code matches public/docs/drawn_currents.md.
 docs:
   - page: "drawn_currents.md"
     why: "Every box on the page: ink, streamlines, a pond, eddies, a painting and GPU dust in a current you draw."
@@ -67,18 +67,61 @@ operations:
             it.thickness = 1.0
         }
         // and where a grain of dust would go in the next third of a second
-        val drifts = (0..18).flatMap { i -> (0..11).map { j -> current.path(vec(20 + i * 40, j * 40), 0.33) } }.onEach {
-            it.color = hexColor("#ffb35c")
-            it.thickness = 2.4
-        }
+        val drifts =
+            (0..18)
+                .flatMap { i -> (0..11).map { j -> current.path(vec(20 + i * 40, j * 40), 0.33) } }
+                .onEach {
+                    it.color = hexColor("#ffb35c")
+                    it.thickness = 2.4
+                }
         showPlane([night] + streams + drifts, window = sheet, width = 760, height = 440, padding = 0.0)
 
         // how well it does what was asked, all along the line
-        val measured = (0..200).map { k ->
-            val p = river.cursor().setD(river.length() * k / 200).position()
-            current.velocity(vec(p.x, p.y)).length()
-        }
+        val measured =
+            (0..200).map { k ->
+                val p = river.cursor().setD(river.length() * k / 200).position()
+                current.velocity(vec(p.x, p.y)).length()
+            }
         print("asked for 100 along the line, and got ${measured.min().f1} to ${measured.max().f1}")
+- create:
+    box: currents_carried
+    name: a disc, carried
+    frame:
+      x: 1060.0
+      y: 1900.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.simulation.flow.*
+
+        // a stream that goes round a corner, and an eddy waiting beyond it
+        val flow = currentAlong(
+            fline {
+                moveTo(60, 90)
+                cubicTo(420, 40, 300, 330, 700, 250)
+            },
+            speed = 100,
+            width = 60,
+        ) + Eddy(520, 170, radius = 200, speed = -60)
+
+        val disc = fline { circle(130, 95, 46) }
+        val hues = [hexColor("#5b8fd6"), hexColor("#4fb3bf"), hexColor("#e9b63a"), hexColor("#dd7a35"), hexColor("#c8402f")]
+        val later =
+            hues.indices.map { k ->
+                flow.carry(k * 1.6)(disc).also {
+                    it.color = hues[k]
+                    it.filled = true
+                    it.stroked = false
+                }
+            }
+        val streams = flow.streamlines(Rect(0.0, 0.0, 760.0, 380.0), count = 26).onEach {
+            it.color = vec(0.55, 0.68, 0.9, 0.45)
+            it.thickness = 0.8
+        }
+        showPlane(streams + later, window = Rect(0.0, 0.0, 760.0, 380.0), width = 760, height = 380, padding = 0.0)
+
+        print("areas: " + later.joinToString { abs(it.area2D()).f1 })
 - create:
     box: currents_by_hand
     name: currents_by_hand
@@ -105,10 +148,11 @@ operations:
 
         fun draw(extra: Current? = null, rough: Boolean = false) {
             val now = if (extra == null) current() else current() + extra
-            val ink = marbling(640, 420, paper = drops.paper) {
-                steps += drops.steps
-                add(now.carry(seconds))
-            }.lines(tolerance = if (rough) 0.5 else 0.12)
+            val ink =
+                marbling(640, 420, paper = drops.paper) {
+                    steps += drops.steps
+                    add(now.carry(seconds))
+                }.lines(tolerance = if (rough) 0.5 else 0.12)
 
             val marks = eddies.map { e ->
                 fline {
@@ -122,19 +166,21 @@ operations:
                     thickness = 1.5
                 }
             }
-            val handles = eddies.indices.flatMap { k ->
-                val e = eddies[k]
-                [
-                    LinesHandle.xy("middle $k", e.x, e.y, priority = 2, radius = 14.0),
-                    LinesHandle.xy("speed $k", e.x + e.radius * Eddy.FASTEST, e.y + e.speed, priority = 3, radius = 14.0),
-                    LinesHandle.xy("edge $k", e.x - e.radius, e.y, priority = 1, radius = 14.0),
-                ]
-            }
+            val handles =
+                eddies.indices.flatMap { k ->
+                    val e = eddies[k]
+                    [
+                        LinesHandle.xy("middle $k", e.x, e.y, priority = 2, radius = 14.0),
+                        LinesHandle.xy("speed $k", e.x + e.radius * Eddy.FASTEST, e.y + e.speed, priority = 3, radius = 14.0),
+                        LinesHandle.xy("edge $k", e.x - e.radius, e.y, priority = 1, radius = 14.0),
+                    ]
+                }
             lines(
                 ink + marks,
                 channel = "pool",
                 w = sheet.w,
                 h = sheet.h,
+                sizePanel = true,
                 framing = LinesFraming.Fixed(0.0, 0.0, sheet.w, sheet.h),
                 handles = handles,
                 onDrag = ::touch,
@@ -250,7 +296,7 @@ operations:
         val pairs = Current(
             [150.0, 230.0].flatMap { x -> [Eddy(x, 175, radius = 170, speed = -70), Eddy(x, 265, radius = 170, speed = 70)] },
         )
-        val drops = marbling(900, 440, paper = hexColor("#10182a")) {
+        val drops = marbling(660, 440, paper = hexColor("#10182a")) {
             rings(190, 145, count = 8, radius = 78, colors = [hexColor("#f2b134"), hexColor("#10182a")])
             rings(190, 295, count = 8, radius = 78, colors = [hexColor("#4fb3bf"), hexColor("#10182a")])
         }
@@ -267,16 +313,17 @@ operations:
                 moves.clear()
                 now = pairs
             }
-            val ink = marbling(900, 440, paper = drops.paper) {
-                steps += drops.steps
-                steps += moves
-            }.lines(tolerance = 0.25)
+            val ink =
+                marbling(660, 440, paper = drops.paper) {
+                    steps += drops.steps
+                    steps += moves
+                }.lines(tolerance = 0.25)
             val middles = fline {
                 now.eddies.forEach { circle(it.x, it.y, 4) }
                 color = vec(1, 1, 1, 0.9)
                 thickness = 1.5
             }
-            showPlane(ink + middles, window = Rect(0.0, 0.0, 900.0, 440.0), width = 900, height = 440, padding = 0.0)
+            showPlane(ink + middles, window = Rect(0.0, 0.0, 660.0, 440.0), width = 660, height = 440, padding = 0.0)
             delay(50)
         }
 - create:
@@ -301,9 +348,10 @@ operations:
 
         val gap = 12
         val places = (0..320 step gap).flatMap { y -> (0..272 step gap).map { x -> Eddy(x, y, radius = 3.2 * gap, speed = 0) } }
-        val wanted = (2 until 320 step 4).flatMap { y ->
-            (2 until 272 step 4).flatMap { x -> flowTargets(vec(x, y), vec(along.get(x, y, 0), along.get(x, y, 1)) * 1000) }
-        }
+        val wanted =
+            (2 until 320 step 4).flatMap { y ->
+                (2 until 272 step 4).flatMap { x -> flowTargets(vec(x, y), vec(along.get(x, y, 0), along.get(x, y, 1)) * 1000) }
+            }
         val flow = fitCurrent(places, wanted, ridge = 1e-3)
         print("$flow, fastest ${flow.eddies.maxOf { abs(it.speed) }.f1}")
 
@@ -313,7 +361,12 @@ operations:
             val p = vec(random.nextDouble() * 271, random.nextDouble() * 319)
             val speed = flow.velocity(p).length().d
             flow.path(p, long / max(speed, 2.0)).apply {
-                color = vec(girl.sampleBilinear(p.x.d, p.y.d, 0), girl.sampleBilinear(p.x.d, p.y.d, 1), girl.sampleBilinear(p.x.d, p.y.d, 2), 1)
+                color = vec(
+                    girl.sampleBilinear(p.x.d, p.y.d, 0),
+                    girl.sampleBilinear(p.x.d, p.y.d, 1),
+                    girl.sampleBilinear(p.x.d, p.y.d, 2),
+                    1,
+                )
                 thickness = wide * 4
             }
         }
@@ -335,13 +388,16 @@ operations:
         val inks = [hexColor("#16324f"), hexColor("#c8402f"), hexColor("#e9b63a"), hexColor("#f6efdf")]
         val drops = marbling(720, 420, paper = hexColor("#f4ead2")) { sprinkle(200, radius = 18, colors = inks, seed = 5) }
 
-        // where the sheet lies on the canvas, just to the right of this box
-        val corner = vec(frame.x + frame.w + 40, frame.y)
+        // where to draw: a sheet on the canvas, to the right of the picture
+        val corner = vec(frame.x + 860, frame.y)
 
         fun pour() {
-            val flow = notation.strokes.map { stroke ->
-                currentAlong(stroke.toFLine() - corner, speed = 110, width = 36)
-            }.fold(Current([])) { all, one -> all + one }
+            val flow =
+                notation.strokes
+                    .map { stroke ->
+                        currentAlong(stroke.toFLine() - corner, speed = 110, width = 36)
+                    }
+                    .fold(Current([])) { all, one -> all + one }
             val ink = marbling(720, 420, paper = drops.paper) {
                 steps += drops.steps
                 add(flow.carry(2.5))
@@ -359,7 +415,7 @@ operations:
     box: currents_renderer
     name: renderer
     frame:
-      x: 1060.0
+      x: 2060.0
       y: 1900.0
       w: 240.0
       h: 100.0
@@ -380,7 +436,7 @@ operations:
     box: currents_river
     name: river
     frame:
-      x: 1060.0
+      x: 2060.0
       y: 2060.0
       w: 240.0
       h: 100.0
@@ -394,7 +450,11 @@ operations:
 
         // two currents to begin with. Drag in the window to draw more
         var strokes = [
-            fline { moveTo(130, 620); cubicTo(120, 80, 560, 40, 610, 380); cubicTo(650, 700, 1030, 720, 1080, 170) },
+            fline {
+                moveTo(130, 620)
+                cubicTo(120, 80, 560, 40, 610, 380)
+                cubicTo(650, 700, 1030, 720, 1080, 170)
+            },
             fline { circle(930, 480, 120) },
         ]
         var pen = [vec(0, 0)]
@@ -435,7 +495,7 @@ operations:
     box: currents_dust
     name: dust
     frame:
-      x: 1060.0
+      x: 2060.0
       y: 2420.0
       w: 240.0
       h: 100.0
