@@ -91,6 +91,7 @@ class MeshMesh(var renderer: Renderer = fromContext()) : MeshTask {
 
     lateinit var inside: MeshModulePointer
 
+    private var lastGridError: String? = null
     var update = MapOfSequences<String>()
 
     var push = Structure()
@@ -170,13 +171,21 @@ class MeshMesh(var renderer: Renderer = fromContext()) : MeshTask {
 
             fun dispatchForCurrentWriter(dispatchX: Int?, dispatchY: Int?, dispatchZ: Int?) {
                 indirect?.let {
+                    require(!renderer.device.directMeshOnly) { "Experimental KosmicKrisp supports direct mesh draws only" }
                     vkCmdDrawMeshTasksIndirectEXT(cmd.vkCommandBuffer, it.getLastWritten().buffer, indirectOffset, 1, 12)
                     return
                 }
                 val xx = dispatchX ?: x
                 val yy = dispatchY ?: y
                 val zz = dispatchZ ?: z
-                if (xx * yy * zz > 0) {
+                if (renderer.device.directMeshOnly) {
+                    val issue = requireNotNull(renderer.device.meshShaderLimits)
+                        .gridError(inside.tsm != 0L, xx, yy, zz)
+                    if (issue != null && issue != lastGridError) inside.parameters.errorHandler(issue, null)
+                    lastGridError = issue
+                    if (issue != null) return
+                }
+                if (xx > 0 && yy > 0 && zz > 0) {
                     vkCmdDrawMeshTasksEXT(cmd.vkCommandBuffer, xx, yy, zz)
                 } else {
                     lprintln("warning,graphics", "MeshMesh has no work to do $xx $yy $zz")

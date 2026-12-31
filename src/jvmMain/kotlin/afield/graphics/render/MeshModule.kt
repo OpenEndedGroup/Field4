@@ -199,7 +199,13 @@ class MeshModule(val parameters: Parameters) : Renderable {
     var msm: Long = 0L
     var fsm: Long = 0L
 
+    private val diagnostics = MeshDiagnostics(
+        "${parameters.name} [task ${parameters.task.hashCode().toUInt().toString(16)}, " +
+            "mesh ${parameters.mesh.hashCode().toUInt().toString(16)}]", parameters.errorHandler
+    )
+
     init {
+        val previous = diagnostics.enter()
         try {
             if (!ti.valid || !mi.valid || !fi.valid) throw IllegalStateException("Can't make a module without valid programs")
 
@@ -391,7 +397,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
                     if (sz == 0L) sz = parameters.ssboSizer(it)?.toLong() ?: 0L
                     val bp = buffer(it, it.name) { size = sz; source = it; storage(); hosted() }
                     val buf = ReloadCarryOver.resolve(bp, parameters.ssboResolver) ?: throw IllegalArgumentException("can't link SSBO buffer ${it.name}, resolver returned null")
-                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.buffer, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
+                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                 } }
                 mi.ssbo.forEach { if (it.set == set) {
                     found = true
@@ -399,7 +405,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
                     if (sz == 0L) sz = parameters.ssboSizer(it)?.toLong() ?: 0L
                     val bp = buffer(it, it.name) { size = sz; source = it; storage(); hosted() }
                     val buf = ReloadCarryOver.resolve(bp, parameters.ssboResolver) ?: throw IllegalArgumentException("can't link SSBO buffer ${it.name}, resolver returned null")
-                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.buffer, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
+                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                 } }
                 fi.ssbo.forEach { if (it.set == set) {
                     found = true
@@ -407,7 +413,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
                     if (sz == 0L) sz = parameters.ssboSizer(it)?.toLong() ?: 0L
                     val bp = buffer(it, it.name) { size = sz; source = it; storage(); hosted() }
                     val buf = ReloadCarryOver.resolve(bp, parameters.ssboResolver) ?: throw IllegalArgumentException("can't link SSBO buffer ${it.name}, resolver returned null")
-                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.buffer, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
+                    uniforms[it.name] = Module.Uniform(it.name, it, source = buf, buf.toBuffer(parameters.renderer), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
                 } }
                 if (!found) return@forEach
             }
@@ -516,15 +522,29 @@ class MeshModule(val parameters: Parameters) : Renderable {
                 }
             }
 
+            diagnostics.register(pipeline, tsm, msm, fsm)
             valid = true
         } catch (e: Exception) {
-            // A Metal compile failure just before this is the real reason; say it here, where the box reads it.
-            parameters.errorHandler("Module error: ${e.message}" + (afield.graphics.shader.MetalShaderErrors.recent()?.let { "\n$it" } ?: ""), e)
+            // No command can reference a failed construction. The disposal
+            // token may still have its initial empty callback here.
+            if (pipelineDisposeToken.disable()) destroyPipelineNow()
+            parameters.errorHandler("Module error: ${e.message}", e)
+        } finally {
+            diagnostics.leave(previous)
         }
     }
 
     override fun render(command: CommandBuffer, bounds: Rectanglef) {
         if (!valid || !enabled) return
+        val previous = diagnostics.enter()
+        try {
+            draw(command)
+        } finally {
+            diagnostics.leave(previous)
+        }
+    }
+
+    private fun draw(command: CommandBuffer) {
         MemoryStack.stackPush().use { stack ->
             val labelColor = stack.floats(
                 parameters.labelColor.x.f, parameters.labelColor.y.f, parameters.labelColor.z.f, parameters.labelColor.w.f
@@ -604,6 +624,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
         val msmHandle = msm
         val fsmHandle = fsm
         return {
+            MeshDiagnostics.forget(p, tsmHandle, msmHandle, fsmHandle)
             if (p != 0L) VK10.vkDestroyPipeline(dev, p, null)
             if (layout != 0L) VK10.vkDestroyPipelineLayout(dev, layout, null)
             if (tsmHandle != 0L) VK10.vkDestroyShaderModule(dev, tsmHandle, null)
@@ -628,6 +649,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
     }
 
     private fun destroyPipelineNow() {
+        MeshDiagnostics.forget(pipeline, tsm, msm, fsm)
         if (pipeline != 0L) {
             VK10.vkDestroyPipeline(parameters.renderer.device.vkDevice, pipeline, null)
             pipeline = 0L

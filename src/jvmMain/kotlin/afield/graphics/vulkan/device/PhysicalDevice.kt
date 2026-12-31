@@ -140,7 +140,7 @@ class PhysicalDevice private constructor(
     /** [driverId] is MoltenVK's. Nothing in Field reads this; the driver choice is made on [driverId] itself. */
     val isMoltenVK: Boolean get() = driverId == VK12.VK_DRIVER_ID_MOLTENVK
 
-    /** [driverId] is Mesa's KosmicKrisp. Nothing in Field reads this; see [isMoltenVK]. */
+    /** [driverId] is Mesa's KosmicKrisp. [Device] checks this before enabling the direct mesh experiment. */
     val isKosmicKrisp: Boolean get() = driverId == VK12.VK_DRIVER_ID_MESA_KOSMICKRISP
 
     init {

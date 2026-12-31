@@ -6424,7 +6424,15 @@ fun Box._meshModuleHere(p: Parameters = parameters {}): MeshModulePointer {
     p.fragmentIncludeResolver = shaderIncludeResolverFor(this, fragmentSourceProperty)
 
     p.errorHandler = { message, throwable ->
-        this.displayError(message, "code", numberFromErrorMessage(message) ?: 0)
+        val property = when {
+            "KK task" in message || "VUID-RuntimeSpirv-TaskEXT" in message ||
+                "VUID-RuntimeSpirv-maxTask" in message -> taskSourceProperty
+            "KK mesh" in message || "VUID-RuntimeSpirv-MeshEXT" in message ||
+                "VUID-RuntimeSpirv-maxMesh" in message -> meshSourceProperty
+            "KK fragment" in message -> fragmentSourceProperty
+            else -> "code"
+        }
+        this.displayError(message, property, numberFromErrorMessage(message) ?: 0)
         throwable?.let { lprintln("error,graphics", it.stackTraceToString()) }
     }
 

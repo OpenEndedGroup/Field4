@@ -115,6 +115,7 @@ object NativeLibraries {
         register("loris") { afield.audio.analysis.loris.LorisNative }
         register("voice") { afield.ai.models.VoiceCapability }
         register("paint") { afield.graphics.paint.PaintLibrary }
+        register("kosmicKrispMesh") { afield.graphics.vulkan.util.KosmicKrispMesh }
         register("syphon") { afield.io.syphon.SyphonLibrary }
         register("lua") { afield.lang.lua.LuaLibrary }
         register("mojo") { afield.lang.mojo.MojoToolchain }

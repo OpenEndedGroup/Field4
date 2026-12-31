@@ -1,0 +1,33 @@
+{
+  "source": "https://gitlab.freedesktop.org/mesa/mesa.git",
+  "revision": "44945d704522ab12da29e6ab039c437337e2ee10",
+  "patchedTree": "8759d83d1651a298c3af8ba4eb34b657057005fd",
+  "experimental": true,
+  "patches": [
+    {
+      "file": "0001-kk-prototype-opt-in-direct-Metal-mesh-draws-for-posi.patch",
+      "sha256": "78eeca57fc61fb6338791139c61a1ee3cc67df3f64c051c527d4969a125dd1f1"
+    },
+    {
+      "file": "0002-kk-read-mesh-buffers-and-push-constants-and-assemble.patch",
+      "sha256": "26374bad42072c5d05ac8f8acebba23900557a1b1887c6dda12dc11fa4abc1be"
+    },
+    {
+      "file": "0003-kk-launch-native-object-workgroups-with-payloads-and.patch",
+      "sha256": "3f21b00121040ade49b1edf85611c40a6f95ee90041af3724114bff821a5a3f1"
+    },
+    {
+      "file": "0004-kk-generalize-native-mesh-topologies-vertex-and-prim.patch",
+      "sha256": "b478084e47bf3596b716887af544c946cbccca6e4a4bc1ac1e662b07bed15aa5"
+    },
+    {
+      "file": "0005-kk-accept-task-shaders-that-omit-the-payload-on-an-e.patch",
+      "sha256": "bb2506aa454bb6827d8eae41a62e913d68a84842cc4fbc58516de8a9b21b098c"
+    },
+    {
+      "file": "0006-kk-derive-separate-direct-mesh-and-task-limits-and-r.patch",
+      "sha256": "7f3ce5ffe21a26b7c527160fc87f290ada4166d6a05fc3fa6c2545d99deb3970"
+    }
+  ],
+  "translator23BottleSha256": "8f16f9f5d8151bdad0a0e90350e4baf18bfb1cbafb39625d15be72a4edc36926"
+}

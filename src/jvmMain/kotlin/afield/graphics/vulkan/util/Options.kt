@@ -54,6 +54,7 @@ object Options {
      *   and before macOS 26. Has `VK_EXT_metal_objects`, which the IOSurface export/import paths use.
      * - [MacVulkanDriver.KOSMICKRISP]: LunarG's Mesa driver layered on Metal 4 — Apple silicon and
      *   macOS 26 or later only, conformant rather than a portability subset.
+     * - [MacVulkanDriver.KOSMICKRISPMESH]: the private experimental direct task and mesh driver.
      * - [MacVulkanDriver.AUTO], the default: KosmicKrisp wherever it can run — Apple silicon, macOS 26
      *   or later, and an SDK that ships it — else MoltenVK. The default since 2026-09-29, when the
      *   GPU smoke catalog passed on it with no validation errors (`dev_docs/KOSMICKRISP.md`).
@@ -64,12 +65,13 @@ object Options {
     enum class MacVulkanDriver(val icdManifest: String, val driverId: Int) {
         AUTO("", 0),
         MOLTENVK("MoltenVK_icd.json", org.lwjgl.vulkan.VK12.VK_DRIVER_ID_MOLTENVK),
+        KOSMICKRISPMESH("icd.json", org.lwjgl.vulkan.VK12.VK_DRIVER_ID_MESA_KOSMICKRISP),
         KOSMICKRISP("libkosmickrisp_icd.json", org.lwjgl.vulkan.VK12.VK_DRIVER_ID_MESA_KOSMICKRISP),
     }
 
     /**
      * Which macOS driver to ask the loader for, from `afield.four.vulkanDriver` or
-     * `AFIELD_VULKAN_DRIVER` — `auto`, `moltenvk` or `kosmickrisp`, with `auto` the default and an
+     * `AFIELD_VULKAN_DRIVER` — `auto` (default), `moltenvk`, `kosmickrisp` or `kosmickrisp-mesh`, with an
      * unrecognised name an error when [Options] loads. [resolvedMacVulkanDriver] is the same
      * question with `auto` answered, and is what [doVulkanSDK] pins.
      */
@@ -78,7 +80,7 @@ object Options {
         System.getenv("AFIELD_VULKAN_DRIVER")
     )?.trim()?.takeIf { it.isNotEmpty() }?.let { raw ->
         MacVulkanDriver.entries.firstOrNull { it.name.equals(raw.replace("-", ""), ignoreCase = true) }
-            ?: error("Unknown Vulkan driver '$raw'. Use auto, moltenvk or kosmickrisp.")
+            ?: error("Unknown Vulkan driver '$raw'. Use auto, moltenvk, kosmickrisp or kosmickrisp-mesh.")
     } ?: MacVulkanDriver.AUTO
 
     /** [macVulkanDriver] with AUTO decided. */
@@ -328,17 +330,20 @@ object Options {
     @Synchronized
     fun doVulkanSDK() {
         if (vulkanConfigured) return
-        vulkanConfigured = true
         val loader = vulkan_library_name?.takeIf { File(it).exists() }
         if (useVulkanSDK && isMac && loader != null) {
             Configuration.VULKAN_LIBRARY_NAME.set(loader)
             pinMacVulkanDriver()
             addMacSdkLayers()
         } else if (isMac) {
+            check(macVulkanDriver != MacVulkanDriver.KOSMICKRISPMESH) {
+                "KosmicKrisp mesh requires the LunarG Vulkan SDK loader"
+            }
             lprintln("warning,vulkan", "No Vulkan SDK loader found (VULKAN_SDK, ~/VulkanSDK); LWJGL's bundled MoltenVK will be used" +
                 if (macVulkanDriver == MacVulkanDriver.KOSMICKRISP) ", so the requested KosmicKrisp driver is unavailable" else "")
         }
 
+        vulkanConfigured = true
         if (isWindows) // too many vulkan extensions on latest nvidia!!
             Configuration.STACK_SIZE.set(512)
     }
@@ -368,6 +373,14 @@ object Options {
             return
         }
         val driver = resolvedMacVulkanDriver
+        if (driver == MacVulkanDriver.KOSMICKRISPMESH) {
+            val path = checkNotNull(KosmicKrispMesh.location) { KosmicKrispMesh.describe() }
+            nativeSetenv("MESA_KK_DIRECT_MESH", "1")
+            nativeSetenv("VK_DRIVER_FILES", path)
+            nativeSetenv(PINNED_BY_FIELD, path)
+            lprintln("info,vulkan", "Vulkan driver: experimental KosmicKrisp mesh ($path)")
+            return
+        }
         val manifest = macVulkanSdk?.let { File(it, "share/vulkan/icd.d/${driver.icdManifest}") }
         if (manifest == null || !manifest.exists()) {
             lprintln("warning,vulkan", "Vulkan SDK at $macVulkanSdk has no ${driver.icdManifest}; " +

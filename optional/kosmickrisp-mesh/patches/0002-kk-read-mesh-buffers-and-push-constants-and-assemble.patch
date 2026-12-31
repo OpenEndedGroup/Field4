@@ -1,0 +1,597 @@
+From 87b34df708852c2e127548d01d7718589d97f7dd Mon Sep 17 00:00:00 2001
+From: Marc <marc@openendedgroup.com>
+Date: Thu, 31 Dec 2026 13:31:22 +0000
+Subject: [PATCH 2/6] kk: read mesh buffers and push constants and assemble
+ per-vertex varyings
+
+Generated-by: LLM
+
+diff --git a/src/kosmickrisp/compiler/msl_iomap.c b/src/kosmickrisp/compiler/msl_iomap.c
+index b190ee8083183720d6cfaeb3abb3d58ee307899d..109daa5d63da829151140cf8bc2e8d403bf7619d 100644
+--- a/src/kosmickrisp/compiler/msl_iomap.c
++++ b/src/kosmickrisp/compiler/msl_iomap.c
+@@ -120,6 +120,12 @@ varying_slot_name(struct nir_to_msl_ctx *ctx, unsigned location,
+    }
+ }
+ 
++void
++msl_mesh_vertex_field(struct nir_to_msl_ctx *ctx, unsigned location)
++{
++   varying_slot_name(ctx, location, 0);
++}
++
+ static void
+ varying_slot_semantic(struct nir_to_msl_ctx *ctx, unsigned location,
+                       unsigned component)
+@@ -173,7 +179,13 @@ vs_output_block(nir_shader *shader, struct nir_to_msl_ctx *ctx)
+ {
+    P(ctx, "struct %s {\n", VERTEX_OUTPUT_TYPE);
+    ctx->indentlevel++;
+-   u_foreach_bit64(location, shader->info.outputs_written) {
++   uint64_t slots = shader->info.outputs_written;
++   if (shader->info.stage == MESA_SHADER_MESH) {
++      slots = (slots & ~VARYING_BIT_PRIMITIVE_INDICES) | VARYING_BIT_POS;
++      ctx->outputs_info[VARYING_SLOT_POS].type = nir_type_float32;
++      ctx->outputs_info[VARYING_SLOT_POS].num_components = 4;
++   }
++   u_foreach_bit64(location, slots) {
+       struct io_slot_info info = ctx->outputs_info[location];
+       bool scalarized = VARYING_SLOT_INFO[location].scalarized;
+       const char *type = alu_type_to_string(info.type);
+@@ -381,6 +393,12 @@ msl_nir_gather_io_info(nir_builder *b, nir_intrinsic_instr *intrin, void *data)
+              "Cannot have more than a vec4");
+       break;
+    }
++   case nir_intrinsic_store_per_vertex_output: {
++      unsigned location = nir_intrinsic_io_semantics(intrin).location;
++      ctx->output[location].type = nir_intrinsic_src_type(intrin);
++      ctx->output[location].num_components = intrin->num_components;
++      break;
++   }
+    case nir_intrinsic_store_output: {
+       unsigned component = nir_intrinsic_component(intrin);
+       unsigned write_mask = nir_intrinsic_write_mask(intrin);
+@@ -432,8 +450,6 @@ msl_emit_io_blocks(struct nir_to_msl_ctx *ctx, nir_shader *shader)
+ {
+    switch (ctx->shader->info.stage) {
+    case MESA_SHADER_MESH:
+-      P(ctx, "struct MeshVertex { float4 position [[position]]; };\n");
+-      break;
+    case MESA_SHADER_VERTEX:
+       vs_output_block(shader, ctx);
+       break;
+diff --git a/src/kosmickrisp/compiler/msl_private.h b/src/kosmickrisp/compiler/msl_private.h
+index 9143440c19cb9c4a72d74ba51accf128c6f9c32f..2cd348d6ee6422b8edb6776aeb1f99c1b20536ea 100644
+--- a/src/kosmickrisp/compiler/msl_private.h
++++ b/src/kosmickrisp/compiler/msl_private.h
+@@ -25,6 +25,7 @@ struct nir_to_msl_ctx {
+    struct _mesa_string_buffer *text;
+    uint64_t disabled_workarounds;
+    bool uses_per_draw_data;
++   bool stage_mesh_vertices;
+    unsigned short indentlevel;
+    struct io_slot_info inputs_info[NUM_TOTAL_VARYING_SLOTS];
+    struct io_slot_info outputs_info[NUM_TOTAL_VARYING_SLOTS];
+@@ -71,6 +72,8 @@ void msl_gather_io_info(struct nir_to_msl_ctx *ctx,
+ void msl_input_name(struct nir_to_msl_ctx *ctx, unsigned location,
+                     unsigned component);
+ 
++void msl_mesh_vertex_field(struct nir_to_msl_ctx *ctx, unsigned location);
++
+ void msl_output_name(struct nir_to_msl_ctx *ctx, unsigned location,
+                      unsigned component, bool from_input);
+ 
+diff --git a/src/kosmickrisp/compiler/nir_to_msl.c b/src/kosmickrisp/compiler/nir_to_msl.c
+index 926918ac7261c9b22c92263922b6c4b83c0bb2ed..0a252f8f5cc723b051f62e1a5554df0a26a32d79 100644
+--- a/src/kosmickrisp/compiler/nir_to_msl.c
++++ b/src/kosmickrisp/compiler/nir_to_msl.c
+@@ -97,7 +97,7 @@ emit_inputs(struct nir_to_msl_ctx *ctx, nir_shader *shader)
+ {
+    switch (shader->info.stage) {
+    case MESA_SHADER_MESH:
+-      P_IND(ctx, "metal::mesh<MeshVertex, void, %u, %u, "
++      P_IND(ctx, "metal::mesh<VertexOut, void, %u, %u, "
+                  "metal::topology::triangle> out,\n",
+             shader->info.mesh.max_vertices_out,
+             shader->info.mesh.max_primitives_out);
+@@ -137,6 +137,11 @@ output_type(nir_shader *shader)
+ static void
+ emit_local_vars(struct nir_to_msl_ctx *ctx, nir_shader *shader)
+ {
++   if (ctx->stage_mesh_vertices) {
++      P_IND(ctx, "threadgroup VertexOut vertices[%u];\n",
++            shader->info.mesh.max_vertices_out);
++      P_IND(ctx, "threadgroup uint vertex_count;\n");
++   }
+    if (shader->info.shared_size) {
+       P_IND(ctx, "threadgroup char shared_data[%d];\n",
+             shader->info.shared_size);
+@@ -1316,16 +1321,31 @@ intrinsic_to_msl(struct nir_to_msl_ctx *ctx, nir_intrinsic_instr *instr)
+    case nir_intrinsic_set_vertex_and_primitive_count:
+       /* Metal only needs the primitive count. Index references determine
+        * which of the declared vertices are consumed. */
++      if (ctx->stage_mesh_vertices) {
++         P_IND(ctx, "if (gl_LocalInvocationIndex == 0) vertex_count = ");
++         src_to_msl(ctx, &instr->src[0]);
++         P(ctx, ";\n");
++      }
+       P_IND(ctx, "if (gl_LocalInvocationIndex == 0) out.set_primitive_count(");
+       src_to_msl(ctx, &instr->src[1]);
+       P(ctx, ");\n");
+       break;
+    case nir_intrinsic_store_per_vertex_output:
+-      P_IND(ctx, "out.set_vertex(");
+-      src_to_msl(ctx, &instr->src[1]);
+-      P(ctx, ", MeshVertex{");
+-      src_to_msl(ctx, &instr->src[0]);
+-      P(ctx, "});\n");
++      if (ctx->stage_mesh_vertices) {
++         P_IND(ctx, "vertices[");
++         src_to_msl(ctx, &instr->src[1]);
++         P(ctx, "].");
++         msl_mesh_vertex_field(ctx, nir_intrinsic_io_semantics(instr).location);
++         P(ctx, " = ");
++         src_to_msl(ctx, &instr->src[0]);
++         P(ctx, ";\n");
++      } else {
++         P_IND(ctx, "out.set_vertex(");
++         src_to_msl(ctx, &instr->src[1]);
++         P(ctx, ", VertexOut{");
++         src_to_msl(ctx, &instr->src[0]);
++         P(ctx, "});\n");
++      }
+       break;
+    case nir_intrinsic_store_per_primitive_output:
+       for (unsigned i = 0; i < 3; i++) {
+@@ -2221,6 +2241,15 @@ cf_node_to_metal(struct nir_to_msl_ctx *ctx, nir_cf_node *node)
+ static void
+ emit_output_return(struct nir_to_msl_ctx *ctx, nir_shader *shader)
+ {
++   /* Different invocations may own different fields of the same vertex.
++    * Publish complete records exactly once after all the writes. */
++   if (ctx->stage_mesh_vertices) {
++      const uint16_t *size = shader->info.workgroup_size;
++      P_IND(ctx, "threadgroup_barrier(mem_flags::mem_threadgroup);\n");
++      P_IND(ctx, "for (uint v = gl_LocalInvocationIndex; v < vertex_count; "
++                 "v += %u) out.set_vertex(v, vertices[v]);\n",
++            size[0] * size[1] * size[2]);
++   }
+    if (shader->info.stage == MESA_SHADER_VERTEX ||
+        shader->info.stage == MESA_SHADER_FRAGMENT)
+       P_IND(ctx, "return out;\n");
+@@ -2423,8 +2452,12 @@ msl_gather_info(struct nir_to_msl_ctx *ctx, struct nir_to_msl_options *options)
+    nir_index_blocks(impl);
+    nir_index_ssa_defs(impl);
+ 
+-   if (ctx->shader->info.stage == MESA_SHADER_VERTEX ||
+-       ctx->shader->info.stage == MESA_SHADER_FRAGMENT) {
++   if (ctx->shader->info.stage == MESA_SHADER_MESH) {
++      ctx->stage_mesh_vertices = ctx->shader->info.outputs_written &
++         ~(VARYING_BIT_POS | VARYING_BIT_PRIMITIVE_INDICES);
++      msl_gather_io_info(ctx, ctx->inputs_info, ctx->outputs_info);
++   } else if (ctx->shader->info.stage == MESA_SHADER_VERTEX ||
++              ctx->shader->info.stage == MESA_SHADER_FRAGMENT) {
+       msl_gather_io_info(ctx, ctx->inputs_info, ctx->outputs_info);
+ 
+       if (ctx->shader->info.stage == MESA_SHADER_FRAGMENT) {
+diff --git a/src/kosmickrisp/tests/direct-mesh/README.md b/src/kosmickrisp/tests/direct-mesh/README.md
+index 2d40a084d70b30f45bb3fa61bc783ac9962efbae..205667fa04003d89a88b3a5f12a658b6082e8437 100644
+--- a/src/kosmickrisp/tests/direct-mesh/README.md
++++ b/src/kosmickrisp/tests/direct-mesh/README.md
+@@ -66,6 +66,7 @@ Exit 77 means the queried mesh feature was absent.
+ | mesh | 990 green pixels from three lanes in one mesh workgroup |
+ | empty | All pixels clear after a group sets both counts to zero |
+ | grid | 1,243 green pixels after cache serialization and recreation, mesh → vertex → mesh binding, a 2×2 grid and two submissions of a reusable command buffer |
++| attributes | Two draws, 272 covered pixels. Mesh-only push constants control placement and color. A storage buffer supplies positions and UVs at binding 3. Different lanes write the same vertex’s position and UV. The fragment shader reads two interpolated attributes at locations 0 and 2. |
+ | unsupported | Line output rejected at pipeline creation with VK_ERROR_FEATURE_NOT_PRESENT |
+ 
+ The reference uses pixel centers and analytic edges. Every RGBA byte in
+@@ -79,11 +80,13 @@ in the JVM log. This exercises conventional graphics.
+ ## Implementation and limits
+ 
+ 1. Keep mesh output arrays in NIR until IO lowering. The compiler accepts
+-   whole position and triangle-index writes, a single top-level
++   read-only buffer access, push constants, whole position and triangle-index writes, a single top-level
+    `SetMeshOutputsEXT`, arithmetic and a small set of invocation/grid IDs.
+    The Metal type carries the declared maxima. Lane zero sets the primitive
+    count and individual invocations write whole vertices and indices.
+-   Metal consumes the referenced vertices without a separate vertex count.
++   For up to four floating-point vertex attributes, lanes stage complete
++   records in threadgroup memory. A workgroup barrier precedes a cooperative
++   loop over the live vertex count. Position-only shaders retain direct writes.
+ 2. The mesh stage owns the graphics pipeline, fragment source and cached
+    workgroup size. Use a Metal 4 mesh descriptor and the regular fragment
+    and attachment paths. Bind the argument table to the mesh stage.
+@@ -102,8 +105,7 @@ in the JVM log. This exercises conventional graphics.
+    output components and 16 KiB task payload. A single native grid cannot
+    represent the whole Vulkan range. Preserving logical IDs and counts
+    across split draws needs a separate design.
+-4. Next test SSBO and push-constant reads, shared memory, synchronization
+-   and varyings. Add points and lines, then implement task payloads and
++4. Next test shared memory and synchronization. Add points and lines, then implement task payloads and
+    child dispatch with independent tests. Field's Device.kt currently
+    excludes macOS and requires both features. Separate those capability
+    checks and audit task stage masks before enabling a mesh-only Field path.
+diff --git a/src/kosmickrisp/tests/direct-mesh/attributes.frag b/src/kosmickrisp/tests/direct-mesh/attributes.frag
+new file mode 100644
+index 0000000000000000000000000000000000000000..87c77e5fe87c9ef05a99a474acb362f62d500df1
+--- /dev/null
++++ b/src/kosmickrisp/tests/direct-mesh/attributes.frag
+@@ -0,0 +1,6 @@
++// SPDX-License-Identifier: MIT
++#version 460
++layout(location = 0) in vec2 uv;
++layout(location = 2) in vec2 tint;
++layout(location = 0) out vec4 color;
++void main() { color = vec4(uv, tint); }
+diff --git a/src/kosmickrisp/tests/direct-mesh/attributes.mesh b/src/kosmickrisp/tests/direct-mesh/attributes.mesh
+new file mode 100644
+index 0000000000000000000000000000000000000000..c2e9bd3dd891d368f67ba83c9eb89a1b7a16eef6
+--- /dev/null
++++ b/src/kosmickrisp/tests/direct-mesh/attributes.mesh
+@@ -0,0 +1,23 @@
++// SPDX-License-Identifier: MIT
++#version 460
++#extension GL_EXT_mesh_shader : require
++layout(local_size_x = 3) in;
++layout(triangles, max_vertices = 3, max_primitives = 1) out;
++layout(set = 0, binding = 3, std430) readonly buffer Inputs { vec4 data[]; };
++layout(push_constant) uniform Draw { vec2 origin; float blue; uint first; };
++layout(location = 0) out vec2 uv[];
++layout(location = 2) out vec2 tint[];
++
++void main()
++{
++   uint i = gl_LocalInvocationIndex;
++   uint j = (i + 1) % 3;
++   SetMeshOutputsEXT(3, 1);
++   vec2 pixel = origin + data[first + i].xy;
++   gl_MeshVerticesEXT[i].gl_Position = vec4(pixel / 32.0 - 1.0, 0, 1);
++   // A different lane supplies each vertex's texture coordinates.
++   uv[j] = data[first + j].zw;
++   tint[i] = vec2(blue, 1);
++   if (i == 0)
++      gl_PrimitiveTriangleIndicesEXT[0] = uvec3(0, 1, 2);
++}
+diff --git a/src/kosmickrisp/tests/direct-mesh/run.sh b/src/kosmickrisp/tests/direct-mesh/run.sh
+index 92ea92748b974980c557edd31d276f06368f38cb..f333f75bdce03aaa9ac77831b7499ff38823f6aa 100755
+--- a/src/kosmickrisp/tests/direct-mesh/run.sh
++++ b/src/kosmickrisp/tests/direct-mesh/run.sh
+@@ -3,20 +3,20 @@
+ set -euo pipefail
+ : "${VULKAN_SDK:?Set VULKAN_SDK}" "${VK_DRIVER_FILES:?Pin an ICD}"
+ case "${1:-mesh}" in
+-   all|vert|mesh|grid|empty|unsupported) ;;
+-   *) echo "expected all, vert, mesh, grid, empty or unsupported" >&2; exit 1 ;;
++   all|vert|mesh|grid|attributes|empty|unsupported) ;;
++   *) echo "expected all, vert, mesh, grid, attributes, empty or unsupported" >&2; exit 1 ;;
+ esac
+ src=$(cd "$(dirname "$0")" && pwd)
+ export VK_LAYER_PATH="$VULKAN_SDK/share/vulkan/explicit_layer.d"
+ export MTL_DEBUG_LAYER=1
+-for stage in triangle.vert triangle.mesh triangle.frag grid.mesh unsupported.mesh; do
++for stage in triangle.vert triangle.mesh triangle.frag grid.mesh attributes.mesh attributes.frag unsupported.mesh; do
+    "$VULKAN_SDK/bin/glslangValidator" -V --target-env vulkan1.2 "$src/$stage" -o "$stage.spv"
+    "$VULKAN_SDK/bin/spirv-val" --target-env vulkan1.2 "$stage.spv"
+ done
+ xcrun clang -Wall -Werror -I"$VULKAN_SDK/include" "$src/triangle.c" -L"$VULKAN_SDK/lib" -Wl,-rpath,"$VULKAN_SDK/lib" -lvulkan -o triangle
+ modes=("${1:-mesh}")
+ if [[ "${1:-mesh}" == all ]]; then
+-   modes=(vert mesh empty grid unsupported)
++   modes=(vert mesh empty grid attributes unsupported)
+ fi
+ for mode in "${modes[@]}"; do
+    ./triangle "$mode" 2>&1 | tee "$mode.log"
+diff --git a/src/kosmickrisp/tests/direct-mesh/triangle.c b/src/kosmickrisp/tests/direct-mesh/triangle.c
+index d5b182374c487477d601024c40309334d67eb809..dd2c1cece316ae43289b59dac28234957dd97afb 100644
+--- a/src/kosmickrisp/tests/direct-mesh/triangle.c
++++ b/src/kosmickrisp/tests/direct-mesh/triangle.c
+@@ -55,11 +55,84 @@ load(const char *name)
+    return module;
+ }
+ 
++struct inputs {
++   VkBuffer buffer;
++   VkDeviceMemory memory;
++   VkDescriptorSetLayout layout;
++   VkDescriptorPool pool;
++   VkDescriptorSet set;
++   float (*data)[4];
++};
++
++struct draw {
++   float x, y, blue;
++   uint32_t first;
++};
++
++static void
++make_inputs(struct inputs *in, VkShaderStageFlags stages)
++{
++   VkBufferCreateInfo bc = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
++                            .size = 16 * 16,
++                            .usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT};
++   CHECK(vkCreateBuffer(device, &bc, NULL, &in->buffer));
++   VkMemoryRequirements req;
++   vkGetBufferMemoryRequirements(device, in->buffer, &req);
++   in->memory = allocate(req, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
++                                 VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
++   CHECK(vkBindBufferMemory(device, in->buffer, in->memory, 0));
++   void *mapped;
++   CHECK(vkMapMemory(device, in->memory, 0, VK_WHOLE_SIZE, 0, &mapped));
++   in->data = mapped;
++   memset(mapped, 0, bc.size);
++   const float vertices[][4] = {
++      {0, 0, 0, 0},
++      {16.5f, 0, 1, 0},
++      {0, 16.5f, 0, 1},
++   };
++   memcpy(in->data + 1, vertices, sizeof(vertices));
++   VkDescriptorSetLayoutBinding binding = {3, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
++                                           1, stages, NULL};
++   VkDescriptorSetLayoutCreateInfo lc = {
++      VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, NULL, 0, 1,
++      &binding};
++   CHECK(vkCreateDescriptorSetLayout(device, &lc, NULL, &in->layout));
++   VkDescriptorPoolSize size = {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1};
++   VkDescriptorPoolCreateInfo pc = {
++      VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, NULL, 0, 1, 1, &size};
++   CHECK(vkCreateDescriptorPool(device, &pc, NULL, &in->pool));
++   VkDescriptorSetAllocateInfo ai = {
++      VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, NULL, in->pool, 1,
++      &in->layout};
++   CHECK(vkAllocateDescriptorSets(device, &ai, &in->set));
++   VkDescriptorBufferInfo bi = {in->buffer, 0, bc.size};
++   VkWriteDescriptorSet write = {
++      .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
++      .dstSet = in->set,
++      .dstBinding = 3,
++      .descriptorCount = 1,
++      .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
++      .pBufferInfo = &bi};
++   vkUpdateDescriptorSets(device, 1, &write, 0, NULL);
++}
++
++static uint32_t
++sample_triangle(int x, int y, unsigned blue)
++{
++   if (x < 0 || y < 0 || x + y >= 16)
++      return 0;
++   unsigned r = (255 * (2 * x + 1) + 16) / 33;
++   unsigned g = (255 * (2 * y + 1) + 16) / 33;
++   return 0xff000000 | (blue << 16) | (g << 8) | r;
++}
++
+ int
+ main(int argc, char **argv)
+ {
+    if (argc != 2)
+       return 1;
++   VkBool32 attrs = !strcmp(argv[1], "attributes");
++   VkBool32 resources = attrs;
+    VkBool32 empty = !strcmp(argv[1], "empty");
+    VkBool32 reject = !strcmp(argv[1], "unsupported");
+    VkBool32 grid = !strcmp(argv[1], "grid");
+@@ -151,20 +224,31 @@ main(int argc, char **argv)
+    CHECK(vkBindBufferMemory(device, buffer, bm, 0));
+    VkPipelineLayoutCreateInfo lc = {
+       VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
++   struct inputs in = {0};
++   VkPushConstantRange range = {VK_SHADER_STAGE_MESH_BIT_EXT, 0,
++                                sizeof(struct draw)};
++   if (resources) {
++      make_inputs(&in, range.stageFlags);
++      lc.setLayoutCount = 1;
++      lc.pSetLayouts = &in.layout;
++      lc.pushConstantRangeCount = 1;
++      lc.pPushConstantRanges = &range;
++   }
+    VkPipelineLayout layout;
+    CHECK(vkCreatePipelineLayout(device, &lc, NULL, &layout));
+    VkPipelineShaderStageCreateInfo stages[] = {
+       {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+        .stage =
+           mesh ? VK_SHADER_STAGE_MESH_BIT_EXT : VK_SHADER_STAGE_VERTEX_BIT,
+-       .module = load(reject            ? "unsupported.mesh.spv"
++       .module = load(attrs             ? "attributes.mesh.spv"
++                      : reject          ? "unsupported.mesh.spv"
+                       : (grid || empty) ? "grid.mesh.spv"
+                       : mesh            ? "triangle.mesh.spv"
+                                         : "triangle.vert.spv"),
+        .pName = "main"},
+       {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+        .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
+-       .module = load("triangle.frag.spv"),
++       .module = load(resources ? "attributes.frag.spv" : "triangle.frag.spv"),
+        .pName = "main"}};
+    VkPipelineRenderingCreateInfo rendering = {
+       .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+@@ -215,7 +299,7 @@ main(int argc, char **argv)
+    CHECK(vkCreatePipelineCache(device, &ci, NULL, &cache));
+    VkPipeline control = VK_NULL_HANDLE;
+    VkCommandPool pool = VK_NULL_HANDLE;
+-   unsigned errors = 0, green = 0;
++   unsigned errors = 0, covered = 0;
+    VkResult result =
+       vkCreateGraphicsPipelines(device, cache, 1, &pc, NULL, &pipeline);
+    if (reject) {
+@@ -291,7 +375,17 @@ main(int argc, char **argv)
+             device, "vkCmdDrawMeshTasksEXT");
+       if (!draw)
+          return 1;
+-      if (grid) {
++      if (resources)
++         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout,
++                                 0, 1, &in.set, 0, NULL);
++      if (attrs) {
++         for (unsigned i = 0; i < 2; i++) {
++            struct draw values = {4 + 32 * i, 4, i ? 1 : 0, 1};
++            vkCmdPushConstants(cmd, layout, range.stageFlags, 0, range.size,
++                               &values);
++            draw(cmd, 1, 1, 1);
++         }
++      } else if (grid) {
+          draw(cmd, 0, 2, 1);
+          draw(cmd, 1, 1, 1); // Wrong grid for this shader. Must emit nothing.
+          vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, control);
+@@ -340,12 +434,17 @@ main(int argc, char **argv)
+             !empty && x >= 8 && y >= 8 && x + y < 60 ? 0xff00ff00 : 0;
+          if (grid && x >= 36 && y >= 36 && x + y < 94)
+             expected = 0xff00ff00;
++         if (attrs)
++            expected =
++               sample_triangle((int)x % 32 - 4, (int)y - 4, x < 32 ? 0 : 255);
+          uint32_t actual = pixels[y * 64 + x];
+-         green += actual == 0xff00ff00;
++         if (expected != actual && errors < 4)
++            printf("(%u,%u): expected %08x got %08x\n", x, y, expected, actual);
++         covered += actual != 0;
+          errors += actual != expected;
+       }
+    }
+-   printf("%s: %u green, %u mismatches / 4096\n", argv[1], green, errors);
++   printf("%s: %u covered, %u mismatches / 4096\n", argv[1], covered, errors);
+    vkUnmapMemory(device, bm);
+ cleanup:
+    vkDestroyCommandPool(device, pool, NULL);
+@@ -354,6 +453,13 @@ cleanup:
+    vkDestroyPipelineLayout(device, layout, NULL);
+    for (int i = 0; i < 2; ++i)
+       vkDestroyShaderModule(device, stages[i].module, NULL);
++   if (resources) {
++      vkDestroyDescriptorPool(device, in.pool, NULL);
++      vkDestroyDescriptorSetLayout(device, in.layout, NULL);
++      vkUnmapMemory(device, in.memory);
++      vkDestroyBuffer(device, in.buffer, NULL);
++      vkFreeMemory(device, in.memory, NULL);
++   }
+    vkDestroyImageView(device, view, NULL);
+    vkDestroyImage(device, image, NULL);
+    vkDestroyBuffer(device, buffer, NULL);
+diff --git a/src/kosmickrisp/vulkan/kk_cmd_buffer.c b/src/kosmickrisp/vulkan/kk_cmd_buffer.c
+index 50d30871db7bc047246569c4e00beaecb4af1a03..89e1f7e2d679b680231ade66d38f7f824b099862 100644
+--- a/src/kosmickrisp/vulkan/kk_cmd_buffer.c
++++ b/src/kosmickrisp/vulkan/kk_cmd_buffer.c
+@@ -26,6 +26,7 @@
+ #include "vk_device.h"
+ #include "vk_format.h"
+ #include "vk_pipeline_layout.h"
++#include "vk_util.h"
+ 
+ static void
+ kk_descriptor_state_fini(struct kk_cmd_buffer *cmd,
+@@ -791,7 +792,8 @@ kk_CmdBindDescriptorSets2KHR(
+ {
+    VK_FROM_HANDLE(kk_cmd_buffer, cmd, commandBuffer);
+ 
+-   if (pBindDescriptorSetsInfo->stageFlags & VK_SHADER_STAGE_ALL_GRAPHICS) {
++   if (pBindDescriptorSetsInfo->stageFlags &
++       vk_shader_stages_from_bind_point(VK_PIPELINE_BIND_POINT_GRAPHICS)) {
+       kk_bind_descriptor_sets(&cmd->state.gfx.descriptors,
+                               pBindDescriptorSetsInfo);
+    }
+@@ -853,7 +855,8 @@ kk_CmdPushDescriptorSet2KHR(
+ {
+    VK_FROM_HANDLE(kk_cmd_buffer, cmd, commandBuffer);
+ 
+-   if (pPushDescriptorSetInfo->stageFlags & VK_SHADER_STAGE_ALL_GRAPHICS) {
++   if (pPushDescriptorSetInfo->stageFlags &
++       vk_shader_stages_from_bind_point(VK_PIPELINE_BIND_POINT_GRAPHICS)) {
+       kk_push_descriptor_set(cmd, &cmd->state.gfx.descriptors,
+                              pPushDescriptorSetInfo);
+    }
+@@ -879,7 +882,8 @@ kk_CmdPushConstants2KHR(VkCommandBuffer commandBuffer,
+ {
+    VK_FROM_HANDLE(kk_cmd_buffer, cmd, commandBuffer);
+ 
+-   if (pPushConstantsInfo->stageFlags & VK_SHADER_STAGE_ALL_GRAPHICS)
++   if (pPushConstantsInfo->stageFlags &
++       vk_shader_stages_from_bind_point(VK_PIPELINE_BIND_POINT_GRAPHICS))
+       kk_push_constants(cmd, &cmd->state.gfx.descriptors, pPushConstantsInfo);
+ 
+    if (pPushConstantsInfo->stageFlags & VK_SHADER_STAGE_COMPUTE_BIT)
+diff --git a/src/kosmickrisp/vulkan/kk_physical_device.c b/src/kosmickrisp/vulkan/kk_physical_device.c
+index 649fe0e477fb34b97ce3cae11b0d34629fed129e..a66e2c1e1b5614692826c34739cc7fdbb525e88b 100644
+--- a/src/kosmickrisp/vulkan/kk_physical_device.c
++++ b/src/kosmickrisp/vulkan/kk_physical_device.c
+@@ -972,9 +972,9 @@ kk_get_device_properties(
+          properties->maxMeshWorkGroupCount[i] = 1024;
+          properties->maxMeshWorkGroupSize[i] = 128;
+       }
+-      properties->maxMeshOutputMemorySize = 8192;
+-      properties->maxMeshPayloadAndOutputMemorySize = 8192;
+-      properties->maxMeshOutputComponents = 4;
++      properties->maxMeshOutputMemorySize = 24576;
++      properties->maxMeshPayloadAndOutputMemorySize = 24576;
++      properties->maxMeshOutputComponents = 20;
+       properties->maxMeshOutputVertices = 256;
+       properties->maxMeshOutputPrimitives = 256;
+       properties->maxMeshOutputLayers = 1;
+diff --git a/src/kosmickrisp/vulkan/kk_shader.c b/src/kosmickrisp/vulkan/kk_shader.c
+index 44cc0f62d57279880406791aada328acaf7f0edb..4eb8e3f00b82c28eef267d7d71368149d96bdadf 100644
+--- a/src/kosmickrisp/vulkan/kk_shader.c
++++ b/src/kosmickrisp/vulkan/kk_shader.c
+@@ -1082,6 +1082,7 @@ kk_direct_mesh_supported(nir_shader *nir)
+          return false;
+    }
+ 
++   uint32_t attributes = 0;
+    bool sets_count = false;
+    nir_function_impl *impl = nir_shader_get_entrypoint(nir);
+    nir_foreach_block(block, impl) {
+@@ -1100,6 +1101,11 @@ kk_direct_mesh_supported(nir_shader *nir)
+                return false;
+             sets_count = true;
+             break;
++         case nir_intrinsic_load_buffer_ptr_kk:
++         case nir_intrinsic_load_global:
++         case nir_intrinsic_load_global_constant:
++         case nir_intrinsic_load_global_constant_offset:
++         case nir_intrinsic_load_global_constant_bounded:
+          case nir_intrinsic_load_local_invocation_index:
+          case nir_intrinsic_load_local_invocation_id:
+          case nir_intrinsic_load_workgroup_id:
+@@ -1110,12 +1116,20 @@ kk_direct_mesh_supported(nir_shader *nir)
+          case nir_intrinsic_store_per_primitive_output: {
+             bool vertex =
+                intr->intrinsic == nir_intrinsic_store_per_vertex_output;
+-            unsigned location =
+-               vertex ? VARYING_SLOT_POS : VARYING_SLOT_PRIMITIVE_INDICES;
+-            unsigned components = vertex ? 4 : 3;
+-            if (nir_intrinsic_io_semantics(intr).location != location ||
+-                nir_intrinsic_component(intr) != 0 ||
+-                intr->num_components != components ||
++            unsigned location = nir_intrinsic_io_semantics(intr).location;
++            unsigned components = intr->num_components;
++            if (vertex && location >= VARYING_SLOT_VAR0 &&
++                location <= VARYING_SLOT_VAR31) {
++               attributes |= BITFIELD_BIT(location - VARYING_SLOT_VAR0);
++               if (util_bitcount(attributes) > 4 || components > 4 ||
++                   nir_intrinsic_io_semantics(intr).num_slots != 1)
++                  return false;
++            } else if (vertex ? (location != VARYING_SLOT_POS || components != 4)
++                              : (location != VARYING_SLOT_PRIMITIVE_INDICES ||
++                                 components != 3)) {
++               return false;
++            }
++            if (nir_intrinsic_component(intr) != 0 ||
+                 nir_intrinsic_write_mask(intr) != BITFIELD_MASK(components) ||
+                 nir_intrinsic_src_type(intr) !=
+                    (vertex ? nir_type_float32 : nir_type_uint32) ||
+@@ -1149,6 +1163,8 @@ kk_compile_shader(struct kk_device *dev, nir_shader *nir,
+    mesa_shader_stage stage = nir->info.stage;
+    mesa_shader_stage next_stage = nir->info.next_stage;
+    if (stage == MESA_SHADER_MESH) {
++      /* Remove loads superseded by root-table lowering before validation. */
++      NIR_PASS(_, nir, nir_opt_dce);
+       if (KK_DEBUG(MSL))
+          nir_print_shader(nir, stderr);
+       if (!kk_direct_mesh_supported(nir) || state->mv->view_mask) {
+@@ -1859,7 +1875,7 @@ kk_compile_shaders(struct vk_device *device, uint32_t shader_count,
+       apply_wa19 = !(pdev->settings.disabled_workarounds & BITFIELD64_BIT(19));
+    }
+ 
+-   /* The mesh subset has no user varyings. Preserve whole position and
++   /* The mesh subset uses explicit locations. Preserve whole position and
+     * index vectors for Metal's set_vertex and set_index operations. */
+    if (nir_shaders[0]->info.stage != MESA_SHADER_MESH) {
+       nir_opt_varyings_bulk(nir_shaders, total_shaders, true, UINT32_MAX,

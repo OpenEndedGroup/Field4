@@ -1,0 +1,904 @@
+From 0153e514e344977436fba312ea4be1b6afce4ad2 Mon Sep 17 00:00:00 2001
+From: Marc <marc@openendedgroup.com>
+Date: Thu, 31 Dec 2026 21:51:56 +0000
+Subject: [PATCH 6/6] kk: derive separate direct mesh and task limits and
+ report pipeline failures
+
+Check Metal pipeline capacities, preserve compiler diagnostics, and exercise enlarged dispatches and expected validation errors. Keep dynamic amplification budgeting with the caller.
+
+Generated-by: LLM
+
+diff --git a/src/kosmickrisp/bridge/mtl_compiler.h b/src/kosmickrisp/bridge/mtl_compiler.h
+index 03db7e17d63ebf89ba37003a214eddf3a1d70b90..9795425cbf525fa2c44a4ccebb84645a1de4cf0b 100644
+--- a/src/kosmickrisp/bridge/mtl_compiler.h
++++ b/src/kosmickrisp/bridge/mtl_compiler.h
+@@ -18,12 +18,14 @@ enum mtl_pixel_format;
+ /* Compiler */
+ mtl_compiler *mtl_new_compiler(mtl_device *device);
+ 
++/* Optional diagnostics are strdup-owned by the caller on failure. */
+ /* Library */
+ mtl_library *
+ mtl_new_library(mtl_compiler *compiler, const char *src,
+                 enum mtl_language_version msl_version,
+                 enum mtl_math_mode math_mode,
+-                enum mtl_math_floating_point_functions math_fp_fns);
++                enum mtl_math_floating_point_functions math_fp_fns,
++                char **diagnostic);
+ mtl_function_descriptor *
+ mtl_new_library_function_descriptor(mtl_library *library,
+                                     const char *entry_point);
+@@ -63,7 +65,7 @@ void mtl_render_pipeline_descriptor_set_max_vertex_amplification_count(
+ /* Render pipeline */
+ mtl_render_pipeline_state *
+ mtl_new_render_pipeline(mtl_compiler *compiler,
+-                        mtl_render_pipeline_descriptor *descriptor);
++                        mtl_render_pipeline_descriptor *descriptor, char **diagnostic);
+ 
+ mtl_render_pipeline_descriptor *
+ mtl_new_mesh_pipeline_descriptor(mtl_function_descriptor *shader,
+@@ -72,6 +74,11 @@ mtl_new_mesh_pipeline_descriptor(mtl_function_descriptor *shader,
+ void
+ mtl_mesh_pipeline_set_object(mtl_render_pipeline_descriptor *descriptor,
+                              mtl_function_descriptor *shader,
+-                             struct mtl_size local_size, uint32_t payload_bytes);
++                             struct mtl_size local_size, uint32_t payload_bytes,
++                             uint32_t max_grid);
++
++void
++mtl_mesh_pipeline_limits(mtl_render_pipeline_state *state, uint32_t *object,
++                         uint32_t *mesh, uint32_t *grid);
+ 
+ #endif /* MTL_COMPILER_H */
+diff --git a/src/kosmickrisp/bridge/mtl_compiler.m b/src/kosmickrisp/bridge/mtl_compiler.m
+index 672a014a896802d0016757131feb2e116c07d8ac..df2edd3b57af2085685fe7cc0650a5704c2503fa 100644
+--- a/src/kosmickrisp/bridge/mtl_compiler.m
++++ b/src/kosmickrisp/bridge/mtl_compiler.m
+@@ -39,7 +39,8 @@
+ mtl_new_library(mtl_compiler *compiler, const char *src,
+                 enum mtl_language_version msl_version,
+                 enum mtl_math_mode math_mode,
+-                enum mtl_math_floating_point_functions math_fp_fns)
++                enum mtl_math_floating_point_functions math_fp_fns,
++                char **diagnostic)
+ {
+    @autoreleasepool {
+       id<MTL4Compiler> comp = (id<MTL4Compiler>)compiler;
+@@ -58,7 +59,11 @@
+       id<MTLLibrary> lib = [comp newLibraryWithDescriptor:desc error:&error];
+ 
+       if (lib == nil) {
+-         fprintf(stderr, "Failed to create MTLLibrary: %s\n", [error.localizedDescription UTF8String]);
++         const char *message = error.localizedDescription.UTF8String ?: "Metal compiler failed";
++         if (diagnostic)
++            *diagnostic = strdup(message);
++         else
++            fprintf(stderr, "%s\n", message);
+       }
+ 
+       return lib;
+@@ -186,7 +191,7 @@
+ 
+ /* Render pipeline */
+ mtl_render_pipeline_state *
+-mtl_new_render_pipeline(mtl_compiler *compiler, mtl_render_pipeline_descriptor *descriptor)
++mtl_new_render_pipeline(mtl_compiler *compiler, mtl_render_pipeline_descriptor *descriptor, char **diagnostic)
+ {
+    @autoreleasepool {
+       id<MTL4Compiler> comp = (id<MTL4Compiler>)compiler;
+@@ -197,7 +202,11 @@
+                                                                                  error:&error];
+ 
+       if (pipeline == nil) {
+-         fprintf(stderr, "Failed to create MTLRenderPipelineState: %s\n", [error.localizedDescription UTF8String]);
++         const char *message = error.localizedDescription.UTF8String ?: "Metal compiler failed";
++         if (diagnostic)
++            *diagnostic = strdup(message);
++         else
++            fprintf(stderr, "%s\n", message);
+       }
+ 
+       return pipeline;
+@@ -220,7 +229,8 @@
+ void
+ mtl_mesh_pipeline_set_object(mtl_render_pipeline_descriptor *descriptor,
+                              mtl_function_descriptor *shader,
+-                             struct mtl_size local_size, uint32_t payload_bytes)
++                             struct mtl_size local_size, uint32_t payload_bytes,
++                             uint32_t max_grid)
+ {
+    @autoreleasepool {
+       MTL4MeshRenderPipelineDescriptor *desc = (MTL4MeshRenderPipelineDescriptor *)descriptor;
+@@ -228,5 +238,16 @@
+       desc.requiredThreadsPerObjectThreadgroup =
+          MTLSizeMake(local_size.x, local_size.y, local_size.z);
+       desc.payloadMemoryLength = payload_bytes;
++      desc.maxTotalThreadgroupsPerMeshGrid = max_grid;
+    }
+ }
++
++void
++mtl_mesh_pipeline_limits(mtl_render_pipeline_state *state, uint32_t *object,
++                         uint32_t *mesh, uint32_t *grid)
++{
++   id<MTLRenderPipelineState> pipe = (id<MTLRenderPipelineState>)state;
++   *object = pipe.maxTotalThreadsPerObjectThreadgroup;
++   *mesh = pipe.maxTotalThreadsPerMeshThreadgroup;
++   *grid = pipe.maxTotalThreadgroupsPerMeshGrid;
++}
+diff --git a/src/kosmickrisp/bridge/stubs/mtl_compiler.c b/src/kosmickrisp/bridge/stubs/mtl_compiler.c
+index b8ccd64c8ddd6e4731175bddae5d99261242eb4b..eaaaef51e2d3b6ebcb28a7ef37bed03ee6cb5d90 100644
+--- a/src/kosmickrisp/bridge/stubs/mtl_compiler.c
++++ b/src/kosmickrisp/bridge/stubs/mtl_compiler.c
+@@ -20,7 +20,8 @@ mtl_library *
+ mtl_new_library(mtl_compiler *compiler, const char *src,
+                 enum mtl_language_version msl_version,
+                 enum mtl_math_mode math_mode,
+-                enum mtl_math_floating_point_functions math_fp_fns)
++                enum mtl_math_floating_point_functions math_fp_fns,
++                char **diagnostic)
+ {
+    return NULL;
+ }
+@@ -95,7 +96,7 @@ mtl_render_pipeline_descriptor_set_max_vertex_amplification_count(
+ /* Render pipeline */
+ mtl_render_pipeline_state *
+ mtl_new_render_pipeline(mtl_compiler *compiler,
+-                        mtl_render_pipeline_descriptor *descriptor)
++                        mtl_render_pipeline_descriptor *descriptor, char **diagnostic)
+ {
+    return NULL;
+ }
+@@ -110,6 +111,14 @@ mtl_new_mesh_pipeline_descriptor(mtl_function_descriptor *shader,
+ void
+ mtl_mesh_pipeline_set_object(mtl_render_pipeline_descriptor *descriptor,
+                              mtl_function_descriptor *shader,
+-                             struct mtl_size local_size, uint32_t payload_bytes)
++                             struct mtl_size local_size, uint32_t payload_bytes,
++                             uint32_t max_grid)
+ {
+ }
++
++void
++mtl_mesh_pipeline_limits(mtl_render_pipeline_state *state, uint32_t *object,
++                         uint32_t *mesh, uint32_t *grid)
++{
++   *object = *mesh = *grid = 0;
++}
+diff --git a/src/kosmickrisp/tests/direct-mesh/README.md b/src/kosmickrisp/tests/direct-mesh/README.md
+index 2ba9c5c172ccaf41c82b6d8b7c793392deabb739..bbc430832faf0597e72ff9ef444e5967d617e419 100644
+--- a/src/kosmickrisp/tests/direct-mesh/README.md
++++ b/src/kosmickrisp/tests/direct-mesh/README.md
+@@ -1,4 +1,4 @@
+-# Direct mesh draws on Apple7
++# Direct mesh draws on Apple silicon
+ 
+ This is a local, nonconformant development subset for Field 4 experiments.
+ It is off by default, including with `MESA_KK_EXPERIMENTAL=all`. Use a
+@@ -63,7 +63,7 @@ Exit 77 means the queried mesh feature was absent.
+ | Mode | Expected result on the development ICD |
+ | --- | --- |
+ | vert | 990 green pixels through a conventional VS |
+-| mesh | 990 green pixels from three lanes in one mesh workgroup |
++| mesh | 990 green pixels from a 256-lane mesh workgroup, with lane 255 writing the indices |
+ | empty | All pixels clear after a group sets both counts to zero |
+ | grid | 1,243 green pixels after cache serialization and recreation, mesh → vertex → mesh binding, a 2×2 grid and two submissions of a reusable command buffer |
+ | points | Four points with permuted indices. Three 3×3 points and a single pixel cover 28 pixels. Separate lanes supply position and point size. |
+@@ -71,7 +71,7 @@ Exit 77 means the queried mesh feature was absent.
+ | wide | Position plus 30 vec4 fields, 124 scalar components, with a declared maximum of 57 vertices. Check all attributes in the fragment shader. |
+ | large | Read both ends of a 16,352-byte task payload and the child dimensions after recreating the cached pipeline. |
+ | attributes | Two draws, 272 covered pixels. Mesh-only push constants control placement and color. A storage buffer supplies positions and UVs at binding 3. Different lanes write the same vertex’s position and UV. The fragment shader reads two interpolated attributes at locations 0 and 2. |
+-| bounded | 1,000 task workgroups without a payload. Only the last emits a 2×2 grid. Its (1,1) child draws 253 green pixels. |
++| bounded | 2,048 task workgroups without a payload. Only the last emits a 2×2 grid. Its (1,1) child draws 253 green pixels. |
+ | task | Three 64-lane task groups, each with its own 280-byte payload. Four submissions of the same command buffer cover 408, 680, 680 and 0 pixels. |
+ | unsupported | Primitive culling rejected at pipeline creation with VK_ERROR_FEATURE_NOT_PRESENT |
+ 
+@@ -115,18 +115,20 @@ in the JVM log. This exercises conventional graphics.
+    Invocation zero sets the child grid once and the entire group exits.
+    Skip vertex input and assembly for mesh draws. Pass API grid dimensions
+    and shader threadgroup dimensions separately to the encoder.
+-3. The experimental limits are 128 local invocations, 256 vertices,
+-   256 primitives, 1,024 initial workgroups, 1,024 children per parent,
+-   16,352 bytes of payload and 8 KiB of task shared storage (scalar 32-bit
+-   accesses). Metal on the reference M1 Max rejected a pipeline with
+-   128 scalar outputs and reported limits of 124 scalar outputs and
+-   60 KiB of combined threadgroup and mesh storage. Reserve 32 KiB
+-   for the exported mesh and 32 bytes for counters, leaving 28,640 bytes
+-   for staged records. The payload reserves 32 bytes for grid and debugger
+-   overhead. These are pipeline limits, independent of live output counts.
+-   Mesh shared storage is reserved for vertex assembly. The application
+-   must bound the total amplified geometry and payload across the draw.
+-   The driver cannot check GPU-generated counts when recording commands.
++3. The Metal probe writes JSON to stdout, including measured pipeline limits
++   and the device profile. Compile profiles.c as a standalone C test to check
++   Apple7–11, fallback, zero axes and overflow. The all suite also checks real
++   validation messages for excessive object and mesh grids without submitting
++   invalid commands. Object and mesh limits are independent. Apple7/8 have
++   a per-draw budget, so the object count reserves one full payload and one
++   full output per parent. Apps must budget additional dynamic children.
++   The compiler retains a conservative cap of 256 vertices and primitives,
++   124 components and 8 KiB shared task storage. It reserves 32 bytes in
++   the payload for grid parameters and debugging and 32 bytes in the staged
++   output for counters. The 60 KiB combined ceiling observed on Apple7
++   leaves at most 28,640 bytes for records after reserving 32 KiB for Metal.
++   The local invocation limit comes from the device, capped at 1,024.
++   Each compiled pipeline is checked again before use.
+    [Apple's feature table](https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf)
+    gives Apple7/8 a 1,024-group mesh grid, a 4 GB per-draw payload and
+    geometry budget, and 16 KiB of payload with possible 16-byte reductions
+diff --git a/src/kosmickrisp/tests/direct-mesh/bounded.task b/src/kosmickrisp/tests/direct-mesh/bounded.task
+index 11640ee9a98fa2d4d7a6f09d4749e11f7102a552..d409cd3f2a88340c536a4f3e44b54cd1697ff6d7 100644
+--- a/src/kosmickrisp/tests/direct-mesh/bounded.task
++++ b/src/kosmickrisp/tests/direct-mesh/bounded.task
+@@ -1,12 +1,12 @@
+ // SPDX-License-Identifier: MIT
+ #version 460
+ #extension GL_EXT_mesh_shader : require
+-layout(local_size_x = 32) in;
++layout(local_size_x = 256) in;
+ 
+ void main()
+ {
+    // Only the final parent emits a 2×2 child grid. No payload or descriptors.
+-   if (gl_WorkGroupID.x != 999 || gl_NumWorkGroups.x != 1000)
++   if (gl_WorkGroupID.x != 2047 || gl_NumWorkGroups.x != 2048)
+       EmitMeshTasksEXT(0, 1, 1);
+    EmitMeshTasksEXT(2, 2, 1);
+ }
+diff --git a/src/kosmickrisp/tests/direct-mesh/metal.mm b/src/kosmickrisp/tests/direct-mesh/metal.mm
+index 2ce3366a71a114d12b1666dd2e446b1a3b17fd8e..47666e8d1783d1acab5710469175cd40f7972a99 100644
+--- a/src/kosmickrisp/tests/direct-mesh/metal.mm
++++ b/src/kosmickrisp/tests/direct-mesh/metal.mm
+@@ -1,6 +1,7 @@
+ // SPDX-License-Identifier: MIT
+ // Independent hardware check. Only the Vulkan test exercises KK.
+ #import <Metal/Metal.h>
++#include "../../vulkan/kk_mesh_limits.h"
+ 
+ int main()
+ {
+@@ -64,6 +65,30 @@ int main()
+       [tex getBytes:pixels bytesPerRow:32 fromRegion:MTLRegionMake2D(0,0,8,8) mipmapLevel:0];
+       for (auto pixel : pixels)
+          if (pixel != 0xff00ff00) return 1;
+-      puts("Metal object + mesh PASS");
++      unsigned family = 0;
++      while ([dev supportsFamily:(MTLGPUFamily)(MTLGPUFamilyApple1 + family)])
++         ++family;
++      MTLSize axes = dev.maxThreadsPerThreadgroup;
++      auto m = kk_mesh_limits_for_device(family, MAX(axes.width, MAX(axes.height, axes.depth)),
++                                         dev.maxThreadgroupMemoryLength);
++      NSDictionary *report = @{
++         @"device": dev.name, @"appleFamily": @(family),
++         @"os": NSProcessInfo.processInfo.operatingSystemVersionString,
++         @"threadgroupBytes": @(dev.maxThreadgroupMemoryLength),
++         @"threadAxes": @[@(axes.width), @(axes.height), @(axes.depth)],
++         @"probeObjectThreads": @(pipeline.maxTotalThreadsPerObjectThreadgroup),
++         @"probeMeshThreads": @(pipeline.maxTotalThreadsPerMeshThreadgroup),
++         @"probeMeshGrid": @(pipeline.maxTotalThreadgroupsPerMeshGrid),
++         @"profile": @{@"taskGrid": @(m.task_groups), @"meshGrid": @(m.mesh_groups),
++                       @"payloadBytes": @(m.payload), @"outputBytes": @(m.output_bytes),
++                       @"components": @(m.components), @"threads": @(m.threads),
++                       @"taskSharedBytes": @(m.task_shared)},
++         @"readback": @"pass"
++      };
++      NSData *json = [NSJSONSerialization dataWithJSONObject:report
++                          options:NSJSONWritingPrettyPrinted error:&error];
++      if (!json || family < 7) return 1;
++      fwrite(json.bytes, 1, json.length, stdout);
++      putchar('\n');
+    }
+ }
+diff --git a/src/kosmickrisp/tests/direct-mesh/profiles.c b/src/kosmickrisp/tests/direct-mesh/profiles.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..8a4455f07de9649b81672d58dabd29ce8e0d863e
+--- /dev/null
++++ b/src/kosmickrisp/tests/direct-mesh/profiles.c
+@@ -0,0 +1,21 @@
++// SPDX-License-Identifier: MIT
++#include "../../vulkan/kk_mesh_limits.h"
++#include <assert.h>
++
++int main(void)
++{
++   const uint32_t expected[] = {1024, 1024, 1048575, 4194303, 4194303, 1024};
++   for (unsigned i = 0; i < 6; ++i) {
++      struct kk_mesh_limits m = kk_mesh_limits_for_device(7 + i, 1024, 32768);
++      assert(m.mesh_groups == expected[i]);
++      assert(m.task_groups > 1024 && m.output_bytes == 28640);
++      uint32_t n = m.mesh_groups;
++      uint32_t axis[] = {n, n, n};
++      assert(kk_mesh_grid_fits(axis, n, n, 1, 1));
++      assert(kk_mesh_grid_fits(axis, n, n, n, 0));
++      assert(!kk_mesh_grid_fits(axis, n, n + 1, 0, 0));
++      assert(!kk_mesh_grid_fits(axis, n, n, n, n));
++      assert(!kk_mesh_grid_fits(axis, n, n / 2 + 1, 2, 1));
++   }
++   return 0;
++}
+diff --git a/src/kosmickrisp/tests/direct-mesh/run.sh b/src/kosmickrisp/tests/direct-mesh/run.sh
+index f51cabdecf04ec5f8d9b9a55279be23460dee5ba..84541c651bc572949dbfbc953c224d8e59d6da04 100755
+--- a/src/kosmickrisp/tests/direct-mesh/run.sh
++++ b/src/kosmickrisp/tests/direct-mesh/run.sh
+@@ -9,11 +9,13 @@ esac
+ src=$(cd "$(dirname "$0")" && pwd)
+ export VK_LAYER_PATH="$VULKAN_SDK/share/vulkan/explicit_layer.d"
+ export MTL_DEBUG_LAYER=1
++# glslang defaults to the EXT minimum, below the 256-lane test shaders.
++"$VULKAN_SDK/bin/glslangValidator" -c | sed -E 's/^(Max(Mesh|Task)WorkGroupSizeX_EXT) .*/\1 256/' > mesh.conf
+ for stage in triangle.vert triangle.mesh triangle.frag grid.mesh \
+              attributes.mesh attributes.frag bounded.task amplify.task \
+              amplify.mesh points.mesh wide.mesh wide.frag lines.mesh lines.frag large.task \
+              large.mesh unsupported.mesh; do
+-   "$VULKAN_SDK/bin/glslangValidator" -V --target-env vulkan1.2 "$src/$stage" -o "$stage.spv"
++   "$VULKAN_SDK/bin/glslangValidator" -V --target-env vulkan1.2 mesh.conf "$src/$stage" -o "$stage.spv"
+    "$VULKAN_SDK/bin/spirv-val" --target-env vulkan1.2 "$stage.spv"
+ done
+ xcrun clang -Wall -Werror -I"$VULKAN_SDK/include" "$src/triangle.c" -L"$VULKAN_SDK/lib" -Wl,-rpath,"$VULKAN_SDK/lib" -lvulkan -o triangle
+@@ -25,3 +27,13 @@ for mode in "${modes[@]}"; do
+    ./triangle "$mode" 2>&1 | tee "$mode.log"
+    if grep -Eq 'VUID-|Validation Error' "$mode.log"; then exit 1; fi
+ done
++
++if [[ "${1:-mesh}" == all && "${MESA_KK_DIRECT_MESH:-0}" == 1 ]]; then
++   for mode in over-task over-mesh; do
++      id=07325
++      if [[ "$mode" == over-mesh ]]; then id=07329; fi
++      ./triangle "$mode" > "$mode.log" 2>&1
++      grep -F "VUID-vkCmdDrawMeshTasksEXT-TaskEXT-$id" "$mode.log"
++      if grep 'VUID-' "$mode.log" | grep -Fv "VUID-vkCmdDrawMeshTasksEXT-TaskEXT-$id"; then exit 1; fi
++   done
++fi
+diff --git a/src/kosmickrisp/tests/direct-mesh/triangle.c b/src/kosmickrisp/tests/direct-mesh/triangle.c
+index ae80afcee53bd7af4cd4e6788ce570b7b7d4dd7d..3700ad167c9d45cd1b91d4a1d81d4def283cc3a5 100644
+--- a/src/kosmickrisp/tests/direct-mesh/triangle.c
++++ b/src/kosmickrisp/tests/direct-mesh/triangle.c
+@@ -133,7 +133,9 @@ main(int argc, char **argv)
+       return 1;
+    VkBool32 attrs = !strcmp(argv[1], "attributes");
+    VkBool32 task = !strcmp(argv[1], "task");
+-   VkBool32 bounded = !strcmp(argv[1], "bounded");
++   VkBool32 over_task = !strcmp(argv[1], "over-task");
++   VkBool32 over_mesh = !strcmp(argv[1], "over-mesh");
++   VkBool32 bounded = !strcmp(argv[1], "bounded") || over_task;
+    VkBool32 wide = !strcmp(argv[1], "wide");
+    VkBool32 points = !strcmp(argv[1], "points");
+    VkBool32 lines = !strcmp(argv[1], "lines");
+@@ -157,8 +159,10 @@ main(int argc, char **argv)
+    CHECK(vkEnumeratePhysicalDevices(instance, &count, &gpu));
+    if (count != 1)
+       return 1;
++   VkPhysicalDeviceMeshShaderPropertiesEXT limits = {
++      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_PROPERTIES_EXT};
+    VkPhysicalDeviceDriverProperties driver = {
+-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
++      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES, &limits};
+    VkPhysicalDeviceProperties2 props = {
+       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &driver};
+    vkGetPhysicalDeviceProperties2(gpu, &props);
+@@ -407,13 +411,20 @@ main(int argc, char **argv)
+       if (resources)
+          vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout,
+                                  0, 1, &in.set, 0, NULL);
+-      if (task) {
++      if (over_task || over_mesh) {
++         uint32_t total = over_task ? limits.maxTaskWorkGroupTotalCount :
++                                      limits.maxMeshWorkGroupTotalCount;
++         draw(cmd, total / 2 + 1, 2, 1);
++         vkCmdEndRendering(cmd);
++         errors = vkEndCommandBuffer(cmd) != VK_ERROR_FEATURE_NOT_PRESENT;
++         goto cleanup; // Never submit an invalid command buffer.
++      } else if (task) {
+          struct draw values = {2, 2, 1.0f / 3.0f, 4};
+          vkCmdPushConstants(cmd, layout, range.stageFlags, 0, range.size,
+                             &values);
+          draw(cmd, 3, 1, 1);
+       } else if (bounded) {
+-         draw(cmd, 1000, 1, 1);
++         draw(cmd, 2048, 1, 1);
+       } else if (attrs) {
+          for (unsigned i = 0; i < 2; i++) {
+             struct draw values = {4 + 32 * i, 4, i ? 1 : 0, 1};
+diff --git a/src/kosmickrisp/tests/direct-mesh/triangle.mesh b/src/kosmickrisp/tests/direct-mesh/triangle.mesh
+index 12dbde35fdd20fe34a6d2e580fefdfc11966b8f6..50c24f716af2eef896a952fcc7de787bc2ed01ba 100644
+--- a/src/kosmickrisp/tests/direct-mesh/triangle.mesh
++++ b/src/kosmickrisp/tests/direct-mesh/triangle.mesh
+@@ -1,7 +1,7 @@
+ // SPDX-License-Identifier: MIT
+ #version 460
+ #extension GL_EXT_mesh_shader : require
+-layout(local_size_x = 3) in;
++layout(local_size_x = 256) in;
+ layout(triangles, max_vertices = 3, max_primitives = 1) out;
+ 
+ void main()
+@@ -10,7 +10,7 @@ void main()
+    SetMeshOutputsEXT(3, 1);
+    float x = i == 1 ? 0.640625 : -0.75;
+    float y = i == 2 ? 0.640625 : -0.75;
+-   gl_MeshVerticesEXT[i].gl_Position = vec4(x, y, 0, 1);
+-   if (i == 0)
++   if (i < 3) gl_MeshVerticesEXT[i].gl_Position = vec4(x, y, 0, 1);
++   if (i == 255)
+       gl_PrimitiveTriangleIndicesEXT[0] = uvec3(0, 1, 2);
+ }
+diff --git a/src/kosmickrisp/vulkan/kk_cmd_draw.c b/src/kosmickrisp/vulkan/kk_cmd_draw.c
+index 878b971bfaaaa026abe206b035cafb3965ec3e82..0cf51457b90be046cb10e60aaae448a7aec2981b 100644
+--- a/src/kosmickrisp/vulkan/kk_cmd_draw.c
++++ b/src/kosmickrisp/vulkan/kk_cmd_draw.c
+@@ -2883,16 +2883,31 @@ kk_CmdDrawMeshTasksEXT(VkCommandBuffer commandBuffer, uint32_t x, uint32_t y,
+                        uint32_t z)
+ {
+    VK_FROM_HANDLE(kk_cmd_buffer, cmd, commandBuffer);
+-   if (!x || !y || !z)
+-      return;
+-
+    struct kk_shader *mesh = cmd->state.shaders[MESA_SHADER_MESH];
+    const struct vk_dynamic_graphics_state *dyn = &cmd->vk.dynamic_graphics_state;
++   const struct vk_properties *p =
++      &kk_device_physical(kk_cmd_buffer_device(cmd))->vk.properties;
++   const bool object = cmd->state.shaders[MESA_SHADER_TASK] != NULL;
++   const uint32_t *axis = object ? p->maxTaskWorkGroupCount :
++                                   p->maxMeshWorkGroupCount;
++   const uint32_t total = object ? p->maxTaskWorkGroupTotalCount :
++                                   p->maxMeshWorkGroupTotalCount;
++   if (!kk_mesh_grid_fits(axis, total, x, y, z)) {
++      vk_loge(VK_LOG_OBJS(cmd), "KK %s grid %u x %u x %u exceeds "
++              "axis limits %u x %u x %u or total %u",
++              object ? "task" : "mesh", x, y, z, axis[0], axis[1], axis[2], total);
++      vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FEATURE_NOT_PRESENT);
++      return;
++   }
++   if (!x || !y || !z)
++      return;
+    if (!mesh || cmd->state.cond_render.enabled ||
+        dyn->vp.depth_clip_negative_one_to_one ||
+        (!dyn->rs.depth_clamp_enable &&
+-        !vk_rasterization_state_depth_clip_enable(&dyn->rs)) ||
+-       x > 1024 || y > 1024 || z > 1024 || x * y * z > 1024) {
++        !vk_rasterization_state_depth_clip_enable(&dyn->rs))) {
++      vk_loge(VK_LOG_OBJS(cmd), "KK mesh draw: %s",
++              !mesh ? "missing mesh pipeline" : cmd->state.cond_render.enabled ?
++              "conditional rendering unsupported" : "unsupported depth clip mode");
+       vk_command_buffer_set_error(&cmd->vk, VK_ERROR_FEATURE_NOT_PRESENT);
+       return;
+    }
+@@ -2902,8 +2917,8 @@ kk_CmdDrawMeshTasksEXT(VkCommandBuffer commandBuffer, uint32_t x, uint32_t y,
+       kk_cmd_barrier_chain_clear_stage(cmd, MTL_STAGE_OBJECTS);
+    kk_cmd_barrier_chain_clear_stage(cmd, MTL_STAGE_MESH);
+    kk_cmd_barrier_chain_clear_stage(cmd, MTL_STAGE_FRAGMENT);
+-   const uint8_t *size = mesh->info.vs.mesh_local_size;
+-   const uint8_t *task = mesh->info.vs.task_local_size;
++   const uint16_t *size = mesh->info.vs.mesh_local_size;
++   const uint16_t *task = mesh->info.vs.task_local_size;
+    struct mtl_size object_size = task[0]
+       ? (struct mtl_size){task[0], task[1], task[2]}
+       : (struct mtl_size){1, 1, 1};
+diff --git a/src/kosmickrisp/vulkan/kk_device_lib.c b/src/kosmickrisp/vulkan/kk_device_lib.c
+index 8651af3091648f5f65307e60312c6803e92ef7a1..078ca46d6d7a129f8eae8474eff0b6fb8fc10410 100644
+--- a/src/kosmickrisp/vulkan/kk_device_lib.c
++++ b/src/kosmickrisp/vulkan/kk_device_lib.c
+@@ -30,7 +30,7 @@ build_precompiled_shaders(struct kk_device *dev)
+ 
+       mtl_library *library = mtl_new_library(
+          dev->mtl_compiler_handle, msl, pdev->info.msl_version,
+-         MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST);
++         MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST, NULL);
+       if (library == NULL)
+          goto fail;
+ 
+diff --git a/src/kosmickrisp/vulkan/kk_mesh_limits.h b/src/kosmickrisp/vulkan/kk_mesh_limits.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..653cbf7359d09ced108d4ea19b756b08f8024fd6
+--- /dev/null
++++ b/src/kosmickrisp/vulkan/kk_mesh_limits.h
+@@ -0,0 +1,53 @@
++// SPDX-License-Identifier: MIT
++#ifndef KK_MESH_LIMITS_H
++#define KK_MESH_LIMITS_H
++
++#include <stdint.h>
++#include <stdbool.h>
++
++/* Metal Feature Set Tables, pp. 9–10. Object grids have no mesh-grid
++ * limit. On Apple7/8 the entire draw still shares a 4 GiB budget for
++ * payloads and geometry. Reserve space for one full mesh per parent;
++ * applications must additionally budget variable amplification. */
++struct kk_mesh_limits {
++   uint32_t task_groups, mesh_groups;
++   uint32_t threads, task_shared, payload, output_bytes;
++   uint32_t components, vertices, primitives;
++};
++
++static inline struct kk_mesh_limits
++kk_mesh_limits_for_device(uint32_t family, uint32_t threads, uint32_t shared)
++{
++   /* Don't infer higher limits for an uncharacterized family. */
++   const uint32_t grid = family == 9 ? 1048575 :
++                         family == 10 || family == 11 ? 4194303 : 1024;
++   /* Reserve 16 bytes for grid built-ins and 16 for Metal capture. */
++   const uint32_t payload = 16384 - 32;
++   const uint32_t mesh_bytes = 32768;
++   /* Our lowering stages aligned records and two counts in threadgroup
++    * memory. Retain the tested Apple7 combined ceiling on newer GPUs. */
++   const uint32_t staging = 60 * 1024 - mesh_bytes;
++   const uint32_t available = shared < staging ? shared : staging;
++   const uint32_t parents = (UINT64_C(1) << 32) / (16384 + mesh_bytes);
++   return (struct kk_mesh_limits) {
++      .task_groups = family >= 9 && family <= 11 ? (1u << 22) : parents,
++      .mesh_groups = grid,
++      .threads = threads < 1024 ? threads : 1024,
++      .task_shared = shared < 8192 ? shared : 8192,
++      .payload = payload,
++      .output_bytes = available > 32 ? available - 32 : 0,
++      /* Compiler limits, independent of the number of local threads. */
++      .components = 124, .vertices = 256, .primitives = 256,
++   };
++}
++
++static inline bool
++kk_mesh_grid_fits(const uint32_t axis[3], uint32_t total,
++                  uint32_t x, uint32_t y, uint32_t z)
++{
++   if (x > axis[0] || y > axis[1] || z > axis[2])
++      return false;
++   return !x || !y || !z || x <= total / y / z;
++}
++
++#endif
+diff --git a/src/kosmickrisp/vulkan/kk_physical_device.c b/src/kosmickrisp/vulkan/kk_physical_device.c
+index c2abb23147374067afda633cdfad30002a79436e..695979d500f6977b5429a0b2a20258ffc4fd9c29 100644
+--- a/src/kosmickrisp/vulkan/kk_physical_device.c
++++ b/src/kosmickrisp/vulkan/kk_physical_device.c
+@@ -967,28 +967,29 @@ kk_get_device_properties(
+       /* The opt-in subset does not meet the EXT limits or implement
+        * indirect draws. Do not inherit the normal driver's CTS claim. */
+       properties->conformanceVersion = (VkConformanceVersion){0};
+-      properties->maxTaskWorkGroupTotalCount = 1024;
+-      properties->maxTaskWorkGroupInvocations = 128;
++      const struct kk_mesh_limits *m = &pdev->info.mesh;
++      properties->maxTaskWorkGroupTotalCount = m->task_groups;
++      properties->maxTaskWorkGroupInvocations = m->threads;
+       properties->maxPreferredTaskWorkGroupInvocations = 32;
+-      properties->maxTaskPayloadSize = KK_MAX_TASK_PAYLOAD;
+-      properties->maxTaskSharedMemorySize = KK_MAX_TASK_SHARED;
++      properties->maxTaskPayloadSize = m->payload;
++      properties->maxTaskSharedMemorySize = m->task_shared;
+       properties->maxTaskPayloadAndSharedMemorySize =
+-         KK_MAX_TASK_PAYLOAD + KK_MAX_TASK_SHARED;
+-      properties->maxMeshPayloadAndSharedMemorySize = KK_MAX_TASK_PAYLOAD;
+-      properties->maxMeshWorkGroupTotalCount = 1024;
+-      properties->maxMeshWorkGroupInvocations = 128;
++         m->payload + m->task_shared;
++      properties->maxMeshPayloadAndSharedMemorySize = m->payload;
++      properties->maxMeshWorkGroupTotalCount = m->mesh_groups;
++      properties->maxMeshWorkGroupInvocations = m->threads;
+       for (unsigned i = 0; i < 3; i++) {
+-         properties->maxTaskWorkGroupCount[i] = 1024;
+-         properties->maxTaskWorkGroupSize[i] = 128;
+-         properties->maxMeshWorkGroupCount[i] = 1024;
+-         properties->maxMeshWorkGroupSize[i] = 128;
++         properties->maxTaskWorkGroupCount[i] = m->task_groups;
++         properties->maxTaskWorkGroupSize[i] = MIN2(m->threads, pdev->info.max_workgroup_count[i]);
++         properties->maxMeshWorkGroupCount[i] = m->mesh_groups;
++         properties->maxMeshWorkGroupSize[i] = MIN2(m->threads, pdev->info.max_workgroup_count[i]);
+       }
+-      properties->maxMeshOutputMemorySize = KK_MAX_MESH_OUTPUT;
++      properties->maxMeshOutputMemorySize = m->output_bytes;
+       properties->maxMeshPayloadAndOutputMemorySize =
+-         KK_MAX_TASK_PAYLOAD + KK_MAX_MESH_OUTPUT;
+-      properties->maxMeshOutputComponents = KK_MAX_MESH_COMPONENTS;
+-      properties->maxMeshOutputVertices = 256;
+-      properties->maxMeshOutputPrimitives = 256;
++         m->payload + m->output_bytes;
++      properties->maxMeshOutputComponents = m->components;
++      properties->maxMeshOutputVertices = m->vertices;
++      properties->maxMeshOutputPrimitives = m->primitives;
+       properties->maxMeshOutputLayers = 1;
+       properties->maxMeshMultiviewViewCount = 1;
+       properties->meshOutputPerVertexGranularity = 1;
+@@ -1021,6 +1022,14 @@ kk_physical_device_init_pipeline_cache(struct kk_physical_device *pdev)
+                        &instance->drirc.misc.position_always_invariant,
+                        sizeof(instance->drirc.misc.position_always_invariant));
+ 
++   /* Shader info now serializes 16-bit local dimensions. Partition the
++    * cache by mesh ABI, enabled profile and device limits. */
++   static const char abi[] = "kk-direct-mesh-v2";
++   _mesa_blake3_update(&blake3_ctx, abi, sizeof(abi));
++   _mesa_blake3_update(&blake3_ctx, &pdev->info.mesh, sizeof(pdev->info.mesh));
++   const uint8_t mesh = pdev->vk.supported_extensions.EXT_mesh_shader;
++   _mesa_blake3_update(&blake3_ctx, &mesh, sizeof(mesh));
++
+    unsigned char blake3[BLAKE3_KEY_LEN];
+    _mesa_blake3_final(&blake3_ctx, blake3);
+ 
+@@ -1107,6 +1116,9 @@ get_metal_limits(struct kk_physical_device *pdev)
+       mtl_device_supports_32_bit_float_filtering(pdev->mtl_dev_handle);
+    pdev->info.gpu_apple_family =
+       mtl_device_get_gpu_apple_family(pdev->mtl_dev_handle);
++   pdev->info.mesh = kk_mesh_limits_for_device(
++      pdev->info.gpu_apple_family, pdev->info.max_workgroup_invocations,
++      pdev->info.max_compute_shared_memory_size);
+ 
+    /* Determine the supported MSL version based on the OS. The version used to
+     * compile determines what features are available. */
+diff --git a/src/kosmickrisp/vulkan/kk_physical_device.h b/src/kosmickrisp/vulkan/kk_physical_device.h
+index 1c05ffcdb630cce14ad6f9924c48e3bf4541b6cd..a255af93e75654f10ddcbcdb2218f225645d45be 100644
+--- a/src/kosmickrisp/vulkan/kk_physical_device.h
++++ b/src/kosmickrisp/vulkan/kk_physical_device.h
+@@ -9,6 +9,7 @@
+ #define KK_PHYSICAL_DEVICE_H 1
+ 
+ #include "kk_private.h"
++#include "kk_mesh_limits.h"
+ 
+ #include "kosmickrisp/bridge/mtl_types.h"
+ 
+@@ -36,6 +37,7 @@ struct kk_memory_heap {
+ };
+ 
+ struct kk_device_info {
++   struct kk_mesh_limits mesh;
+    uint32_t max_workgroup_count[3];
+    uint32_t max_workgroup_invocations;
+    uint32_t max_compute_shared_memory_size;
+diff --git a/src/kosmickrisp/vulkan/kk_private.h b/src/kosmickrisp/vulkan/kk_private.h
+index 70aff42f25cccd4da4405768560baabb4accee81..3b496a7ae759b6fee97ebcbf139d46b30c599a7b 100644
+--- a/src/kosmickrisp/vulkan/kk_private.h
++++ b/src/kosmickrisp/vulkan/kk_private.h
+@@ -21,13 +21,6 @@
+ #define KK_MAX_RTS                       8
+ #define KK_MAX_SAMPLES                   8
+ 
+-/* Apple7: reserve 16 bytes each for grid parameters and Metal debugging.
+- * The M1 Max limits threadgroup storage plus mesh output to 60 KiB.
+- * Reserve 32 KiB for Metal mesh data and leave room for two counters. */
+-#define KK_MAX_TASK_PAYLOAD              (16384 - 32)
+-#define KK_MAX_TASK_SHARED               8192
+-#define KK_MAX_MESH_OUTPUT               (28672 - 32)
+-#define KK_MAX_MESH_COMPONENTS           124
+ #define KK_MIN_SSBO_ALIGNMENT            16
+ #define KK_MIN_TEXEL_BUFFER_ALIGNMENT    16
+ #define KK_MIN_UBO_ALIGNMENT             64
+diff --git a/src/kosmickrisp/vulkan/kk_shader.c b/src/kosmickrisp/vulkan/kk_shader.c
+index ac86fcbd20280779e7a747c30306c9a9490f332b..d915af8ccd89e84f4cf5ffe5ad53007dd6b4b4bd 100644
+--- a/src/kosmickrisp/vulkan/kk_shader.c
++++ b/src/kosmickrisp/vulkan/kk_shader.c
+@@ -945,7 +945,7 @@ gather_shader_info(struct kk_shader *shader, nir_shader *nir,
+       shader->info.outputs_written = nir->info.outputs_written;
+    } else if (nir->info.stage == MESA_SHADER_MESH ||
+               nir->info.stage == MESA_SHADER_TASK) {
+-      uint8_t *size = nir->info.stage == MESA_SHADER_MESH
++      uint16_t *size = nir->info.stage == MESA_SHADER_MESH
+                          ? shader->info.vs.mesh_local_size
+                          : shader->info.vs.task_local_size;
+       for (unsigned i = 0; i < 3; i++)
+@@ -1095,17 +1095,33 @@ kk_mesh_stride(uint64_t slots, const uint8_t *widths)
+ }
+ 
+ static bool
+-kk_direct_mesh_supported(nir_shader *nir)
++kk_direct_mesh_supported(struct kk_device *dev, nir_shader *nir)
+ {
+    bool task = nir->info.stage == MESA_SHADER_TASK;
+-   if (nir->info.task_payload_size > KK_MAX_TASK_PAYLOAD ||
+-       nir->info.shared_size > (task ? KK_MAX_TASK_SHARED : 0))
++   const struct vk_properties *p = &kk_device_physical(dev)->vk.properties;
++   const char *stage = task ? "task" : "mesh";
++   const uint32_t shared = task ? p->maxTaskSharedMemorySize :
++                                  p->maxMeshSharedMemorySize;
++   if (nir->info.task_payload_size > p->maxTaskPayloadSize ||
++       nir->info.shared_size > shared) {
++      vk_loge(VK_LOG_OBJS(dev), "KK %s shader: payload %u bytes (limit %u), "
++              "shared storage %u bytes (limit %u)", stage,
++              nir->info.task_payload_size, p->maxTaskPayloadSize,
++              nir->info.shared_size, shared);
+       return false;
++   }
+ 
+    unsigned indices = 0;
+    if (!task) {
+-      if (nir->info.mesh.max_vertices_out > 256 ||
+-          nir->info.mesh.max_primitives_out > 256 || nir->info.mesh.nv)
++      if (nir->info.mesh.max_vertices_out > p->maxMeshOutputVertices ||
++          nir->info.mesh.max_primitives_out > p->maxMeshOutputPrimitives) {
++         vk_loge(VK_LOG_OBJS(dev), "KK mesh shader: %u vertices (limit %u), "
++                 "%u primitives (limit %u)", nir->info.mesh.max_vertices_out,
++                 p->maxMeshOutputVertices, nir->info.mesh.max_primitives_out,
++                 p->maxMeshOutputPrimitives);
++         return false;
++      }
++      if (nir->info.mesh.nv)
+          return false;
+       switch (nir->info.mesh.primitive_type) {
+       case MESA_PRIM_POINTS:
+@@ -1122,11 +1138,17 @@ kk_direct_mesh_supported(nir_shader *nir)
+       }
+    }
+ 
+-   unsigned threads = 1;
+-   for (unsigned i = 0; i < 3; i++) {
+-      threads *= nir->info.workgroup_size[i];
+-      if (!threads || threads > 128)
+-         return false;
++   const uint32_t *axis = task ? p->maxTaskWorkGroupSize : p->maxMeshWorkGroupSize;
++   const uint32_t total = task ? p->maxTaskWorkGroupInvocations :
++                                 p->maxMeshWorkGroupInvocations;
++   const uint32_t x = nir->info.workgroup_size[0];
++   const uint32_t y = nir->info.workgroup_size[1];
++   const uint32_t z = nir->info.workgroup_size[2];
++   if (!x || !y || !z || !kk_mesh_grid_fits(axis, total, x, y, z)) {
++      vk_loge(VK_LOG_OBJS(dev), "KK %s shader: local size %u x %u x %u, "
++              "axis limits %u x %u x %u, maximum %u invocations",
++              stage, x, y, z, axis[0], axis[1], axis[2], total);
++      return false;
+    }
+ 
+    uint8_t widths[NUM_TOTAL_VARYING_SLOTS] = {[VARYING_SLOT_POS] = 4};
+@@ -1239,9 +1261,17 @@ kk_direct_mesh_supported(nir_shader *nir)
+    uint64_t prim = nir->info.per_primitive_outputs;
+    unsigned vertices = kk_mesh_stride(fields & ~prim, widths);
+    unsigned primitives = kk_mesh_stride(fields & prim, widths);
+-   return sets_count && components <= KK_MAX_MESH_COMPONENTS &&
+-          vertices * nir->info.mesh.max_vertices_out +
+-             primitives * nir->info.mesh.max_primitives_out <= KK_MAX_MESH_OUTPUT;
++   unsigned bytes = vertices * nir->info.mesh.max_vertices_out +
++                    primitives * nir->info.mesh.max_primitives_out;
++   if (components > p->maxMeshOutputComponents || bytes > p->maxMeshOutputMemorySize) {
++      vk_loge(VK_LOG_OBJS(dev), "KK mesh shader: %u components (limit %u), "
++              "aligned output %u bytes (limit %u): %u vertices x %u bytes "
++              "+ %u primitives x %u bytes", components, p->maxMeshOutputComponents,
++              bytes, p->maxMeshOutputMemorySize, nir->info.mesh.max_vertices_out,
++              vertices, nir->info.mesh.max_primitives_out, primitives);
++      return false;
++   }
++   return sets_count;
+ }
+ 
+ static VkResult
+@@ -1269,10 +1299,13 @@ kk_compile_shader(struct kk_device *dev, nir_shader *nir,
+          nir->info.task_payload_size &&
+          (!prev_stage || prev_stage->info.stage != MESA_SHADER_TASK ||
+           prev_stage->info.vs.payload_size != nir->info.task_payload_size);
+-      if (!kk_direct_mesh_supported(nir) || missing_payload || state->mv->view_mask) {
++      if (!kk_direct_mesh_supported(dev, nir) || missing_payload || state->mv->view_mask) {
+          ralloc_free(nir);
+          return vk_errorf(dev, VK_ERROR_FEATURE_NOT_PRESENT,
+-                          "Unsupported direct task or mesh shader");
++                          "KK %s shader: %s", stage == MESA_SHADER_TASK ? "task" : "mesh",
++                          missing_payload ? "no matching task payload" :
++                          state->mv->view_mask ? "multiview unsupported" :
++                          "unsupported direct mesh operation or limit exceeded");
+       }
+    }
+ 
+@@ -1504,7 +1537,7 @@ kk_compile_compute_pipeline(struct kk_device *device,
+ 
+    mtl_library *library = mtl_new_library(
+       device->mtl_compiler_handle, data->code, pdev->info.msl_version,
+-      MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST);
++      MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST, NULL);
+    if (library == NULL)
+       return VK_ERROR_INVALID_SHADER_NV;
+ 
+@@ -1790,21 +1823,26 @@ kk_compile_graphics_pipeline(struct kk_device *device, struct kk_shader *vs)
+          return VK_ERROR_INVALID_SHADER_NV;
+    }
+ 
++   char *diagnostic = NULL;
++   const char *failed_stage = vs_stage == MESA_SHADER_MESH ? "mesh" : "vertex";
+    const struct msl_compile_data *vs_data = &vs->msl_data[vs_stage];
+    mtl_library *vertex_library = mtl_new_library(
+       device->mtl_compiler_handle, vs_data->code, pdev->info.msl_version,
+-      MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST);
+-   if (vertex_library == NULL)
+-      return VK_ERROR_INVALID_SHADER_NV;
++      MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST, &diagnostic);
++   if (vertex_library == NULL) {
++      result = VK_ERROR_INVALID_SHADER_NV;
++      goto report_failure;
++   }
+ 
+    mtl_function_descriptor *vertex_function =
+       mtl_new_library_function_descriptor(vertex_library,
+                                           vs_data->entrypoint_name);
+ 
+    const struct msl_compile_data *fs_data = &vs->msl_data[MESA_SHADER_FRAGMENT];
++   failed_stage = "fragment";
+    mtl_library *fragment_library = mtl_new_library(
+       device->mtl_compiler_handle, fs_data->code, pdev->info.msl_version,
+-      MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST);
++      MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST, &diagnostic);
+    if (fragment_library == NULL) {
+       result = VK_ERROR_INVALID_SHADER_NV;
+       goto destroy_vertex;
+@@ -1815,24 +1853,25 @@ kk_compile_graphics_pipeline(struct kk_device *device, struct kk_shader *vs)
+ 
+    mtl_render_pipeline_descriptor *pipeline_descriptor;
+    if (vs_stage == MESA_SHADER_MESH) {
+-      const uint8_t *size = vs->info.vs.mesh_local_size;
++      const uint16_t *size = vs->info.vs.mesh_local_size;
+       pipeline_descriptor = mtl_new_mesh_pipeline_descriptor(
+          vertex_function, (struct mtl_size){size[0], size[1], size[2]});
+       if (has_task) {
+          const struct msl_compile_data *task = &vs->msl_data[MESA_SHADER_TASK];
++         failed_stage = "task";
+          mtl_library *lib = mtl_new_library(
+             device->mtl_compiler_handle, task->code, pdev->info.msl_version,
+-            MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST);
++            MTL_MATH_MODE_FAST, MTL_MATH_FLOATING_POINT_FUNCTIONS_FAST, &diagnostic);
+          if (!lib) {
+             result = VK_ERROR_INVALID_SHADER_NV;
+             goto destroy_descriptor;
+          }
+          mtl_function_descriptor *fn =
+             mtl_new_library_function_descriptor(lib, task->entrypoint_name);
+-         const uint8_t *local = vs->info.vs.task_local_size;
++         const uint16_t *local = vs->info.vs.task_local_size;
+          mtl_mesh_pipeline_set_object(
+             pipeline_descriptor, fn, (struct mtl_size){local[0], local[1], local[2]},
+-            align(vs->info.vs.payload_size, 16));
++            align(vs->info.vs.payload_size, 16), pdev->info.mesh.mesh_groups);
+          mtl_release(fn);
+          mtl_release(lib);
+       }
+@@ -1871,11 +1910,30 @@ kk_compile_graphics_pipeline(struct kk_device *device, struct kk_shader *vs)
+          pipeline_descriptor, vs->info.vs.sample_count);
+    }
+ 
++   failed_stage = vs_stage == MESA_SHADER_MESH ? "mesh pipeline" : "pipeline";
+    pipe->gfx.render =
+-      mtl_new_render_pipeline(device->mtl_compiler_handle, pipeline_descriptor);
++      mtl_new_render_pipeline(device->mtl_compiler_handle, pipeline_descriptor,
++                              &diagnostic);
+    if (pipe->gfx.render == NULL)
+       result = VK_ERROR_INVALID_SHADER_NV;
+ 
++   else if (vs_stage == MESA_SHADER_MESH) {
++      uint32_t object_max, mesh_max, grid_max;
++      mtl_mesh_pipeline_limits(pipe->gfx.render, &object_max, &mesh_max, &grid_max);
++      const uint16_t *o = vs->info.vs.task_local_size;
++      const uint16_t *m = vs->info.vs.mesh_local_size;
++      if (m[0] * m[1] * m[2] > mesh_max ||
++          (has_task && (o[0] * o[1] * o[2] > object_max ||
++                        grid_max < pdev->info.mesh.mesh_groups))) {
++         vk_loge(VK_LOG_OBJS(device), "KK mesh pipeline: Metal supports %u "
++                 "object threads, %u mesh threads and %u children, requested "
++                 "%u, %u and %u", object_max, mesh_max, grid_max,
++                 o[0] * o[1] * o[2], m[0] * m[1] * m[2],
++                 has_task ? pdev->info.mesh.mesh_groups : 0);
++         result = VK_ERROR_FEATURE_NOT_PRESENT;
++      }
++   }
++
+ destroy_descriptor:
+    mtl_release(pipeline_descriptor);
+    mtl_release(fragment_function);
+@@ -1883,7 +1941,11 @@ destroy_descriptor:
+ destroy_vertex:
+    mtl_release(vertex_function);
+    mtl_release(vertex_library);
+-
++report_failure:
++   if (diagnostic) {
++      vk_loge(VK_LOG_OBJS(device), "KK %s: %s", failed_stage, diagnostic);
++      free(diagnostic);
++   }
+    return result;
+ }
+ 
+diff --git a/src/kosmickrisp/vulkan/kk_shader.h b/src/kosmickrisp/vulkan/kk_shader.h
+index f0af2ceeeb9e64c2160760c069c80b0627e50e14..b7e0121ff4512168eebef3d724edb0372d263cfe 100644
+--- a/src/kosmickrisp/vulkan/kk_shader.h
++++ b/src/kosmickrisp/vulkan/kk_shader.h
+@@ -67,8 +67,8 @@ struct kk_shader_info {
+          union {
+             uint32_t tess_local_thread_size;
+             struct {
+-               uint8_t mesh_local_size[3];
+-               uint8_t task_local_size[3];
++               uint16_t mesh_local_size[3];
++               uint16_t task_local_size[3];
+                uint16_t payload_size;
+                uint8_t mesh_primitive;
+             };

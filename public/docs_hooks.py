@@ -934,6 +934,7 @@ CAPTURE_PROFILE_PLATFORMS = {
     "electron": ("darwin", "linux"),
     # Output that needs a macOS-only native library and nothing else: Syphon's shared surfaces.
     "macos-native": "darwin",
+    "macos-kk-mesh": "darwin",  # opt-in KosmicKrisp mesh ICD, selected at startup
     "patchy-web": "",  # optional WebAssembly site; available on any host when explicitly selected
     # Model weights fitted on the author's machine and not published (PenGPT fine-tuned on Michaux):
     # any host that has them, when explicitly selected; elsewhere the committed capture is retained.
@@ -942,7 +943,7 @@ CAPTURE_PROFILE_PLATFORMS = {
 
 # Profiles whose host has no browser for the capture Chromium: the residency rig runs Ubuntu 26.04,
 # for which Playwright ships none. Their captures are native windows, which need no page.
-BROWSERLESS_CAPTURE_PROFILES = {"residency-wall"}
+BROWSERLESS_CAPTURE_PROFILES = {"residency-wall", "macos-kk-mesh"}
 
 
 def capture_profile_enabled(profile: str | None) -> bool:

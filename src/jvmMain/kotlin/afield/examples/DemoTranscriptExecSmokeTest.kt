@@ -1404,6 +1404,8 @@ object DemoTranscriptExecSmokeTest {
         // Needs VK_EXT_mesh_shader for its task and mesh shaders; ClusterLod and the packed arrays the
         // task shader reads are graded headless by ClusterLodTest.
         "nanite_cluster_lod_mesh",
+        // Needs the private KosmicKrisp ICD and a native window. run_arc_survey.py --check grades the GPU fits.
+        "arc_survey",
         // Needs VK_EXT_mesh_shader for its task and mesh shaders, and a billion source triangles of
         // GPU time; ClusterLod.rock and the packed DAG are graded headless by ClusterLodTest.
         "nanite_cluster_lod_field",

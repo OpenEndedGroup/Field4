@@ -176,7 +176,34 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
         val multiviewViews: Int,
         val meshInvocations: Int,
         val taskInvocations: Int,
-    )
+        val taskGroupLimit: Long,
+        val meshGroupLimit: Long,
+        val taskGroupAxes: List<Long>,
+        val meshGroupAxes: List<Long>,
+        val taskLocalAxes: List<Int>,
+        val meshLocalAxes: List<Int>,
+        val outputComponents: Int,
+        val outputBytes: Int,
+        val taskSharedBytes: Int,
+        val meshSharedBytes: Int,
+    ) {
+        /** Same axis and product checks as vkCmdDrawMeshTasksEXT. Never multiply three UInts. */
+        fun gridError(task: Boolean, x: Int, y: Int, z: Int): String? {
+            val axes = if (task) taskGroupAxes else meshGroupAxes
+            val limit = if (task) taskGroupLimit else meshGroupLimit
+            val stage = if (task) "task" else "mesh"
+            val badAxis = when {
+                x !in 0L..axes[0] -> 0
+                y !in 0L..axes[1] -> 1
+                z !in 0L..axes[2] -> 2
+                x != 0 && y != 0 && z != 0 && x > limit / y / z -> 3
+                else -> return null
+            }
+            val rule = (if (task) 7322 else 7326) + badAxis
+            return "Field preflight [VUID-vkCmdDrawMeshTasksEXT-TaskEXT-0$rule] " +
+                "$stage grid $x × $y × $z exceeds axes ${axes.joinToString(" × ")} or total $limit"
+        }
+    }
     val meshShaderLimits: MeshShaderLimits?
     /** Optional shader/vision features. SDKs are not required to enable these Vulkan features. */
     val supportsOpticalFlow: Boolean
@@ -214,10 +241,13 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
     var usePresentIndexing = !Options.isMac
 
     /**
-     * Mesh and task shader stages are enabled, which is Windows-only and needs `VK_EXT_mesh_shader`.
+     * Mesh and task stages require both features of `VK_EXT_mesh_shader`. On macOS only the
+     * explicitly selected KosmicKrisp experiment can enable them.
      * Construction overwrites the value here the same way [usePresentIndexing] does.
      */
     var enableMeshShading = !Options.isMac
+    internal val directMeshOnly = physicalDevice.isKosmicKrisp &&
+        physicalDevice.driverInfo.contains("(experimental direct mesh)")
 
     /**
      * Whether ray-tracing pipelines were enabled at device creation. [supportsRayTracing] is the
@@ -305,7 +335,7 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 hasExt(KHRPresentId.VK_KHR_PRESENT_ID_EXTENSION_NAME) &&
                 hasExt(KHRPresentWait.VK_KHR_PRESENT_WAIT_EXTENSION_NAME)
             enableMeshShading =
-                OS != OSType.MACOS && hasExt(EXTMeshShader.VK_EXT_MESH_SHADER_EXTENSION_NAME)
+                (OS != OSType.MACOS || directMeshOnly) && hasExt(EXTMeshShader.VK_EXT_MESH_SHADER_EXTENSION_NAME)
 
             // VK_EXT_present_timing has a strict dependency bundle. Enabling the extension
             // without every member is invalid even if presentTiming itself is supported.
@@ -432,7 +462,15 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                     VkPhysicalDeviceProperties2.calloc(stack).`sType$Default`().pNext(limits.address()))
                 MeshShaderLimits(limits.maxMeshOutputVertices(), limits.maxMeshOutputPrimitives(),
                     limits.maxTaskPayloadSize(), limits.maxMeshMultiviewViewCount(),
-                    limits.maxMeshWorkGroupInvocations(), limits.maxTaskWorkGroupInvocations())
+                    limits.maxMeshWorkGroupInvocations(), limits.maxTaskWorkGroupInvocations(),
+                    limits.maxTaskWorkGroupTotalCount().toUInt().toLong(),
+                    limits.maxMeshWorkGroupTotalCount().toUInt().toLong(),
+                    List(3) { limits.maxTaskWorkGroupCount(it).toUInt().toLong() },
+                    List(3) { limits.maxMeshWorkGroupCount(it).toUInt().toLong() },
+                    List(3) { limits.maxTaskWorkGroupSize(it) },
+                    List(3) { limits.maxMeshWorkGroupSize(it) },
+                    limits.maxMeshOutputComponents(), limits.maxMeshOutputMemorySize(),
+                    limits.maxTaskSharedMemorySize(), limits.maxMeshSharedMemorySize())
             } else null
             raySupport = RayDeviceSupport.probe(physicalDevice.vkPhysicalDevice, supportedExtensions)
             supportsAccelerationStructures = Options.enableRayTracing && raySupport.accelerationUsable

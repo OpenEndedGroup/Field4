@@ -56,6 +56,15 @@ class HardwareDocsGatingTest(unittest.TestCase):
                          [None]*state.capture_with_environment.call_count)
         self.assertEqual(state.assets_reused,16)
 
+    def test_arc_survey_needs_an_explicit_mac_mesh_capture(self):
+        for os_name, request, expected in [
+            ("linux", "macos-kk-mesh", False), ("darwin", "macos-native", False),
+            ("darwin", "", False), ("darwin", "macos-kk-mesh", True),
+        ]:
+            with patch.object(docs_hooks.sys, "platform", os_name), patch.dict(
+                    os.environ, {"FIELD_DOCS_CAPTURE_PROFILES": request}):
+                self.assertEqual(docs_hooks.capture_profile_enabled("macos-kk-mesh"), expected)
+
     def test_profile_is_explicit_and_unknown_names_fail(self):
         with patch.object(docs_hooks.sys,'platform','linux'),patch.dict(os.environ,{'FIELD_DOCS_CAPTURE_PROFILES':'linux-nvidia'}):
             self.assertTrue(docs_hooks.capture_profile_enabled('linux-nvidia'))
