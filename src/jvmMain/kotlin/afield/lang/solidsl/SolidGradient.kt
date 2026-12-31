@@ -1254,7 +1254,7 @@ internal fun adSmoothMax(a: AD, b: AD, k: AD): AD {
 }
 
 /** [transpose3] of [eulerMatrix], in [AD], in the same X-then-Y-then-Z order. */
-private fun adEulerMatrixTranspose(xDeg: AD, yDeg: AD, zDeg: AD): List<AD> {
+internal fun adEulerMatrixTranspose(xDeg: AD, yDeg: AD, zDeg: AD): List<AD> {
     val d = Math.PI / 180.0
     val a = xDeg * d; val b = yDeg * d; val c = zDeg * d
     val ca = cos(a); val sa = sin(a)

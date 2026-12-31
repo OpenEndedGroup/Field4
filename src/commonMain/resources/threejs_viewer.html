@@ -5967,6 +5967,9 @@ function buildDrawableSlot(d, index) {
     if (kind === 'surface' && Number.isFinite(d.style?.solidOpacity)) {
         slot.shotOpacity = {solid: d.style.solidOpacity, authored: slot.material.opacity};
     }
+    // Every surface is `transparent`, so three.js sorts them all with the lines by how far each one's middle is,
+    // and a line writes no depth: a face whose middle was nearer than a drawing lying on it painted the drawing out.
+    if (kind === 'surface' && !(d.style?.opacity < 1)) slot.object.renderOrder = -1;
     placeDrawableSlot(slot, d);
     if (kind === 'surface' && d.style && d.style.wireframe) {
         slot.wire = makeWireframeOverlay(slot.object.geometry, d.style);

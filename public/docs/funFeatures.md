@@ -872,6 +872,21 @@ val bent = letter.through(sheet)
 
 There's a font of it too. In that one, holding down the full stop plays the dance.
 
+## A lamp that knows where it bends
+
+Tell Field that a bolt goes in a hole and that two bars touch side by side, and you have a hinge. Say that three times and you have a desk lamp. Nothing here is animated: the mouse holds the shade, and the arms work out where they have to be:
+
+<video controls playsinline preload="metadata" style="max-width:100%;height:auto" aria-label="A desk lamp with a white foot, a red lower arm, a brass upper arm and a green shade that casts a cone of light. A yellow handle on the shade is dragged right, down, round to the front of the foot and back up; the arms fold and the lamp turns on its foot to follow." src="assets/solid_notation/lamp_drag.mp4"></video>
+
+That works because every face of a solid has a name, so you can ask for one by the piece it came from:
+
+```diffstatic {data-lang=kotlin}
+lower[bolt, "wall"] concentricWith turret[hole(0.62), "wall"]
+lower["-y"] touches turret["+y"]
+```
+
+You can also click a face to find out which piece of code made it, or draw on it and have the drawing stay put while you change the shape. [Every face has a name](solid_notation.md#every-face-has-a-name) does all three.
+
 # Keyframes and timelines
 
 One of the reasons that Field even has a 2D infinite canvas for code is so that the space of the boxes can become meaningful. Traditionally, in 'time-goes-from-left-to-right' apps (Premieree, After Effects, DaVinci Resolve, Motion, etc.), there's usually a way to edit a function over time with the mouse. Field has a really _very_ fully featured keyframe editor available for boxes to use:

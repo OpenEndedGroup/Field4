@@ -1057,5 +1057,7 @@ close. `malloc` has neither problem, and the `Cleaner` sits behind it.
 Write a solid as a composition of primitives and operations in
 [solidsl](solid_notation.md), fill a closed surface with tetrahedra using [TetGen](tetgen.md),
 or bring an existing model in with [Geometry from disk](geometry_from_disk.md).
+A solid written that way can also [name its faces](solid_notation.md#every-face-has-a-name), and
+[fit against another](solid_notation.md#parts-that-fit-together) like a bolt in its hole.
 
 [SolidCraft](solidcraft.md) builds parametric designs whose parts can be edited before export.

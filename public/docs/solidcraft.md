@@ -313,6 +313,8 @@ against half a second for the fillet itself.
   `solidcraft_intro`, `chamfer_everything` and `fillet_everything`.
 - [Recovering the program](solid_notation.md#recovering-the-program) goes the other way, from a
   sampled part back to a SolidSL program of blocks, cylinders, prisms and revolves.
+- [Parts that fit together](solid_notation.md#parts-that-fit-together) says which faces of several parts have to
+  touch and moves the parts until they do.
 
 ## See also
 

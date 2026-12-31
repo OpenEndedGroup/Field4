@@ -393,6 +393,8 @@ With a house for a drawing, and some insects that ask it how bright they are:
   window drew. Open **Welcome → Starting points → canonical_graphics** in Field to run them.
 - [Graphics in an Output Area](four_in_output_areas.md) has more on the view in the panel: sizes,
   re-running, sharing it between boxes, and Linux.
+- [Paint a shader by face](solid_notation.md#paint-a-shader-by-face) colours a solid by which piece of
+  the expression made each pixel, and inks its edges.
 
 Next on the Tour, [Looking at Data](tour_data.md) starts with values you can inspect in a box and
 works up to a live GPU probe.
