@@ -45,11 +45,38 @@ left ten copies (the cap, `EXTERNAL_COPIES_KEPT`), one of them cut off at 121,95
 could also read half a file. Sidecars are now announced first (`expectInternalSave`) and replaced by a rename.
 The same run leaves none.
 
-## What still sends the whole chat
+## What sends the whole chat
 
-A turn sends the transcript to each panel once, in full and with its pictures, when it starts
-(`AiChatPanelStream`), and then only what changes. Opening a panel asks for it once more. Sending less would
-need the client to prove which text it already has, a change to the wire protocol.
+A turn used to send the transcript to each panel once, in full and with its pictures, when it started
+(`AiChatPanelStream`). On the harbour chat (9 pictures, 6.1 MB of base64) that first message was 6,061,414
+characters; it is now the new user block and the reply so far (31 characters in the page probe) plus about
+0.7 kB of check (`AiChatLive.base`: length, first and last 256 units, and a hash of every 97th unit of the part
+left out). The panel recomputes the check on the text it holds (`aiChatBaseMatches` in `outputareas2.js`;
+`AiChatBase.sampleOf` is the same function, pinned by a shared test vector) and, if it differs or the panel
+holds less, asks for the chat whole with `ai-chat-history` as it already did for a missing `ai-chat-append`.
+Opening a panel still asks for the whole chat once. `controllers.kt` and `BoxOutputLog` ignore a message with a
+base, since they would record a fragment; the once-a-second save notes the whole transcript for both.
+A later full send in the same turn (a build wait's row opening) leaves out only what it shares with the
+prefix last sent whole.
+
+## Pruning the pictures
+
+`AiImageBlobs.sweepPictures` (`Box.pruneAiPictures`, dry run by default) keeps a blob if its name is in any
+live chat or session tree of the document, in any `.md/.edn/.jsonl/.json/.txt/.yaml` file of the document
+(backups included, read in 64 kB chunks), if this process stored or read it (`pinned`, so a rewind in a running
+session never loses a picture), or if it is under 24 hours old. `extract` runs one sweep per document per
+process before it stores anything. Measured in `ChatPicturesOnDiskTest`: with 30 pictures and a chat cut to
+10, nothing is removed while a backup names them; in a fresh process, after the ten backups have rotated, 20 of
+30 go (2 MB of 3 MB). In the same process nothing goes, by design. The harbour chat's 13 blobs are all named.
+
+## Links
+
+The transcript sidecar writes `![..](ai4_blobs/<name>)` (`toDisk` for `isTranscriptFile`); the session tree and
+every in-memory string keep `ai4img:`. `fromDisk` reads both; a blob that is missing returns as `ai4img:` (the
+panel reports it) and is written back as a relative link. `ChatArchive.asBlobRefs` normalises with
+`AiImageBlobs.canonical`. Rendering the harbour chat's first three picture blocks through Python-Markdown and
+Chrome gives three grey broken images with `ai4img:` and the three pictures with `ai4_blobs/` (the chat file
+beside its folder).
 
 ## Known limits
 
@@ -57,8 +84,18 @@ need the client to prove which text it already has, a change to the wire protoco
   original names, so they do not match their hashes. The archive and the lens viewer show them; a chat panel
   opened on that document says they are missing or damaged. Before this it showed broken images.
 - `ai4_document_chat.md` (the document chat) is written as it is. It has no backups and nothing repeats it.
-- `ai4_blobs/` is never pruned.
-- Only Field resolves `ai4img:`. Other Markdown viewers, and Field's own offline viewer
-  (`offline-viewer.js`), show those pictures as broken images. Before this they were inline and showed.
+- Pruning waits for backups to rotate (ten saves) and for a new session; it never touches `ai4_blobs/state/` (`AiStatePruning`).
+- A transcript file read from another folder than its document's shows broken images; the chat in `backups/` links
+  `ai4_blobs/` from the wrong place. The offline viewer (`offline-viewer.js`) was not retested.
 - A Field from before 2026-12-30 loads the references into the property. Its next chat turn compares them with
   the session's pictures inline, finds a mismatch, and `AiSessionTree.reconcile` starts a new `import` root.
+
+## Verification notes (2026-12-31)
+
+- Page probe through the backdoor on port 9960: a panel holding the saved chat applied a base-trimmed
+  `set-output` (value 31 characters, whole text 4,920) and ended with exactly the whole text; a panel holding a chat
+  that differed by one word did not apply it.
+- Tests run: `ChatPicturesOnDiskTest`, `ChatArchiveTest`, `AiSessionTreeTest`, `AiBoxConversationTest`,
+  `AiChatPanelStreamTest` (67 tests). `./gradlew :jvmTest`, not `test`, which hits the tool subprojects and fails
+  with "No tests found". A test run can wait 25 minutes for a machine slot behind a smoke catalog.
+- Not run (left to the lander): the guards listed in the commit hook output.

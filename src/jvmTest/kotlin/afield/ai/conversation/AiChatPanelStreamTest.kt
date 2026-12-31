@@ -178,6 +178,9 @@ class AiChatPanelStreamTest {
         assertEquals(prefix + "Working", saved.substring(0, base.length) + set.value, "the panel's copy plus the value is the whole")
         assertTrue(Json.encodeToString(sent.single()).length < 2000, "a few hundred bytes, not the chat")
         assertEquals(afield.app.protocol.AiChatBase.sampleOf(saved, base.length), base.sample)
+        // The page computes the same number (outputareas2.js, checked in node on this string).
+        val vector = "héllo wörld 😀 ".repeat(120)
+        assertEquals(804164206, afield.app.protocol.AiChatBase.sampleOf(vector, vector.length - 7))
         // A panel showing a chat that differs in one picture byte gets a different sample.
         val changed = saved.replaceRange(194_000, 194_001, "R")
         assertNotEquals(base.sample, afield.app.protocol.AiChatBase.sampleOf(changed, base.length).takeIf { changed.length == saved.length })
