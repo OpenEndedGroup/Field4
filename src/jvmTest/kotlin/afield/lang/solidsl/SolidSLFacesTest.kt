@@ -35,8 +35,9 @@ class SolidSLFacesTest {
             is SolidExpr.Shell -> only(e.child, rest).let { f -> Field3 { x, y, z -> abs(f.at(x, y, z)) - e.thickness } }
             is SolidExpr.Translate, is SolidExpr.Rotate, is SolidExpr.Scale, is SolidExpr.Mirror, is SolidExpr.Fold, is SolidExpr.Repeat ->
                 moveField(e, only(e.children().single(), rest))
-            is SolidExpr.Extrude -> if (rest.isEmpty()) e.toField3() else e.copy(profile = only(e.profile, rest.removePrefix("profile/"))).toField3()
-            is SolidExpr.Revolve -> if (rest.isEmpty()) e.toField3() else e.copy(profile = only(e.profile, rest.removePrefix("profile/"))).toField3()
+            // the ends alone, by making the profile so big that its walls are nowhere near
+            is SolidExpr.Extrude -> if (rest.isEmpty()) e.copy(profile = Profile.Rect(1e6, 1e6)).toField3() else e.copy(profile = only(e.profile, rest.removePrefix("profile/"))).toField3()
+            is SolidExpr.Revolve -> if (rest.isEmpty()) e.copy(profile = Profile.Rect(1e6, 1e6)).toField3() else e.copy(profile = only(e.profile, rest.removePrefix("profile/"))).toField3()
             else -> e.toField3()
         }
     }
@@ -262,7 +263,8 @@ class SolidSLFacesTest {
         for (p in points) {
             val n = faces.nearest(p[0], p[1], p[2])!!
             assertEquals(setOf("SmoothUnion/a/Sphere", "SmoothUnion/b/Cylinder"), n.shares.map { it.face.leaf }.toSet())
-            assertTrue(n.margin > 0.3, "there is no edge in a blend, $n")
+            // the only edges are the rims of the cylinder's ends, 1.5 from the middle
+            assertTrue(n.margin > minOf(0.3, 1.5 - abs(p[2])) - 1e-9, "there is no edge in a blend, $n at ${p.toList()}")
             val g = gradient(f, p)
             val mix = DoubleArray(3)
             for (s in n.shares) gradient(faces.fieldOf(s.face), p).forEachIndexed { i, v -> mix[i] += s.share * v }

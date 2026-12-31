@@ -61,8 +61,10 @@ class SolidSLMatesTest {
                     round++
                     if (f.shape == SolidFaceShape.SPHERE) assertEquals(-f.radius, field.at(f.origin) * (if (f.isCut) -1 else 1), 1e-5, at)
                     if (f.shape == SolidFaceShape.CYLINDER) {
-                        for (p in listOf(f.point(0.0, 0.0), f.point(0.4, 0.05))) assertEquals(0.0, field.at(p), 1e-5, at)
-                        f.locate(f.point(0.4, 0.05)).let { assertEquals(0.4, it.x.toDouble(), 1e-5, at); assertEquals(0.05, it.y.toDouble(), 1e-5, at) }
+                        // less than half way round, past which the same point is nearer the other way
+                        val along = 2.5 * f.radius
+                        for (p in listOf(f.point(0.0, 0.0), f.point(along, 0.05))) assertEquals(0.0, field.at(p), 1e-5, at)
+                        f.locate(f.point(along, 0.05)).let { assertEquals(along, it.x.toDouble(), 1e-5, at); assertEquals(0.05, it.y.toDouble(), 1e-5, at) }
                         assertTrue(field.at(f.point(0.1, 0.0, 0.03)) > 0, "lift goes into the material, $at")
                     }
                 }

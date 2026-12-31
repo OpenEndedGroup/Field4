@@ -743,7 +743,7 @@ private fun namePolygon(p: Profile.Polygon, base: Int, grown: Boolean): Namer2 {
             val b = (na.x * vy - na.y * vx) / det
             if (a * b <= 0) continue
             val gap = abs(abs(a) - abs(b))
-            if (grown) return@Namer2 blended(value, one(value, base + before), one(value, base + corner), a / (a + b), full = max(abs(a), abs(b)), gap)
+            if (grown) return@Namer2 blended(value, one(value, base + before), one(value, base + corner), a / (a + b), full = hypot(vx, vy), gap)
             return@Namer2 if (abs(a) >= abs(b)) one(value, base + before, gap, base + corner) else one(value, base + corner, gap, base + before)
         }
         var gap = d2 - d

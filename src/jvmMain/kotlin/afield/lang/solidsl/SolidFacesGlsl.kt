@@ -325,7 +325,7 @@ private class NameEmitter(val w: GlslWriter) {
             val gap = t("abs(abs($a) - abs($b))")
             val share = t("($here > 0.5) ? $a / ($a + $b) : 1.0")
             val one = one(value, id(base + before)); val other = one(value, id(base + corner))
-            val both = if (grown) blended(value, one, other, share, t("max(abs($a), abs($b))"), gap) else {
+            val both = if (grown) blended(value, one, other, share, t("sqrt($vx * $vx + $vy * $vy)"), gap) else {
                 val c = flag("abs($a) >= abs($b)")
                 beat(pick(c, one, other), pick(c, other.id, one.id), gap)
             }
