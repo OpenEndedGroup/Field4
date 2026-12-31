@@ -171,10 +171,21 @@ void main() {
  * In a box beneath a renderer, pair it with [SOLID_RAYMARCH_VERTEX], draw it with
  * `fullscreenTriangle`, and `push.bind` each of the three on that mesh.
  *
+ * To paint it by face, pass GLSL that defines `vec3 surface(vec3 p, vec4 face)`: the colour before lighting of the surface
+ * point `p`, with `face` as [GlslFaces] describes it. A face's id is its [SolidFaces.idOf], so write it into the text:
+ *
+ * ```kotlin
+ * val faces = plate.faces()
+ * val hole = faces.idOf(faces["wall"])
+ * plate.toRaymarchFragment(surface = "vec3 surface(vec3 p, vec4 face) { return face.x == $hole.0 ? vec3(1.0, 0.4, 0.1) : vec3(0.7); }")
+ * ```
+ *
  * @param maxSteps sphere-tracing iterations before the ray gives up.
+ * @param surface GLSL that colours the surface; blank for a plain blue-grey.
  */
-fun SolidExpr.toRaymarchFragment(maxSteps: Int = 128, functionName: String = "sdSolid"): String {
+fun SolidExpr.toRaymarchFragment(maxSteps: Int = 128, functionName: String = "sdSolid", surface: String = ""): String {
     val f = toGlsl(functionName)
+    val painted = if (surface.isBlank()) "" else "\n        ${toGlslFaces(functionName + "Face").glsl.trimEnd()}\n\n        ${surface.trim()}\n"
     val step = toGlslStep(functionName + "Step")
     val radius = bounds()?.let {
         val s = it.size
@@ -198,7 +209,7 @@ fun SolidExpr.toRaymarchFragment(maxSteps: Int = 128, functionName: String = "sd
         ${if (step.isUniform) "const float STEP_SCALE = ${glslFloat(f.stepScale)};" else "// This is how far a ray may move from p without crossing the surface\n        ${step.glsl.trimEnd()}\n"}
         const vec3 CENTRE = vec3(${glslFloat(centre.x.toDouble())}, ${glslFloat(centre.y.toDouble())}, ${glslFloat(centre.z.toDouble())});
         const float RADIUS = ${glslFloat(radius)};
-
+$painted
         vec3 sdNormal(vec3 p) {
             float h = RADIUS * 1e-4;
             vec2 k = vec2(1.0, -1.0);
@@ -238,7 +249,7 @@ fun SolidExpr.toRaymarchFragment(maxSteps: Int = 128, functionName: String = "sd
                 vec3 n = sdNormal(q);
                 float key = max(dot(n, normalize(vec3(0.4, -0.7, 0.9))), 0.0);
                 float fill = max(dot(n, normalize(vec3(-0.6, 0.3, 0.2))), 0.0);
-                colour = vec3(0.62, 0.68, 0.78) * (0.18 + 0.85 * key) + vec3(0.16, 0.20, 0.30) * fill;
+                ${if (painted.isEmpty()) "colour = vec3(0.62, 0.68, 0.78)" else "vec4 face;\n                ${functionName}Face(q, face);\n                colour = surface(q, face)"} * (0.18 + 0.85 * key) + vec3(0.16, 0.20, 0.30) * fill;
             }
             fragColor = vec4(colour, 1.0);
         }

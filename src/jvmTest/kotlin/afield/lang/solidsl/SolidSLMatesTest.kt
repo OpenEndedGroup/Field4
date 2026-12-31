@@ -194,6 +194,7 @@ class SolidSLMatesTest {
             val plate = part("plate", cuboid(4, 2, 0.5) - cylinder(2, 0.4).at(1, 0, 0), fixed = true)
             val pin = part("pin", cylinder(2, 0.35), at = v(0.0, 0.0, 2.0), turned = v(40.0, 0.0, 0.0))
             pin["wall"] concentricWith plate["wall"]
+            pin["bottom"] flushWith plate["-z"]
         }.solve()
         assertTrue(pin.holds, pin.report())
         assertEquals(0.05, gap(pin["pin"], pin["plate"]), 2e-3)
