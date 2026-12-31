@@ -1,0 +1,155 @@
+name: currents_dust
+description: >
+  The renderer, river and dust from drawn_currents.yaml, for the pictures of the window on
+  public/docs/drawn_currents.md.
+operations:
+- create:
+    box: currents_renderer
+    name: renderer
+    frame:
+      x: 1060.0
+      y: 1900.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+        Options.enableHDR = false
+        Options.profiling = false
+        once.renderer {
+            window = Window("Drawn currents", initialDimensions = Rect(80.0, 80.0, 1200.0, 760.0))
+            Renderer(window)
+        }
+        start(renderer::run)
+- create:
+    box: currents_river
+    name: river
+    frame:
+      x: 1060.0
+      y: 2060.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.graphics.vulkan.util.WindowPointer
+        import afield.simulation.flow.*
+
+        val width = 80 // of a current, in window points
+        val speed = 170 // points a second
+
+        // two currents to begin with. Drag in the window to draw more
+        var strokes = [
+            fline { moveTo(130, 620); cubicTo(120, 80, 560, 40, 610, 380); cubicTo(650, 700, 1030, 720, 1080, 170) },
+            fline { circle(930, 480, 120) },
+        ]
+        var pen = [vec(0, 0)]
+
+        fun flow() = strokes.map { currentAlong(it, speed, width) }.reduce { all, one -> all + one }
+        prop(river) = flow()
+
+        // the shaders beneath read whatever `river` is now
+        currentHere("river") { river }
+
+        var drawing = false
+        WindowPointer(window, "river-pen") { p ->
+            val here = vec(p.x, p.y)
+            if (p.down && !drawing && p.inside) {
+                drawing = true
+                pen = [here]
+            } else if (p.down && drawing && here.distance(pen.last()) > 12) {
+                // the stroke so far is a current already, on top of the ones before it
+                pen = pen + here
+                if (pen.size == 3) strokes = strokes + polylineFrom(pen)
+                if (pen.size > 3) strokes = strokes.dropLast(1) + polylineFrom(pen)
+                if (pen.size > 2) river = flow()
+            } else if (!p.down) drawing = false
+        }
+
+        controlGroup("river") {
+            button("undo") { down ->
+                if (down && strokes.size > 1) {
+                    strokes = strokes.dropLast(1)
+                    river = flow()
+                }
+            }
+        }
+        displayOpen("river")
+- create:
+    box: currents_dust
+    name: dust
+    frame:
+      x: 1060.0
+      y: 2420.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        var module = computeModuleHere {}
+
+        val sketch = ParticleSketch(module) {
+            name = "dust"
+            capacity = 65_536
+            background = hexColor("#070a14")
+            damping = 1.0
+            trail = 0.86
+            paintWithMouse = false // the pointer draws currents instead
+        }
+        showControls(sketch)
+
+        // an even scatter of dust: the flow never crowds it or thins it out
+        if (sketch.isEmpty) {
+            val random = kotlin.random.Random(4)
+            repeat(sketch.capacity) { sketch.paint(random.nextDouble() * 1200, random.nextDouble() * 760) }
+        }
+      compute: |
+        #version 450
+        #include "particles/sketch"
+        #include "currents/river"
+
+        void spawn(vec2 at) {
+            p.pos = at;
+            p.radius = 0.75;
+        }
+
+        void eachPair(Particle other, Pair pair) {
+        }
+
+        void update() {
+            // the dust has no weight: its velocity is the flow's, taken half a step ahead
+            p.vel = river_velocity(river_carry(p.pos, dt * 0.5));
+            wrap(0.0);
+
+            // coloured by which way it is spinning, and brighter where it is fast
+            float spin = river_vorticity(p.pos) / 12.0;
+            float fast = clamp(length(p.vel) / 170.0, 0.0, 1.0);
+            vec3 still = vec3(0.20, 0.27, 0.42);
+            vec3 warm = vec3(1.00, 0.62, 0.20);
+            vec3 cool = vec3(0.25, 0.80, 0.90);
+            vec3 moving = mix(cool, warm, smoothstep(-0.5, 0.5, spin));
+            p.color = vec4(mix(still, moving + 0.25 * fast, smoothstep(0.02, 0.5, fast)), 0.10 + 0.6 * fast);
+        }
+
+        void draw() {
+        }
+- connect:
+    parent: currents_renderer
+    child: currents_river
+- connect:
+    parent: currents_river
+    child: currents_dust
+- launch:
+    box: currents_renderer
+    property: code
+    strand: renderer
+- await: {}
+- launch:
+    box: currents_river
+    property: code
+- await: {}
+- launch:
+    box: currents_dust
+    property: code
+- await: {}

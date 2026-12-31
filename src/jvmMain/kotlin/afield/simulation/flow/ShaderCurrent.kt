@@ -29,7 +29,7 @@ class ShaderCurrent internal constructor(
 ) {
     private var latest = Current(emptyList())
     private var failure: String? = null
-    internal val records = RecordBuffer(PREFIX + name, 4096, { pack(latest) }) { frame(it) }
+    internal val records = RecordBuffer(PREFIX + name, 4096, { pack(Current(emptyList())) }) { frame(it) }
 
     /** The current as it is now. This runs the block given to [currentHere], as each frame does. */
     val current: Current get() = synchronized(this) { block().also { latest = it } }

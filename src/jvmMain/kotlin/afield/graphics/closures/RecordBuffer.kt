@@ -43,13 +43,15 @@ internal class RecordBuffer(val name: String, val capacity: Int, private val not
     /** The buffer for a shader on [renderer]. Writing it before every frame starts here. */
     @Synchronized
     fun on(renderer: Renderer): BufferParameters {
-        renderer.geometryProducers[producer] = { frame(renderer) }
-        return buffers.getOrPut(renderer) {
+        val buffer = buffers.getOrPut(renderer) {
             defaultBuffer(name = name) {
                 size = maxOf(capacity, 4).floats
                 perFrame = true
             }.also { parameters -> nothing().let { n -> parameters.toBuffer(renderer).buffers.forEach { it.mapAndWrite { put(n) } } } }
         }
+        // only once there is a buffer: a producer without one would fail every frame of the renderer
+        renderer.geometryProducers[producer] = { frame(renderer) }
+        return buffer
     }
 
     /** Lay [pieces] end to end in the buffer that [renderer] draws its next frame with, leaving out those it holds already. */

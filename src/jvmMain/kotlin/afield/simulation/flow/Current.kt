@@ -243,13 +243,13 @@ class Current(val eddies: List<Eddy>, val drift: Vec2 = vec(0, 0)) {
      * Call it with a line and it gives the line as it would be then, as smooth cubics, with more of them where it has been wound up.
      * It is a [MarblingMap], so it is also a step for a bath of ink: `bath.add(river.carry(1.5))`. A closed line keeps its area.
      *
-     * Each point is followed with a fourth-order Runge–Kutta step. That is not exact, so areas are kept to about a part in a hundred
-     * thousand for each turn of the fastest eddy, and going there and back returns a point to within a similar error.
+     * Each point is followed with a fourth-order Runge–Kutta step. That is not exact, so an area is kept to about a part in ten
+     * thousand for each turn of the fastest eddy, and going there and back returns a point to about as near.
      *
      * @param seconds how long for. Below 0 it says where things came from.
      * @param steps how many steps to take, or null to choose from how fast the flow turns.
      */
-    fun carry(seconds: Number, steps: Int? = null): MarblingMap = Carried(this, seconds.toDouble(), steps ?: ceil(rate * abs(seconds.toDouble()) / 0.2).toInt().coerceIn(1, 20_000))
+    fun carry(seconds: Number, steps: Int? = null): MarblingMap = Carried(this, seconds.toDouble(), steps ?: ceil(rate * abs(seconds.toDouble()) / 0.3).toInt().coerceIn(1, 20_000))
 
     /** The way something dropped at [from] goes in the next [seconds]. */
     fun path(from: Vec2, seconds: Number): FLine {
