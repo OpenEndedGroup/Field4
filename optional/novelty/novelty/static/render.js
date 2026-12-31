@@ -84,9 +84,9 @@ void main() {
 }`;
 
 function glProgram(gl, vs, fs) {
-  const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
   return p;
 }
 
@@ -94,7 +94,12 @@ function glProgram(gl, vs, fs) {
 class AtlasTier {
   constructor(gl, tile, layers, onLoad) {
     this.gl = gl; this.tile = tile; this.cap = layers; this.onLoad = onLoad;
-    this.idx = null; this.page2layer = new Map(); this.lru = []; this.loading = new Set(); this.version = 0;
+    this.idx = null; this.loading = new Set(); this.version = 0;
+    this.allocate();
+  }
+  allocate(gl = this.gl) {  // an empty texture: at the start, and again after a lost context. A page still loading lands in it
+    const { tile, cap: layers } = this; this.gl = gl;
+    this.page2layer = new Map(); this.lru = []; this.version++;
     this.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
     const levels = Math.max(1, Math.log2(tile) - 1);  // stop before mips bleed across tiles
@@ -148,6 +153,11 @@ class AtlasTier {
   }
 }
 
+// the two WebGL layers: the fields holding canvas and context, what sets them up, and the context's options
+const GL_LAYERS = [
+  ['bgCv', 'bgl', 'initBg', { antialias: false, alpha: false, preserveDrawingBuffer: true }],
+  ['glCv', 'gl', 'initSprites', { antialias: true, premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true }]];
+
 class Plot {
   constructor(front, schedule) {
     this.front = front; this.schedule = schedule;
@@ -155,10 +165,26 @@ class Plot {
     const mk = cls => { const c = document.createElement('canvas'); c.className = cls; host.insertBefore(c, front); return c; };
     this.bgCv = mk('bg'); this.backCv = mk('back'); this.glCv = mk('sprites');
     this.active = 0;  // dots brighten while the view moves, then settle
-    this.bgl = this.bgCv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
-    this.gl = this.glCv.getContext('webgl2', { antialias: true, premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true });
-    if (!this.gl || !this.bgl) { this.failed = true; return; }
-    this.initBg(); this.initSprites();
+    this.lostAt = {};
+    this.failed = !GL_LAYERS.every(l => this.open(l, this[l[0]]));
+  }
+  // The browser drops contexts when the GPU resets or too many are open, and everything made with one goes with it.
+  // It gives one back when it can: at once after a reset, but only when others close if there were too many.
+  open([cvKey, glKey, init, options], cv) {
+    const gl = cv.getContext('webgl2', options); if (!gl) return false;
+    this[cvKey] = cv; this[glKey] = gl; this.lostAt[cvKey] = 0; this[init]();
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this[cvKey] === cv) this.lostAt[cvKey] = performance.now(); });  // not prevented, it never comes back
+    cv.addEventListener('webglcontextrestored', () => { if (this[cvKey] !== cv) return; this.lostAt[cvKey] = 0; this[init](); this.schedule(); });
+    return true;
+  }
+  // A view in use doesn't wait for other pages to close: drawn again a second after a loss, it opens a new context.
+  // Only drawing does this, so two pages short of contexts can't keep taking them from each other.
+  reopen() {
+    for (const l of GL_LAYERS) {
+      const old = this[l[0]], t = this.lostAt[l[0]]; if (!t || performance.now() - t < 1000) continue;
+      const cv = document.createElement('canvas'); cv.className = old.className;
+      if (this.open(l, cv)) old.replaceWith(cv); else this.lostAt[l[0]] = performance.now();
+    }
   }
   initBg() {
     const gl = this.bgl; this.bgP = glProgram(gl, BG_VS, BG_FS);
@@ -181,12 +207,13 @@ class Plot {
     this.bInfo = gl.createBuffer(); attr('aInfo', this.bInfo, 4);
     this.bLayer = gl.createBuffer(); attr('aLayer', this.bLayer, 2);
     this.spU = Object.fromEntries(['uRes', 'uThumb', 'uPt', 'uPtDim', 'uBar', 'uNear', 'uPer32', 'uCols32', 'uPer128', 'uCols128', 'uT32', 'uT128'].map(k => [k, gl.getUniformLocation(this.spP, k)]));
-    const redraw = () => this.schedule();
-    this.t32 = new AtlasTier(gl, 32, 6, redraw); this.t128 = new AtlasTier(gl, 128, 10, redraw);
+    if (this.t32) { this.t32.allocate(gl); this.t128.allocate(gl); }
+    else { const redraw = () => this.schedule(); this.t32 = new AtlasTier(gl, 32, 6, redraw); this.t128 = new AtlasTier(gl, 128, 10, redraw); }
     this.cap = 0; this.n = 0; this.staticKey = null; this.layerKey = null;
   }
   // size every layer to the front canvas; returns the css size and clears the 2D layers
   begin() {
+    this.reopen();
     const dpr = devicePixelRatio || 1, W = this.front.clientWidth, H = this.front.clientHeight;
     for (const c of [this.front, this.bgCv, this.backCv, this.glCv]) if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const back = this.backCv.getContext('2d'), front = this.front.getContext('2d');
@@ -196,7 +223,7 @@ class Plot {
   }
   bump() { this.active = performance.now(); }
   background(tx, ty, zoom, dots = true) {
-    if (this.failed) return;
+    if (this.failed || this.bgl.isContextLost()) return;
     const gl = this.bgl, dpr = this.dpr, t = (performance.now() - this.active) / 700;
     const f = t < 1 ? 1 - t * t : 0;  // settle after movement stops
     gl.viewport(0, 0, this.bgCv.width, this.bgCv.height); gl.useProgram(this.bgP); gl.bindVertexArray(this.bgVao);
@@ -210,7 +237,7 @@ class Plot {
   async atlas(n) { if (this.failed) return; await Promise.all([this.t32.load(n), this.t128.load(n)]); }
   // order: rows in draw order. kinds/colors/aspect built by the caller when its key changes.
   sprites(o) {
-    if (this.failed) return;
+    if (this.failed || this.gl.isContextLost()) return;
     const gl = this.gl, { order, kind, rgba, aspect } = o, n = order.length;
     if (n > this.cap) {  // grow the instance buffers
       this.cap = Math.max(n, this.cap * 2, 1024);
@@ -218,7 +245,7 @@ class Plot {
       for (const [b, bytes] of [[this.bPos, 16], [this.bColor, 4], [this.bInfo, 16], [this.bLayer, 8]]) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, this.cap * bytes, gl.DYNAMIC_DRAW); }
       this.staticKey = null;
     }
-    if (this.staticKey !== o.key) {
+    if (this.staticKey !== o.key || this.aspect !== aspect) {  // the aspects arrive with the atlas index, after the first draw
       const info = new Float32Array(n * 4), col = new Uint8Array(n * 4);
       for (let k = 0; k < n; k++) {
         const i = order[k]; info[k * 4] = i; info[k * 4 + 1] = aspect ? aspect[i] : 1; info[k * 4 + 2] = kind[i];
@@ -226,7 +253,7 @@ class Plot {
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, this.bInfo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, info);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.bColor); gl.bufferSubData(gl.ARRAY_BUFFER, 0, col);
-      this.staticKey = o.key; this.layerKey = null;
+      this.staticKey = o.key; this.aspect = aspect; this.layerKey = null;
     }
     // positions: every frame
     const P = this.pos, { px, py, pz, ps } = o;
