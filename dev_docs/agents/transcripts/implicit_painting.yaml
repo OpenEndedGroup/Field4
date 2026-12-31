@@ -256,7 +256,8 @@ operations:
           ribbons.aspectRatio = { 1.5f }
           ribbons.set(nStrokes * 24 * 6, 0) {}
 
-          // The pigments in the red, green and blue channels, for the shader in wash. Try Watercolors.viridian.
+          // The pigments in the red, green and blue channels, for the shader in wash. Try Watercolors.viridian. On black the
+          // black slider in wash needs paints that scatter: Gouaches.turquoise, Gouaches.naplesYellow, Gouaches.rose.
           pigmentsHere("paint") { [Watercolors.phthaloBlue, Watercolors.cadmiumYellow, Watercolors.quinacridoneRose] }
         vertex: |
           #version 450
@@ -309,11 +310,13 @@ operations:
           var strength = 0.86
           var body = 1.7
           var mixing = 1.0
+          var ground = 0.0
           controlGroup("watercolor") {
               slider("reach", 0.0, 0.9, step = 0.01, initialValue = reach) { reach = it }
               slider("filter", 0.0, 1.0, step = 0.01, initialValue = strength) { strength = it }
               slider("paint", 0.0, 6.0, step = 0.05, initialValue = body) { body = it }
               slider("mix", 0.0, 1.0, step = 0.01, initialValue = mixing) { mixing = it }
+              slider("black", 0.0, 1.0, step = 0.01, initialValue = ground) { ground = it }
           }
 
           prop<RenderToTexture>(sourcePaint) = loads
@@ -333,6 +336,7 @@ operations:
           sheet.strength = { strength.f }
           sheet.body = { body.f }
           sheet.mixing = { mixing.f }
+          sheet.ground = { ground.f }
           sheet.aspectRatio = { window.width / window.height.toFloat() }
           sheet.set(3, 0) {}
         vertex: |
@@ -357,6 +361,7 @@ operations:
               float strength;
               float body;
               float mixing;
+              float ground;
               float aspectRatio;
               float compare;
           } pc;
@@ -392,10 +397,11 @@ operations:
               return mix(raw, sum / weight, pc.strength);
           }
 
-          // Warm paper, in linear light.
-          const vec3 paper = vec3(0.93, 0.89, 0.79);
+          // Warm paper, in linear light, and black at the top of the black slider.
+          const vec3 warmPaper = vec3(0.93, 0.89, 0.79);
 
           void main() {
+              vec3 paper = mix(warmPaper, vec3(0), pc.ground);
               vec2 p = (uv - 0.5) * vec2(pc.aspectRatio / 1.5, 1) + 0.5;
               // Repeat the middle third so the three treatments see identical paint.
               int panel = pc.compare > 0.5 ? int(uv.x * 3.0) : -1;
