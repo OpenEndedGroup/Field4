@@ -160,7 +160,7 @@ presentation(title = "Pictures that mend themselves") {
         step("The same with letters", id = "letters") {
             audience {
                 +"## The same, with letters".md
-                figure("letters", "letters", height = 690)
+                figure("letters", "letters", height = 590)
                 +"""
                     A real curve has awkward heights, like 7.25, and they soon get enormous. In the world of bytes every height is
                     a byte. And you only needed adding, taking away, multiplying and dividing to draw it.""".md
@@ -174,7 +174,7 @@ presentation(title = "Pictures that mend themselves") {
         step("Nobody says which", id = "lies") {
             audience {
                 +"## If nobody says which".md
-                figure("lies", "lies", height = 690)
+                figure("lies", "lies", height = 590)
                 +"""
                     A smudge you can see. A *wrong* letter you can't. Finding out where it is costs a spare, and putting it right costs
                     another, so four spares find two mistakes. Past that it usually gives up. Lie well, and it's sure of the

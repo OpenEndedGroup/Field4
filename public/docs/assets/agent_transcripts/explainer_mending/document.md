@@ -609,7 +609,7 @@ draw()
 <!-- field-box id="mending_deck" index="5" -->
 
 ```edn [field-box id="mending_deck" role="properties"]
-{"id" "mending_deck" "index" 5 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [4080.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_deck_code_.kt" "lines" 307 "characters" 16323 "sha256" "36a6905cc3eb2b51ee65304af5ee8fd4e4ec1b1c1cdad811910360b919bf07e2"}]}
+{"id" "mending_deck" "index" 5 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [4080.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_deck_code_.kt" "lines" 307 "characters" 16323 "sha256" "f94d4adcfc1b9ed8336cbd300461d36d15e95926ab2276b4a6086be55def03c1"}]}
 ```
 
 ```kotlin [field-property box="mending_deck" name="code" path="mending_deck_code_.kt"]
@@ -775,7 +775,7 @@ presentation(title = "Pictures that mend themselves") {
         step("The same with letters", id = "letters") {
             audience {
                 +"## The same, with letters".md
-                figure("letters", "letters", height = 690)
+                figure("letters", "letters", height = 590)
                 +"""
                     A real curve has awkward heights, like 7.25, and they soon get enormous. In the world of bytes every height is
                     a byte. And you only needed adding, taking away, multiplying and dividing to draw it.""".md
@@ -789,7 +789,7 @@ presentation(title = "Pictures that mend themselves") {
         step("Nobody says which", id = "lies") {
             audience {
                 +"## If nobody says which".md
-                figure("lies", "lies", height = 690)
+                figure("lies", "lies", height = 590)
                 +"""
                     A smudge you can see. A *wrong* letter you can't. Finding out where it is costs a spare, and putting it right costs
                     another, so four spares find two mistakes. Past that it usually gives up. Lie well, and it's sure of the
