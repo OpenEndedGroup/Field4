@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import shlex
 import sys
-import tempfile
 
 import field_backdoor as field
 from arc_survey_transcript import ARC, BOXES, ROOT, sources
@@ -43,7 +42,7 @@ async def check_errors(client):
 
 async def launch(args, workspace):
     logger = field.SessionLogger(field.LOG_ROOT, sys.argv[1:])
-    client = field.FieldBackdoor(port=args.port, workspace=str(workspace),
+    client = field.FieldBackdoor(port=args.port, workspace=workspace,
                                  default_timeout=90, startup_timeout=600, logger=logger)
 
     async def command(*items):
@@ -56,7 +55,10 @@ async def launch(args, workspace):
     try:
         await client.ensure_server()
         await client.connect()
-        await client.open_document('ArcSurvey', scratch=False, timeout=90)
+        # Let Field own scratch lifetime so its last save cannot race directory removal.
+        await client.open_document('ArcSurvey', scratch=args.check, timeout=90)
+        if args.check and not client.scratch:
+            raise RuntimeError('Arc Survey checks require a disposable scratch document')
         for alias, name, parent, x, y in BOXES:
             if client.document_existed:
                 # Re-open without overwriting the artist's edits.
@@ -72,7 +74,8 @@ async def launch(args, workspace):
         await command('wait-native-renderer', '@renderer', '--frames', 3, '--timeout', 20)
         await command('run', '@samples', '--property', 'code')
         await command('run', '@draw', '--property', 'code')
-        print(f'Arc Survey  http://localhost:{client.port + 10000}/index.html?file=ArcSurvey', flush=True)
+        if not args.check:
+            print(f'Arc Survey  http://localhost:{client.port + 10000}/index.html?file=ArcSurvey', flush=True)
         if args.screenshot:
             await command('native-screenshot', args.screenshot.absolute(), '--uid', '@renderer',
                           '--wait-frames', 10, '--timeout', 20)
@@ -107,13 +110,12 @@ def main():
         parser.error('Unset VK_DRIVER_FILES and VK_ICD_FILENAMES to use the installed Field driver')
     os.environ.update(AFIELD_VULKAN_DRIVER='kosmickrisp-mesh', AFIELD_TAILSCALE='off')
     os.chdir(ROOT)
-    if args.check:
-        with tempfile.TemporaryDirectory(prefix='arc-survey-') as directory:
-            asyncio.run(launch(args, Path(directory)))
-    else:
-        workspace = args.workspace.expanduser().absolute()
-        workspace.mkdir(parents=True, exist_ok=True)
-        asyncio.run(launch(args, workspace))
+    workspace = None
+    if not args.check:
+        path = args.workspace.expanduser().absolute()
+        path.mkdir(parents=True, exist_ok=True)
+        workspace = str(path)
+    asyncio.run(launch(args, workspace))
 
 
 if __name__ == '__main__':
