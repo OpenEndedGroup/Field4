@@ -2329,7 +2329,7 @@ Ollama; run it by hand. The sound in `dasher_tunes` is off until you tick it. No
 `mending_wheel` show the sums, the products and the powers of a world with only sixteen numbers, and then 256. `mending_times` multiplies a photograph by a number and divides it
 back. `mending_checksum` notices a changed bit; `mending_curve`, `mending_letters` and `mending_lies` mend what is lost and then what is wrong. `mending_scratch` puts a scratch
 across a tune, with players that start only when you press them. Scribble on the photograph in `mending_scribble`, or press Alt+D and use the pencil on the one under
-`mending_drawn`; `mending_cliff` shows where it stops. `mending_qr` draws a QR code with a cat on it that a phone still reads. No renderer needed. Run `deck` in Field's Electron
+`mending_drawn`; `mending_cliff` shows where it stops. `mending_qr` draws a QR code with a cat on it that a QR reader still reads. No renderer needed. Run `deck` in Field's Electron
 app. The page is [Pictures that mend themselves](explainer_mending.md).
 
 ![Two copies of a photograph of a cat on a railing. The upper has 75 black tiles scattered over it and over a strip of coloured noise beside it. The lower is whole.](assets/explainer_mending/cliff.png)
