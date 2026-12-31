@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-31T08:53:44.479Z",
+  "capturedAt": "2026-12-31T09:31:20.636Z",
   "documentName": "explainer_mending",
   "outputs": [
     {
@@ -229,7 +229,7 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 463,
+      "width": 452,
       "height": 45,
       "path": "outputs/19.html"
     },
