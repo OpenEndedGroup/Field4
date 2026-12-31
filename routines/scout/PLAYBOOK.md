@@ -90,7 +90,8 @@ replace its old card.
 Budget your reading: open each page's first 12,000 characters or so, and read the rest only when
 the page is a candidate. If your harness has sub-agents, give each one about ten pages, the card
 format below, and the safety rules from `ROUTINE.md`; otherwise read them yourself. Stop at 25 card
-files in one run; the rest stay fetched for tomorrow, topic hits and high points first.
+or watch files in one run; drops do not count toward that limit. Pages not reached stay fetched for
+tomorrow, so read topic hits and high points first.
 
 ### Before writing a card: search Field
 
