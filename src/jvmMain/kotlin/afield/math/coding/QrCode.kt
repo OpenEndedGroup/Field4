@@ -85,7 +85,7 @@ class QrCode private constructor(val version: Int, val level: QrLevel, val mask:
                 val from = x
                 while (x < size && dark[y][x]) x++
                 // Neighbours in a row are one rectangle, so that no hairline shows between them.
-                if (x > from) line.rect(x0 + from * cell, y0 + y * cell, (x - from) * cell, cell)
+                if (x > from) line.square(x0 + from * cell, y0 + y * cell, (x - from) * cell, cell)
                 x++
             }
         }
@@ -237,7 +237,7 @@ class QrCode private constructor(val version: Int, val level: QrLevel, val mask:
         }
 
         private fun formatPlaces(size: Int, copy: Int): List<Pair<Int, Int>> =
-            if (copy == 0) (0..5).map { 8 to it } + [8 to 7, 8 to 8, 7 to 8] + (9..14).map { 14 - it to 8 }
+            if (copy == 0) (0..5).map { 8 to it } + listOf(8 to 7, 8 to 8, 7 to 8) + (9..14).map { 14 - it to 8 }
             else (0..7).map { size - 1 - it to 8 } + (8..14).map { 8 to size - 15 + it }
 
         /** The standard's score for how hard a code is to scan: long runs, blocks, look-alikes of the corners, and a poor balance. */
@@ -334,3 +334,6 @@ class QrCode private constructor(val version: Int, val level: QrLevel, val mask:
         }
     }
 }
+
+private fun FLine.square(x: Double, y: Double, w: Double, h: Double) =
+    moveTo(x, y).lineTo(x + w, y).lineTo(x + w, y + h).lineTo(x, y + h).close()

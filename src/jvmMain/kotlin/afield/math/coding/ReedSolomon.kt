@@ -24,8 +24,9 @@ class Mended(
  * A message with [spares] spare numbers after it, any [spares] of which can go missing.
  *
  * The message and its spares together are a **word**, at most one number shorter than the field is big:
- * 255 bytes. The numbers of a word are the heights of one polynomial at different places, a polynomial
- * with only as many coefficients as the message has numbers. That many points settle it, so the others can be lost.
+ * 255 bytes. In a full word they are the heights of one polynomial at 255 different places, a polynomial
+ * with only as many coefficients as the message has numbers. That many points settle it, so the others can be lost. A
+ * shorter word is a full one that starts with zeros, which nobody needs to send.
  *
  * ```kotlin
  * val code = ReedSolomon(spares = 4)
@@ -66,6 +67,9 @@ class ReedSolomon(val spares: Int, val field: GaloisField = GF256, val firstRoot
         p
     }
 
+    // The times table of each root, so that a test is one look-up a number.
+    private val byRoot = Array(spares) { i -> field.exp(firstRoot + i).let { root -> IntArray(field.size) { field.times(it, root) } } }
+
     /** The spare numbers for [message]. */
     fun sparesFor(message: IntArray): IntArray {
         require(message.size in 1..longest - spares) { "a message for $spares spares has 1 to ${longest - spares} numbers, not ${message.size}" }
@@ -89,8 +93,8 @@ class ReedSolomon(val spares: Int, val field: GaloisField = GF256, val firstRoot
     /** Whether [word] is undamaged, as far as its spares can tell. */
     fun fits(word: IntArray): Boolean = tests(word).all { it == 0 }
 
-    /** The place on the x axis of the number at [index] in a word of [length]: the word is a polynomial's height there. */
-    fun placeOf(index: Int, length: Int): Int = field.exp(-(length - 1 - index))
+    /** The place where a [locator] is 0 when the number at [index] in a word of [length] is damaged. */
+    private fun placeOf(index: Int, length: Int): Int = field.exp(-(length - 1 - index))
 
     /**
      * [word] put right, or null when there is more damage than the spares can mend.
@@ -110,7 +114,7 @@ class ReedSolomon(val spares: Int, val field: GaloisField = GF256, val firstRoot
             // From here on polynomials have their lowest power first.
             val (locator, mistakes) = locator(tests, lost.map { field.exp(word.size - 1 - it) }) ?: return null
             if (2 * mistakes + lost.size > spares) return null
-            val at = word.indices.filter { field.evaluate(locator, placeOf(it, word.size)) == 0 }
+            val at = if (mistakes == 0) lost else word.indices.filter { field.evaluate(locator, placeOf(it, word.size)) == 0 }
             if (at.size != mistakes + lost.size) return null
             // How far out each of them is (Forney's formula).
             val shape = IntArray(spares)
@@ -121,7 +125,7 @@ class ReedSolomon(val spares: Int, val field: GaloisField = GF256, val firstRoot
                 val by = field.over(field.evaluate(shape, place), field.evaluate(slope, place))
                 out[i] = out[i] xor field.times(by, field.power(place, firstRoot - 1))
             }
-            if (!fits(out)) return null
+            if (mistakes > 0 && !fits(out)) return null
         }
         return Mended(out, word.indices.filter { word[it] != out[it] })
     }
@@ -131,9 +135,9 @@ class ReedSolomon(val spares: Int, val field: GaloisField = GF256, val firstRoot
 
     /** The word, as a polynomial, at each of the places where an undamaged one is 0. */
     private fun tests(word: IntArray) = IntArray(spares) { i ->
-        val root = field.exp(firstRoot + i)
+        val row = byRoot[i]
         var sum = 0
-        for (v in word) sum = field.times(sum, root) xor v
+        for (v in word) sum = row[sum] xor v
         sum
     }
 

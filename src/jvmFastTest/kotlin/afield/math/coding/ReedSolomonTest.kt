@@ -147,14 +147,13 @@ class ReedSolomonTest {
     }
 
     @Test
-    fun aWordIsOnePolynomialAtDifferentPlaces() {
+    fun aFullWordIsOnePolynomialAtDifferentPlaces() {
         val random = Random(5)
-        for (field in listOf(GF16, GF256)) repeat(40) {
-            val spares = random.nextInt(1, 9)
+        for ((field, spares) in listOf(GF16 to 4, GF16 to 11, GF256 to 245, GF256 to 252)) repeat(20) {
             val code = ReedSolomon(spares, field)
-            val message = IntArray(random.nextInt(1, 6)) { random.nextInt(field.size) }
+            val message = IntArray(code.longest - spares) { random.nextInt(field.size) }
             val word = code.encode(message)
-            val points = word.indices.associate { code.placeOf(it, word.size) to word[it] }
+            val points = word.indices.associate { field.exp(word.size - 1 - it) to word[it] }
             assertEquals(word.size, points.size, "the places are all different")
             // Any as many of them as the message is long give all the rest.
             val some = points.entries.shuffled(random).take(message.size).associate { it.key to it.value }
@@ -240,8 +239,8 @@ class ReedSolomonTest {
         val spread = Interleaved(ReedSolomon(75), words = 40 * 24 * 3)
         val random = Random(7)
         val safe = spread.protect(random.nextBytes(spread.room))
-        val holes = BooleanArray(safe.size) { it % 5 == 0 }
-        val hurt = safe.copyOf().also { for (i in it.indices step 5) it[i] = 0 }
+        val holes = BooleanArray(safe.size) { it < safe.size / 5 }
+        val hurt = safe.copyOf().also { it.fill(0, 0, safe.size / 5) }
         repeat(5) { spread.mend(hurt, holes) }
         val times = List(9) {
             val t = System.nanoTime()
