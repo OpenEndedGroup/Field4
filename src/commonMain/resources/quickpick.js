@@ -2346,8 +2346,6 @@ const palettePropertySwitchKeybindings = (property) => {
                 code: "KeyM",
                 vertex: "KeyV",
                 fragment: "KeyF",
-                stackSL: "KeyM",
-                rectSL: "KeyM",
                 vertex_fragment: "KeyP",
                 compute: "KeyD",
         }
