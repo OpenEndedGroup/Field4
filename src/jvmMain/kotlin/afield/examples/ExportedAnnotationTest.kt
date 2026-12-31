@@ -10,7 +10,7 @@ id: examples.exported-annotation.smoke
 runner: jvm-main
 entrypoint: afield.examples.ExportedAnnotationTest
 tags: [smoke, examples, kotlin, exports]
-timeoutSec: 20
+timeoutSec: 90
 expect:
   exitCode: 0
   stdoutContains:

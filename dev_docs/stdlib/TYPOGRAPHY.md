@@ -313,7 +313,7 @@ passes `strict = true` to `named()`, which is the same question in disguise.
 | module compile | `./gradlew compileKotlinJvm compileTestKotlinJvm` | clean, no new warnings |
 | structure | `./gradlew jvmTest --tests afield.graphics.text.TypographyTest` | 38 / 38 |
 | pixels | `python3 tools/run_field_tests.py --id stdlib.typography.gallery --port 952x` | 12 / 12 panels, all inspected by eye |
-| the demo, through the real engine | `python3 tools/run_field_tests.py --id examples.demo-transcript.exec --port 952x` | `PASS typography_worked_example (applied=16, output lines=32)`; 31 demos green |
+| the demo, through the real engine | `python3 tools/run_field_tests.py --tag demo-transcript --port 952x` | `PASS typography_worked_example (applied=16, output lines=32)`; 31 demos green |
 | the loadable document | `python3 tools/run_field_tests.py --id examples.agent-transcripts.materialize --port 952x` | green after regenerating `public/docs/assets/agent_transcripts/typography_worked_example/` |
 
 The gallery asserts before every write — ink fraction in range, the control arm actually differing,

@@ -98,7 +98,7 @@ source for those starting points. For graphics, use the topology sequence above 
 Every transcript in this directory is classified by the FIELD_TEST
 `examples.demo-transcript.exec`
 (`src/jvmMain/kotlin/afield/examples/DemoTranscriptExecSmokeTest.kt`, run with
-`python3 tools/run_field_tests.py --id examples.demo-transcript.exec`). **"Shipping a demo
+`python3 tools/run_field_tests.py --tag demo-transcript`). **"Shipping a demo
 transcript" now means its box bodies actually execute (or compile) in CI, not merely that the
 `code` string round-trips.** This exists because on 2026-07-18 `fn_differentiable_fit_demo.yaml`
 shipped with two compile errors in its box body (`Domain(...)` unresolved; an ambiguous `plot(...)`)

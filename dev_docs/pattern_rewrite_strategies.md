@@ -82,7 +82,7 @@ Replay the shipped demo into a fresh Field4 (each box prints its result and `che
 value, so the replay proves every combinator fires and changes the output):
 
 ```
-python3 tools/run_field_tests.py --id examples.demo-transcript.exec --port <free-port>
+python3 tools/run_field_tests.py --tag demo-transcript --port <free-port>
 ```
 
 The transcript is `dev_docs/agents/transcripts/rewrite_strategies_demo.yaml`

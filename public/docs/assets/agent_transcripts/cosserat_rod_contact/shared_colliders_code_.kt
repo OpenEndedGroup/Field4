@@ -11,7 +11,7 @@ fun dropRod() = CosseratRod(
     length = 1.6,
     radius = 0.015,
     youngsModulus = 3e6,
-    segments = 40,
+    segments = 24,
     degree = 6,
     clamped = false,
     basePosition = vec(-1.0, 0.75, -0.5),
@@ -19,6 +19,7 @@ fun dropRod() = CosseratRod(
 ).also {
     it.obstacles += world
     it.damping = 0.003
+    it.h = 1.0 / 120 // this rod is long: at the default 1/240 s it cannot keep up with the clock
 }
 
 fun dropCloth(): Cloth {
@@ -77,11 +78,12 @@ var clothTime = 0.0
 loop {
     val now = AnimationClock.nowSeconds() - clock
     var catchUp = 0
-    while (simulated < now && catchUp++ < 8) {
+    while (simulated < now && catchUp++ < 4) {
         rod.step()
         simulated += rod.h
     }
     simulated = maxOf(simulated, now - 0.1)
+    clothTime = maxOf(clothTime, simulated - 0.1) // after a pause, skip the missed time
     while (clothTime < simulated) {
         cloth.step(dt = 1f / 60f, damping = 1f, gravity = -9.8f, iterations = 12)
         clothTime += 1.0 / 60

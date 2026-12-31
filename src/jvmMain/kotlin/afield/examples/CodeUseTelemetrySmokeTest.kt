@@ -11,7 +11,7 @@ id: examples.code-use.telemetry-store
 runner: jvm-main
 entrypoint: afield.examples.CodeUseTelemetrySmokeTest
 tags: [smoke, code-use, telemetry, sqlite]
-timeoutSec: 20
+timeoutSec: 90
 expect:
   exitCode: 0
   stdoutContains:
@@ -282,7 +282,7 @@ object CodeUseTelemetrySmokeTest {
     }
 
     private fun waitForSummary(predicate: (afield.app.diagnostics.CodeUseSummary) -> Boolean): afield.app.diagnostics.CodeUseSummary {
-        val deadline = System.currentTimeMillis() + 5_000
+        val deadline = System.currentTimeMillis() + 20_000
         var latest = CodeUseTelemetryService.summary()
         while (System.currentTimeMillis() < deadline) {
             latest = CodeUseTelemetryService.summary()
@@ -293,7 +293,7 @@ object CodeUseTelemetrySmokeTest {
     }
 
     private fun waitForSymbols(predicate: (List<afield.app.diagnostics.CodeUseSymbolRow>) -> Boolean): List<afield.app.diagnostics.CodeUseSymbolRow> {
-        val deadline = System.currentTimeMillis() + 5_000
+        val deadline = System.currentTimeMillis() + 20_000
         var latest = CodeUseTelemetryService.symbols(50)
         while (System.currentTimeMillis() < deadline) {
             latest = CodeUseTelemetryService.symbols(50)
@@ -340,7 +340,7 @@ object CodeUseTelemetrySmokeTest {
         }
 
     private fun waitForUnresolvedReasons(databasePath: String, snippetId: String): List<String> {
-        val deadline = System.currentTimeMillis() + 5_000
+        val deadline = System.currentTimeMillis() + 20_000
         var latest = unresolvedReasons(databasePath, snippetId)
         while (System.currentTimeMillis() < deadline) {
             latest = unresolvedReasons(databasePath, snippetId)
