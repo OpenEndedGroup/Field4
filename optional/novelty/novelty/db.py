@@ -48,6 +48,17 @@ CREATE TABLE IF NOT EXISTS targets (
   def TEXT,
   updated REAL
 );
+CREATE TABLE IF NOT EXISTS labels (
+  name TEXT,
+  image INTEGER,
+  w INTEGER,
+  t REAL,
+  PRIMARY KEY (name, image)
+);
+CREATE TABLE IF NOT EXISTS learned (
+  name TEXT PRIMARY KEY,
+  def TEXT
+);
 CREATE TABLE IF NOT EXISTS probes (
   id INTEGER PRIMARY KEY,
   name TEXT UNIQUE,

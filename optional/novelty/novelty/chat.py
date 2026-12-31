@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from . import analysis, config, db, ingest, targets
+from . import analysis, config, db, ingest, learned, packs, targets
 from .stats import AXES
 from .store import STORE
 
@@ -46,6 +46,9 @@ when the shape of a plot matters.
 Axes (numeric columns): raw.* (levels/contrast/colour on the image as-is), norm.* (structure on a \
 levels-normalised copy), edge/cover/lum/sat.{left,hmid,right,top,vmid,bottom} (regional), boring.* gates, \
 nov.<space> (mean distance to 5 nearest), front.<space> (distance to the nearest image from an EARLIER batch = new ground when its batch arrived; empty for the first batch), \
+score.<pack> (a model added by a pack, e.g. score.aesthetic), learned.<name> (0..1, a small model trained on images the \
+user liked and disliked and on saved targets' landmarks: the closest thing here to the user's own taste, as far as its \
+held-out AUC says it can be trusted; 0.5 is chance), \
 recipe fields lane.* parent.* sweep.* meta.*, plus user expression axes and query axes (≈… similarity, ▢… \
 patch, text…, target*). Spaces: clip (semantic, enables text), dino, dino_norm (structure regardless of \
 colour/exposure — usually the best default), lpips (perceptual), palette (colour only), stats.
@@ -125,16 +128,15 @@ def _columns():
                 cols[f"target.{tg['name']}"] = np.asarray(targets.components(tg)["total"], dtype=np.float64)
             except Exception:
                 pass
-    nv = cols.get("nov.dino_norm", next((v for k, v in cols.items() if k.startswith("nov.")), None))
-    if nv is not None:
-        r = np.argsort(np.argsort(np.nan_to_num(nv, nan=-np.inf))) / max(1, len(nv) - 1)
-        cols["interest"] = (1 - np.nan_to_num(cols.get("boring", np.zeros(len(nv))))) * r
+        cols.update(learned.columns())
+        if (v := learned.interest()) is not None:
+            cols["interest"] = v
     return {k: np.asarray(v, dtype=np.float64) for k, v in cols.items()}
 
 
 def _axis_summary(name, col):
     c = col[np.isfinite(col)]
-    lab = AXES.get(name)
+    lab = learned.meaning(name[8:]) if name.startswith("learned.") else AXES.get(name)
     out = {"axis": name}
     if lab:
         out.update(label=lab[0], low=lab[1], high=lab[2])
@@ -147,7 +149,7 @@ def _axis_summary(name, col):
 def _zprofile(rows_idx, k=12):
     tab = STORE.table()
     out = []
-    for a in AXES:
+    for a in list(AXES):
         col = tab["num"].get(a)
         if col is None or a.startswith("boring.") or a == "aspect":
             continue
@@ -162,6 +164,26 @@ def _zprofile(rows_idx, k=12):
         out.append((abs(z), a, z))
     out.sort(reverse=True)
     return [{"axis": a, "z": _r(z, 3), "means": AXES[a][2] if z > 0 else AXES[a][1]} for _, a, z in out[:k]]
+
+
+def _learned_brief(r):
+    return {k: v for k, v in r.items() if k not in ("labels", "C", "seconds")}
+
+
+def _drivers(name, k=8):
+    """The measures learned.<name> follows most over the corpus."""
+    c = learned.column(name)
+    if c is None:
+        return []
+    num, out = STORE.table()["num"], []
+    for ax in list(AXES):
+        v = num.get(ax)
+        m = None if v is None else np.isfinite(v)
+        if m is None or m.sum() < 8 or np.nanstd(v) < 1e-9:
+            continue
+        rho = np.corrcoef(targets._rank(v[m]), targets._rank(c[m]))[0, 1]
+        out.append((abs(rho), {"axis": ax, "rho": _r(rho, 2), "means": AXES[ax][2] if rho > 0 else AXES[ax][1]}))
+    return [d for _, d in sorted(out, key=lambda x: -x[0])[:k]]
 
 
 # ---------------------------------------------------------------- tool table
@@ -187,6 +209,16 @@ def tool_specs():
          "ids: report which cluster each of these falls in (`contains`); members=true lists every member (up to 500).",
          S({"space": {"type": "string"}, "metric": {"type": "string"}, "method": {"type": "string"}, "k": {"type": "integer"},
             "ids": ids, "members": {"type": "boolean"}}), "server"),
+        ("learned", "The scores learned from the user's likes, dislikes and target landmarks: counts, held-out AUC (and what the "
+         "fixed `interest` gets on the same examples), inputs, and `drivers`, the measures each score follows most (Spearman rho). "
+         "Give name with spaces, axes or targets to change what it learns from: axes are 'stats' (all measures), single measures, or "
+         "score.<pack>; targets is 'all' or the ids of saved targets whose landmarks count as examples.",
+         S({"name": {"type": "string"}, "spaces": {"type": "array", "items": {"type": "string"}},
+            "axes": {"type": "array", "items": {"type": "string"}},
+            "targets": {"description": "'all' or a list of target ids"}}), "server"),
+        ("label", "Record that the user likes (w=1) or dislikes (w=-1) images, or take that back (w=0), and retrain learned.<name> "
+         "(default 'like'). These are the user's judgements: only pass on what they said, never your own guess (asks the user to confirm).",
+         S({"ids": ids, "w": {"type": "integer", "enum": [1, -1, 0]}, "name": {"type": "string"}}, ["ids", "w"]), "server"),
         ("ingest", "Ingest a folder or Field keyframe-sweep archive (asks the user to confirm). watch=true rescans every 30 s.",
          S({"path": {"type": "string"}, "watch": {"type": "boolean"}}, ["path"]), "server"),
         ("export_target", "Export a SAVED target (by id, from `target` with save=true) as a package for an agent (asks the user to confirm).",
@@ -247,17 +279,18 @@ def tool_specs():
          S({"what": {"type": "string"}, "axes": {"type": "array", "items": {"type": "string"}}}), "ui"),
         ("target", "Edit the working target and get its live description. Fields (all optional): name, notes, space, "
          "add_landmarks [{id, w: 1|-1}], remove_landmarks [ids], ranges {axis: [lo, hi]} (merged), remove_ranges [axes], "
-         "ranges_from_filters (copy current brushes), add_text [{t, w}], clear (start fresh), mix {sim, ranges, text}, "
+         "ranges_from_filters (copy current brushes), add_text [{t, w}], clear (start fresh), mix {sim, ranges, text, learned} "
+         "(learned is 0 unless set), learned (which learned.<name> that weighs), "
          "rank (sort by target score), save (returns target_id).",
          S({"name": {"type": "string"}, "notes": {"type": "string"}, "space": {"type": "string"},
             "add_landmarks": {"type": "array", "items": {"type": "object"}}, "remove_landmarks": ids,
             "ranges": {"type": "object"}, "remove_ranges": {"type": "array", "items": {"type": "string"}},
             "ranges_from_filters": {"type": "boolean"}, "add_text": {"type": "array", "items": {"type": "object"}},
-            "clear": {"type": "boolean"}, "mix": {"type": "object"}, "rank": {"type": "boolean"}, "save": {"type": "boolean"}}), "ui"),
+            "clear": {"type": "boolean"}, "mix": {"type": "object"}, "learned": {"type": "string"}, "rank": {"type": "boolean"}, "save": {"type": "boolean"}}), "ui"),
     ]
 
 
-CONFIRM = {"ingest", "export_target", "score_target"}
+CONFIRM = {"ingest", "export_target", "score_target", "label"}
 
 
 # ---------------------------------------------------------------- server tools
@@ -272,7 +305,26 @@ async def run_tool(name, a, ctx):
         return [_text({"images": len(tab["ids"]), "spaces": STORE.spaces(),
                        "sources": {s: tab["cat"]["source"].count(s) for s in sorted(set(tab["cat"]["source"]))},
                        "batches": batches[-12:], "targets": [{"id": t["id"], "name": t["name"]} for t in db.targets()],
+                       "learned": [_learned_brief(r) for r in await th(lambda: [learned.report(n) for n in learned.names()])],
+                       "packs": await th(packs.report),
                        "with_recipes": int(np.nansum(tab["num"].get("recipe", np.zeros(1))))})]
+    if name == "learned":
+        def run():
+            if a.get("name") and any(a.get(k) is not None for k in ("spaces", "axes", "targets")):
+                learned.define(a["name"], spaces=a.get("spaces"), axes=a.get("axes"), targets=a.get("targets"))
+            return [{**_learned_brief(learned.report(n)), "drivers": _drivers(n)}
+                    for n in ([a["name"]] if a.get("name") else learned.names())]
+        return [_text(await th(run))]
+    if name == "label":
+        n, w = learned.check_name(a.get("name") or learned.DEFAULT), int(a["w"])
+        what = {1: "like", -1: "dislike", 0: "clear"}[w]
+        if not await ctx.confirm(f"{what} {', '.join('#' + str(int(i)) for i in a['ids'])} in learned.{n}?"):
+            return [_text("user declined")]
+        try:
+            await th(learned.label, n, a["ids"], w)
+        except KeyError as e:
+            raise ValueError(f"no image #{e}") from None
+        return [_text(_learned_brief(await th(learned.report, n)))]
     if name == "axes":
         f = (a.get("filter") or "").lower()
         rows = [_axis_summary(k, v) for k, v in (await th(_columns)).items() if not f or f in k.lower()]
@@ -291,6 +343,8 @@ async def run_tool(name, a, ctx):
         info = {"id": r["id"], "name": r["name"], "path": r["path"], "size": [r["width"], r["height"]], "source": r["source"],
                 "batch": r["batch"], "distinctive": _zprofile([k]),
                 "novelty": {s: {"nov": _r(STORE.novelty(s)[0][k]), "front": _r(STORE.novelty(s)[1][k])} for s in STORE.spaces()},
+                "scores": {c: _r(v[k]) for c, v in {**{c: v for c, v in STORE.table()["num"].items() if c.startswith("score.")},
+                                                    **await th(learned.columns)}.items()},
                 "meta": {kk: v for kk, v in json.loads(r["meta"] or "{}").items() if v not in (None, "")}}
         if man.get("parents"):
             info["recipe"] = {"parents": [[p["key"], _r(p["weight"], 3)] for p in man["parents"]], "anchor": man.get("anchor"),
@@ -541,7 +595,7 @@ class ChatSession:
         await self.client.connect()
 
     async def turn(self, text, digest):
-        from claude_agent_sdk import AssistantMessage, ResultMessage, StreamEvent, SystemMessage
+        from claude_agent_sdk import ResultMessage, StreamEvent, SystemMessage
         self.busy = True
         try:
             await self.ensure_client()
@@ -600,7 +654,7 @@ def ui_content(r):
 
 MCP_INSTRUCTIONS = SYSTEM.split("You drive the live interface")[0] + """\
 These tools reach a running novelty explorer. Server tools (overview, axes, look, image_info, neighbours, \
-group_profile, clusters, targets, score_target, ingest, export_target, find, rank) work without a browser. \
+group_profile, clusters, targets, learned, label, score_target, ingest, export_target, find, rank) work without a browser. \
 Interface tools (state, view, axes_config, filter, add_axis, search, select, top, capture, target) drive one \
 explorer page: the page this connection is bound to (a Field box's own explorer, say), else the page most recently \
 used in a browser. They fail when none is open; the user is probably watching that page. \

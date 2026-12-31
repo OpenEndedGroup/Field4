@@ -2,8 +2,9 @@
 """Prepare the optional novelty explorer and prove a real ingest on the CPU; starts no server.
 
 The proof writes a small synthetic keyframe-sweep archive and ingests it with the two embedding spaces
-that need no model weights (stats, palette), into a scratch data directory. CLIP, DINOv2 and LPIPS
-weights download the first time a real corpus is ingested.
+that need no model weights (stats, palette), into a scratch data directory, and then the package's own tests
+(packs, cached results, learned scores), which need none either. CLIP, DINOv2 and LPIPS weights download the
+first time a real corpus is ingested.
 """
 from __future__ import annotations
 
@@ -40,6 +41,9 @@ def main(argv=None):
     if not added:
         raise RuntimeError(f"novelty ingested nothing from the synthetic sweep: {result.stdout.strip()[-400:]}")
     print(f"Verified a CPU ingest of {added} synthetic sweep renders (stats and palette spaces)")
+    python = novelty.with_name("python.exe" if os.name == "nt" else "python")
+    subprocess.run([str(python), "-m", "unittest", "discover", "-s", "tests"], cwd=PROJECT, check=True)
+    print("Verified packs and learned scores")
     print(f"Start when needed: {PROJECT / 'start-background.sh'}   (or {novelty} serve; http://127.0.0.1:8077)")
     return 0
 

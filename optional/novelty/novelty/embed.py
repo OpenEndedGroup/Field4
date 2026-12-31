@@ -18,6 +18,12 @@ DINO_MODEL = os.environ.get("NOVELTY_DINO", "vit_small_patch14_dinov2.lvd142m")
 LPIPS_DIM = 2048
 LPIPS_RES = 128
 
+
+def model_id(space: str) -> str:
+    """What a built-in space is computed with. Stored beside its vectors, so another model starts afresh."""
+    return {"clip": CLIP_MODEL, "dino": DINO_MODEL, "dino_norm": DINO_MODEL, "lpips": f"alex-{LPIPS_RES}-{LPIPS_DIM}"}.get(space, "1")
+
+
 CLIP_MEAN = torch.tensor([0.48145466, 0.4578275, 0.40821073]).view(1, 3, 1, 1)
 CLIP_STD = torch.tensor([0.26862954, 0.26130258, 0.27577711]).view(1, 3, 1, 1)
 IN_MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)

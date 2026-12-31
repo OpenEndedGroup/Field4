@@ -202,6 +202,7 @@ const CMD = {
     if (a.ranges_from_filters) $('#t-from-brush').onclick();
     for (const x of a.add_text || []) tt.text.push({ t: x.t, w: (x.w ?? 1) < 0 ? -1 : 1 });
     if (a.mix) Object.assign(tt.mix, a.mix);
+    if (a.learned) { need(S.learned.has(a.learned), `no learned.${a.learned}`); tt.learned = a.learned; }
     clearTimeout(previewTimer);
     renderTarget();
     await previewTarget();

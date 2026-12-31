@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from quart import Quart, Response, jsonify, request, send_file, websocket
 
-from . import analysis, atlas, config, db, features, ingest, targets
+from . import analysis, atlas, config, db, features, ingest, learned, packs, targets
 from . import progress as progress_mod
 from .stats import AXES
 from .store import STORE
@@ -72,11 +72,22 @@ def warm():
         atlas.prebuild(lambda d, n: t.update(d, n))
 
 
+def fill(progress, retry=False):
+    """Compute what packs and changed models are missing."""
+    r = packs.fill(progress, retry)
+    if r["failed"]:
+        raise RuntimeError("; ".join(f"{n}: {w}" for n, w in r["failed"].items()))
+    return r
+
+
 def watcher():
     while True:
         time.sleep(30)
         try:
             if JOBS.state["state"] != "idle" or not JOBS.q.empty():
+                continue
+            if packs.stale():
+                JOBS.submit("packs", fill)
                 continue
             for r in db.q("SELECT path, name FROM sources WHERE watch=1"):
                 JOBS.submit(f"rescan {r['name']}", lambda pr, p=r["path"], n=r["name"]: ingest.ingest_path(p, n, pr))
@@ -161,7 +172,7 @@ async def status():
     return jsonify({
         "version": STORE.version, "n": len(STORE.ids), "spaces": STORE.spaces(), "job": JOBS.state,
         "pending": JOBS.q.qsize(), "history": JOBS.history[:5], "worker": config.WORKER or None,
-        "tasks": progress_mod.snapshot(),
+        "tasks": progress_mod.snapshot(), "learned": learned.revision(),
         "device": str(config.device()),
         "sources": [dict(r) for r in db.q("SELECT * FROM sources ORDER BY last_scan DESC")],
     })
@@ -186,9 +197,75 @@ async def table():
         for s in STORE.spaces():
             axes[f"nov.{s}"] = {"label": f"novelty in {s} (mean dist to {5} nearest)", "low": "typical", "high": "isolated"}
             axes[f"front.{s}"] = {"label": f"frontier in {s} (dist to nearest image from an earlier batch)", "low": "already seen", "high": "new ground"}
-        return {"version": STORE.version, "ids": t["ids"], "num": num, "cat": t["cat"], "axes": axes}
+        for p in STORE.packs.values():
+            if p.kind == "scalar":
+                axes[p.axis]["label"] += f" · {p.name} {p.version} · {p.license}"
+        heads = _learned()
+        for h in heads:
+            if h.get("column"):
+                num[h["axis"]], axes[h["axis"]] = h.pop("column"), h.pop("meaning")
+        failed = {n: why for n, (_, why) in packs.FAILED.items()} | {Path(d).name: why for d, why in packs.scan()[1].items()}
+        return {"version": STORE.version, "ids": t["ids"], "num": num, "cat": t["cat"], "axes": axes,
+                "learned": heads, "learned_rev": learned.revision(), "failed_packs": failed}
 
     return jsonify(await blocking(build))
+
+
+# ---------------------------------------------------------------- learned scores and packs
+
+def _learned(name=None):
+    """Reports, each with its column and axis meaning when there is one."""
+    out = []
+    for n in [name] if name else learned.names():
+        r, c = learned.report(n), learned.column(n)
+        if c is not None:
+            label, low, high = learned.meaning(n)
+            r.update(column=_clean(c), meaning={"label": label, "low": low, "high": high})
+        out.append(r)
+    return out
+
+
+@app.get("/api/learned")
+async def list_learned():
+    return jsonify({"rev": learned.revision(), "learned": await blocking(_learned)})
+
+
+@app.post("/api/learned")
+async def set_learned():
+    """{name, ids, w: 1 | -1 | 0} labels images; {name, spaces, axes, targets} says what to learn from. Both in one
+    call is fine. Answers with the retrained score: its report, column and axis meaning."""
+    q = await request.get_json()
+    name = q.get("name") or learned.DEFAULT
+
+    def run():
+        if any(q.get(k) is not None for k in ("spaces", "axes", "targets")):
+            learned.define(name, spaces=q.get("spaces"), axes=q.get("axes"), targets=q.get("targets"))
+        if q.get("ids"):
+            learned.label(name, q["ids"], int(q.get("w", 1)))
+        return {"rev": learned.revision(), "learned": _learned(name)}
+    try:
+        return jsonify(await blocking(run))
+    except KeyError as e:
+        return jsonify({"error": f"no image {e}"}), 400
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.delete("/api/learned/<name>")
+async def delete_learned(name):
+    learned.forget(name)
+    return jsonify({"ok": True})
+
+
+@app.get("/api/packs")
+async def list_packs():
+    return jsonify(await asyncio.to_thread(packs.report))
+
+
+@app.post("/api/packs/run")
+async def run_packs():
+    """Look for packs now, and try again the ones that failed."""
+    return jsonify(JOBS.submit("packs", lambda pr: fill(pr, True)))
 
 
 @app.get("/api/image/<int:i>")
@@ -384,19 +461,20 @@ def score_paths(t, paths, do_ingest=True, source=None):
             new_ids |= set(STORE.ids.tolist()) - before
         with config.GPU_LOCK:
             c = targets.components(t)
-        tab = STORE.table()
+            tab = STORE.table()
+            cols = {a: col for a in t.get("ranges") or {} if (col := targets.axis_column(a)) is not None}
+            scores = {**{a: v for a, v in tab["num"].items() if a.startswith("score.")}, **learned.columns()}
+            spec_axes = {a: targets.axis_info(a, col) for a, col in cols.items()}
         total = c["total"]
         rank = np.argsort(np.argsort(-np.nan_to_num(total, nan=-1e9)))
-        spec_axes = {a: targets.axis_info(a, tab["num"][a]) for a in (t.get("ranges") or {}) if a in tab["num"]}
         names = {Path(p).name for p in paths}
         out = []
         for k, i in enumerate(tab["ids"]):
             if i in new_ids or (not new_ids and tab["cat"]["name"][k] in names):
-                st = json.loads(db.get_image(i)["stats"])
-                rep = targets.range_report(spec_axes, t.get("ranges") or {}, st)
+                rep = targets.range_report(spec_axes, t.get("ranges") or {}, {a: float(v[k]) for a, v in cols.items() if np.isfinite(v[k])})
                 out.append({"id": i, "name": tab["cat"]["name"][k], "score": float(total[k]), "rank": int(rank[k]) + 1,
                             "of": len(total), "components": {n: float(v[k]) for n, v in c.items() if not n.startswith("_")},
-                            "misses": rep, "advice": targets._join([f"{m['need']} ({m['miss_sigma']:.1f}σ)" for m in rep[:4]]) or "within every range"})
+                            "scores": {a: float(v[k]) for a, v in scores.items() if np.isfinite(v[k])}, "misses": rep, "advice": targets._join([f"{m['need']} ({m['miss_sigma']:.1f}σ)" for m in rep[:4]]) or "within every range"})
         out.sort(key=lambda r: -r["score"])
         return {"scored": out, "corpus": len(total)}
     files = []
@@ -405,8 +483,8 @@ def score_paths(t, paths, do_ingest=True, source=None):
         files += sorted(x for x in pp.rglob("*") if x.suffix.lower() in config.IMAGE_EXT) if pp.is_dir() else [pp]
     with config.GPU_LOCK:
         spec, vec, _ = targets.build_spec(t)
-        res = targets.score_spec(spec, vec, targets.load_arrays(files))
-    return {"scored": [{"path": str(f), "score": r["score"], "components": r["components"], "misses": r["misses"], "advice": r["advice"]}
+        res = targets.score_spec(spec, vec, files)
+    return {"scored": [{"path": str(f), "score": r["score"], "components": r["components"], "scores": r["scores"], "misses": r["misses"], "advice": r["advice"]}
                        for f, r in zip(files, res)]}
 
 
@@ -582,4 +660,6 @@ async def startup():
         return
     await asyncio.to_thread(STORE.load)
     threading.Thread(target=watcher, daemon=True).start()
+    if packs.stale() or any(STORE.missing(sp) for sp in config.SPACES):
+        JOBS.submit("packs", fill)
     JOBS.submit("warm", lambda pr: warm() or {"spaces": STORE.spaces()})

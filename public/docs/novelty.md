@@ -86,6 +86,30 @@ target, and a description underneath says in words what the landmarks share.
 ranges, the words and the description. A sweep scores its renders against that package without a
 server, and a later night can steer towards it.
 
+### Your own picks
+
+`interest` is a fixed formula, and it doesn't know what you like. Mark the images you do and don't
+like, and Novelty learns a score from them. The pointer over an image in the grid shows `♥` and `✕`;
+the same two are in the **image** tab, and ++h++ and ++x++ mark everything selected. Marking an
+image the same way again takes the mark back. The landmarks of your saved targets count too, `+` as
+liked and `−` as disliked.
+
+From two likes on there is a new axis, `learned.like`, from 0 to 1: how much an image resembles the
+ones you picked. Sort, plot and brush by it like any other. It is trained again within a second of
+every mark, and the grid keeps its order until you click `⟲`, so images don't move while you are
+marking them.
+
+The small number after its name, `.82` say, is how well the score does on picks it was not shown: the
+chance that it puts a liked image above a disliked one. 0.5 is a coin toss. Hover over the same number
+in the **target** tab to see what `interest` gets on the same images. If the number is low, mark more
+images, especially ones you don't like that sort near the top.
+
+The **target** tab's `learned` section says what the score learns from: which embedding spaces,
+`stats` (all the measures), any added scores, and `+−` for the landmarks. Type another name there to
+keep a second score, `learned.texture` beside `learned.like`. The `learned` slider under `mix` adds
+the score to the target. Every exported package carries your learned scores, so `novelty score`
+rates tonight's renders by your picks on a machine that has never seen the collection.
+
 ### Asking AI4
 
 Open the box's AI chat with ++cmd+4++ and ask in your own words. The chat has Novelty's tools,
@@ -110,6 +134,12 @@ updating Novelty to pick up new ones. Other requests to try:
 > Which cluster in the tree view is the darkest, and is it boring or just dark?
 
 > Make a target from the three you selected, but sparser on the left. Save it and export it.
+
+> I like these three and not the red ones. What does my score follow now, and which images rank
+> highest that I haven't marked?
+
+The agent can record likes and dislikes for you with `novelty_label`; the explorer's own chat asks you
+to confirm each time.
 
 ## Show it in a box
 
@@ -173,6 +203,59 @@ sketch, a colour histogram, and the measures themselves. `nov.<space>` is its di
 nearest neighbours, and `front.<space>` its distance to the nearest image from an earlier batch:
 did it break new ground on the night it arrived? Type `name = expression` in the rail's `ƒ` field to
 add an axis of your own, such as `interest = (1 - boring) * rank(front.dino_norm)`.
+
+## Adding a model
+
+A *pack* adds a model without changing Novelty: either a score, which becomes an axis called
+`score.<name>`, or an embedding space, with its own map, neighbours and `nov.<name>`. One comes with
+Novelty: LAION's aesthetic predictor, which rates pictures as people rated similar ones. It is under
+the MIT licence.
+
+```diffstatic {data-lang=bash}
+cd optional/novelty
+.venv/bin/novelty packs add aesthetic
+```
+
+The running server finds it within half a minute, downloads its model (600 MB, almost all of it
+CLIP) and adds `score.aesthetic` to the rail above `boring`. `novelty packs` lists what is
+installed, with each pack's version and licence.
+
+A pack is a directory with a `pack.toml`. This one runs an ONNX model on every image:
+
+```diffstatic {data-lang=toml}
+format = "novelty.pack/1"
+name = "sharpness"
+kind = "scalar"
+version = "1"
+license = "Apache-2.0"
+label = "sharpness"
+low = "softer"
+high = "sharper"
+
+[input]
+size = 224
+fit = "crop"
+
+[model]
+runtime = "onnx"
+file = "sharpness.onnx"
+
+[[files]]
+name = "sharpness.onnx"
+sha256 = "…64 hex digits…"
+url = "https://example.org/sharpness.onnx"
+```
+
+`novelty packs check <directory>` reads the manifest, reports everything wrong with it at once, and
+checks the model file against its checksum; `novelty packs add <directory>` installs it. The model
+can also be TorchScript, or a Python function in the pack. Results are kept per version of the
+model: change it and that one axis or space is computed again, while everything else stays.
+[Novelty's README](https://github.com/OpenEndedGroup/Field4/blob/main/optional/novelty/README.md#packs)
+has every field.
+
+!!! warning "A Python pack is code"
+    A pack whose runtime is `python` runs on the server with your account's permissions. Add one only
+    if you trust where it came from.
 
 ## Installing
 
@@ -249,6 +332,8 @@ belongs to its document, and always acts on the page in that box.
 | `GET /api/health` | `ok`, the image count, the compute device and the open pages |
 | `GET /api/tools` | every tool: name, description, JSON Schema, and kind: `server` (runs on the server), `ui` (runs in a page) or `headless` (server-only search and ranking) |
 | `POST /api/tool/<name>?page=<id>` | one call; the body is the arguments as JSON, the answer `{content: [...], is_error}` with text and image blocks |
+| `GET /api/learned`, `POST /api/learned` | the learned scores; `{name, ids, w}` marks images liked (1), disliked (−1) or neither (0), `{name, spaces, axes, targets}` sets what a score learns from |
+| `GET /api/packs`, `POST /api/packs/run` | installed packs, their versions, licences and progress; look for new ones now and retry any that failed |
 | `GET /api/pages` | the explorer pages connected now, most recently used first |
 
 A page takes its id from `?page=` in its address; `novelty()` uses `field-<box uid>`, and each
