@@ -598,15 +598,20 @@ const ramp = t => {
   const a = stops[i], b = stops[i + 1];
   return `rgb(${a[0] + (b[0] - a[0]) * f | 0},${a[1] + (b[1] - a[1]) * f | 0},${a[2] + (b[2] - a[2]) * f | 0})`;
 };
-async function ensureLayout() {
-  const key = `${S.space}:${M.method}:${M.dim}`;
-  if (S.layouts[key]) return S.layouts[key];
-  $('#map-busy').classList.add('on'); fastPoll();
-  try {
-    const r = await api(`/api/layout?space=${S.space}&method=${M.method}&dim=${M.dim}`);
-    S.layouts[key] = r.coords;
-  } finally { $('#map-busy').classList.remove('on'); }
-  return S.layouts[key];
+// The layout on show: { coords, shown }. Until coords arrive, every redraw shares one request and the one draw that ends `shown`.
+function mapLayout() {
+  const name = () => `${S.space}:${M.method}:${M.dim}`, key = name(), all = S.layouts;  // a new table brings a new S.layouts
+  if (all[key]) return all[key];
+  const l = all[key] = { coords: null };
+  l.shown = api(`/api/layout?space=${S.space}&method=${M.method}&dim=${M.dim}`).then(r => {
+    l.coords = r.coords;
+    return drawMap();  // whatever is on show by now
+  }, e => {
+    delete all[key];  // the next redraw asks again
+    if (S.layouts === all && name() === key) $('#map-busy').classList.remove('on');
+    throw e;
+  });
+  return l;
 }
 function thumbImg(id) {
   let im = S.thumbs.get(id);
@@ -646,7 +651,9 @@ function datasetBox(g, px, py, rows, pad) {
   g.strokeRect(Math.round(x0 - pad) + 0.5, Math.round(y0 - pad) + 0.5, Math.round(x1 - x0 + 2 * pad), Math.round(y1 - y0 + 2 * pad));
 }
 async function drawMap() {
-  const coords = await ensureLayout();
+  const l = mapLayout(), coords = l.coords;
+  $('#map-busy').classList.toggle('on', !coords);
+  if (!coords) return l.shown;
   if (S.view !== 'map') return;
   if (!mapPlot) mapPlot = new Plot($('#map'), scheduleMap);
   const PL = mapPlot, { W, H, back: gb, front: g } = PL.begin();

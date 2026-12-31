@@ -1,6 +1,7 @@
 """Layouts, hierarchy, queries. Everything returns per-image columns aligned with STORE.ids."""
 
 import threading
+from concurrent.futures import Future
 
 import numpy as np
 import torch
@@ -11,7 +12,10 @@ from .progress import task
 from .store import COSINE, STORE
 
 _cache: dict = {}
-_cache_lock = threading.Lock()
+_running: dict[tuple, Future] = {}  # being computed now: later callers wait for the first one's result
+_cache_lock = threading.Lock()      # guards both dicts; never held while computing
+# UMAP runs Numba's parallel code, whose default threading layer aborts the process when two threads enter it.
+_layout_lock = threading.Lock()
 DIRECT_LINKAGE_MAX = 3000
 MICRO_CLUSTERS = 768
 
@@ -21,11 +25,25 @@ def _cached(key, fn):
     with _cache_lock:
         if key in _cache:
             return _cache[key]
-    v = fn()
+        f = _running.get(key)
+        first = f is None
+        if first:
+            f = _running[key] = Future()
+    if not first:
+        return f.result()
+    try:
+        v = fn()
+    except BaseException as e:
+        with _cache_lock:
+            del _running[key]
+        f.set_exception(e)
+        raise
     with _cache_lock:
         for k in [k for k in _cache if k[0] != STORE.version]:
             del _cache[k]
         _cache[key] = v
+        del _running[key]
+    f.set_result(v)
     return v
 
 
@@ -40,7 +58,7 @@ def _prep(space):
 
 def layout(space: str, method: str = "umap", dim: int = 2) -> np.ndarray:
     def run():
-        with task(f"{method} {dim}d · {space}"):
+        with _layout_lock, task(f"{method} {dim}d · {space}"):
             return _layout(space, method, dim)
 
     return _cached(("layout", space, method, dim), run)
