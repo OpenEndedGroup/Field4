@@ -141,11 +141,13 @@ def discover(path: str):
 
 # ---------------------------------------------------------------- reading
 
-def load(path: Path):
+def load(path: Path, at_least: int = 0):
+    """(RGB image, width, height). A large JPEG is decoded at reduced size, but not below at_least pixels."""
     im = Image.open(path)
     w, h = im.size
     if im.format == "JPEG":
-        im.draft("RGB", (config.THUMB_SIZE * 2, config.THUMB_SIZE * 2))
+        side = max(config.THUMB_SIZE * 2, at_least)
+        im.draft("RGB", (side, side))
     im = ImageOps.exif_transpose(im)
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA")

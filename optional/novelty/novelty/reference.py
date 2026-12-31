@@ -56,8 +56,9 @@ def is_corpus(p: Path) -> bool:
     return (p / "novelty.sqlite").is_file()
 
 
-def read_corpus(data: Path, space: str) -> tuple[list[str], np.ndarray]:
-    """(sha1s, vectors) of a novelty data directory, read without opening it for writing."""
+def read_corpus(data: Path, space: str, model: str, pack=None) -> tuple[list[str], np.ndarray]:
+    """(sha1s, vectors) of a novelty data directory, read without opening it for writing. model: what the vectors
+    must come from. pack: the pack behind the space, when one adds it."""
     c = sqlite3.connect(f"{(data / 'novelty.sqlite').resolve().as_uri()}?mode=ro", uri=True)
     try:
         rows = c.execute("SELECT id, sha1, stats FROM images ORDER BY id").fetchall()
@@ -68,9 +69,19 @@ def read_corpus(data: Path, space: str) -> tuple[list[str], np.ndarray]:
         return [r[1] for r in rows], np.array([[_num(s.get(a)) for a in STATS_SPACE_AXES] for s in st], np.float32).reshape(len(st), -1)
     sha = {r[0]: r[1] for r in rows}
     ids, mats = [], []
-    for f in sorted((data / "emb" / space).glob("*.ids.npy")):
-        ids.append(np.load(f))
-        mats.append(np.load(f.with_name(f.name.replace(".ids.npy", ".npy"))))
+    if pack is not None:
+        for f in sorted((data / "scores" / pack.name / pack.key).glob("*.npz")):
+            with np.load(f) as z:
+                ids.append(z["ids"])
+                mats.append(z["values"])
+    else:
+        d = data / "emb" / space
+        mark = d / "model.txt"  # absent in a corpus from before models were recorded
+        if mark.is_file() and (its := mark.read_text().strip()) != model:
+            raise Unavailable(f"the corpus in {data}: its {space} vectors come from {its}, and these from {model}")
+        for f in sorted(d.glob("*.ids.npy")):
+            ids.append(np.load(f))
+            mats.append(np.load(f.with_name(f.name.replace(".ids.npy", ".npy"))))
     if not ids:
         raise Unavailable(f"the corpus in {data} has no {space} embeddings")
     ids, mat = np.concatenate(ids), np.concatenate(mats)

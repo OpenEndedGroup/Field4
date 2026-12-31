@@ -49,6 +49,8 @@ already seen (same path and mtime) and identical content (sha1).
 | `boring.*` | blank, noise-like and stripes gates, plus `boring` as their maximum |
 | `nov.<space>` | mean distance to the 5 nearest images |
 | `front.<space>` | distance to the nearest image from an *earlier batch*: did this break new ground when its batch arrived? Empty for the first batch |
+| `score.<pack>` | a model added by a [pack](#packs), e.g. `score.aesthetic` |
+| `learned.<name>` | 0..1, [learned from your likes and dislikes](#learned-scores) |
 | `interest` | default expression `(1 - boring) * rank(nov.dino_norm)`; edit or add your own in `ƒ` |
 
 Embedding spaces (top bar):
@@ -61,6 +63,99 @@ Embedding spaces (top bar):
 | `lpips` | count-sketch of the AlexNet LPIPS feature stack. Squared L2 approximates LPIPS, and `⁼` in the inspector re-ranks neighbours by exact LPIPS |
 | `palette` | colour histogram only |
 | `stats` | the z-scored measures above |
+| `<pack>` | an embedding [pack](#packs) |
+
+Each space's vectors are kept in `data/emb/<space>` with the name of the model that made them. Start
+with another `NOVELTY_CLIP` or `NOVELTY_DINO` and only the spaces it changes are computed again; the old
+vectors are set aside as `<space>@<model>` and come back if you switch back.
+
+## Learned scores
+
+`♥` and `✕` (on a grid cell under the pointer, in the image tab, or `h` and `x` for the whole
+selection) record likes and dislikes under a name, `like` unless you type another in the target tab.
+Marking the same way again takes it back. The landmarks of saved targets are examples too (`+−` turns
+that off); an explicit mark outranks a landmark.
+
+- **Model**: logistic regression on frozen features: the chosen spaces (default `dino_norm dino
+  clip`), the measures (`stats`), and any `score.*` you add. Each block is centred on the corpus and
+  scaled to the same size. A sample of 400 other images counts as weak dislikes, so likes alone are
+  enough to start (two at least). Training takes about half a second and happens whenever a mark, an
+  input or the corpus changes.
+- **Held-out check**: the number after the axis name is the AUC on examples left out of training
+  (five folds, three shuffles, regularisation chosen again inside each fold, near-duplicates left out
+  together). It is measured against the dislikes, or against the sample when there are fewer than three;
+  0.5 is chance. `interest_auc` is what the fixed `interest` gets on the same images. If you picked
+  the likes from the top of `interest`, that comparison flatters `interest`.
+- **Order**: marking updates the values but leaves the grid's order until you click `⟲`.
+- **Agents**: `learned` lists the scores with their checks and the measures each follows, and sets
+  their inputs; `label` records marks, on the user's word. `rank` takes `learned.<name>` like any axis.
+
+## Packs
+
+A pack is a directory with a `pack.toml` that adds an embedding space or a per-image score.
+
+```bash
+novelty packs                      # installed packs: version, licence, images done; and the shipped ones
+novelty packs add aesthetic        # a shipped pack by name, or a directory
+novelty packs check <dir>          # validate the manifest, fetch its files, verify their checksums
+novelty packs remove <name>        # its results stay, so adding it again is free
+novelty packs prune                # delete results no installed pack uses
+```
+
+`add` copies the pack to `$NOVELTY_DATA/packs/<name>`. You can also leave packs where they are and
+name their directories in `NOVELTY_PACKS` (separated by `:`). A running explorer looks every 30 s and
+computes what is missing; `novelty packs run` does it without one. Packs always run in the explorer's
+own process, not on a `NOVELTY_WORKER`. A pack that fails shows as `score.<name> ×` in the rail with the reason on
+hover; click it to try again.
+
+Shipped: [`aesthetic`](packs/aesthetic/pack.toml), LAION-Aesthetics predictor V1 (MIT), a linear layer
+on OpenAI's CLIP ViT-B/32 (a 600 MB download).
+
+```toml
+format = "novelty.pack/1"
+name = "aesthetic"            # a-z 0-9 _ ; the axis is score.aesthetic (an embedding's space is its name)
+kind = "scalar"               # or "embedding"
+version = "1"
+license = "MIT"               # shown with the axis
+license_url = "https://…"     # optional, like source, label, low and high
+source = "https://…"
+label = "predicted aesthetic rating"
+low = "plainer"               # what low and high values mean, used in target descriptions
+high = "more pleasing"
+
+[input]
+size = 224                    # square, 8..2048, from the original image (its thumbnail if that is gone)
+fit = "crop"                  # stretch (default), crop, pad
+interpolation = "bicubic"     # bilinear (default), bicubic, lanczos
+levels = false                # true: the levels-normalised grayscale image, as dino_norm sees it
+mean = [0.48, 0.46, 0.41]     # optional; pixels are 0..1 before this
+std = [0.27, 0.26, 0.28]
+
+[model]
+runtime = "python"            # or "onnx", "torch"
+callable = "scorer:load"      # python: function load in scorer.py
+# file = "model.onnx"         # onnx, or torch (TorchScript, or .pt2 from torch.export): a [[files]] name
+batch = 32                    # default 32; 1 for a model with a fixed batch of one
+
+[output]
+# dim = 512                   # embedding: its length
+# metric = "cosine"           # embedding: cosine (default; vectors are normalised) or l2
+# weights = [1, 2, 3, 4, 5]   # scalar: turns a model's several numbers into one, e.g. a rating's mean
+
+[[files]]                     # everything the model loads, checked before every use
+name = "head.pth"
+sha256 = "c7b14c…"
+url = "https://…"             # https; leave out when the file is in the pack
+```
+
+A python pack's function takes `(files, device)`, `files` being name to path, and returns a function
+from a `(B, 3, size, size)` tensor to `B` numbers or `(B, dim)` vectors. It is ordinary code, run with
+your permissions: read a pack before you add it.
+
+**Results** are kept under `data/scores/<name>/<key>`. The key covers all that can change a value: kind,
+version, `[input]`, `[output]`, the runtime, the files' checksums, and a python pack's code. Change any
+of it and that pack alone is computed again; change it back and the old results are still there.
+Labels, licences, addresses and the batch size don't count.
 
 ## Chat
 
@@ -75,11 +170,11 @@ and canvas captures.
   gets only the explorer's tools: no shell and no files, and your own Claude Code settings and
   MCP servers are not loaded.
 - Server tools (`novelty/chat.py`): `overview`, `axes`, `look` (contact sheet), `image_info`,
-  `neighbours`, `group_profile`, `clusters`, `targets`, `score_target`, `ingest`, `export_target`.
-  Interface tools
+  `neighbours`, `group_profile`, `clusters`, `targets`, `learned`, `label`, `score_target`, `ingest`,
+  `export_target`. Interface tools
   (`novelty/static/chat.js`, the command layer that runs in the browser): `state`, `view`,
   `axes_config`, `filter`, `add_axis`, `search`, `select`, `top`, `capture`, `target`.
-- Each message carries a short digest of the interface. `ingest` and `export_target` wait for
+- Each message carries a short digest of the interface. `ingest`, `label` and `export_target` wait for
   ✓/✗ in the chat. `■` interrupts, `⟲` starts a new conversation. The conversation survives page
   reloads (the Claude session is resumed). `#id` in replies hovers and clicks through to images.
 - `NOVELTY_CHAT_MODEL` (default: the CLI's default model) and `NOVELTY_CHAT_EFFORT` (default
@@ -104,8 +199,8 @@ default_tools_approval_mode = "approve"   # codex exec otherwise refuses MCP cal
 ```
 
 - **Server tools** work with no browser open: everything the chat has (`overview`, `axes`, `look`,
-  `image_info`, `neighbours`, `group_profile`, `clusters`, `targets`, `score_target`, `ingest`,
-  `export_target`), plus `find` (similar/text/patch search returning ranked ids) and `rank` (top n by
+  `image_info`, `neighbours`, `group_profile`, `clusters`, `targets`, `learned`, `label`, `score_target`,
+  `ingest`, `export_target`), plus `find` (similar/text/patch search returning ranked ids) and `rank` (top n by
   any axis, default `interest`, with range filters). `clusters` takes `ids` to report which cluster
   each falls in.
 - **Interface tools** (`state`, `view`, `filter`, `select`, `capture`, …) drive one explorer page, so
@@ -116,7 +211,7 @@ default_tools_approval_mode = "approve"   # codex exec otherwise refuses MCP cal
 - **HTTP**: `GET /api/health`, `GET /api/tools`, `GET /api/pages`, and `POST /api/tool/<name>?page=<id>`
   with the arguments as the JSON body (`{content: [...], is_error}` back). A named page that is not
   connected gets 8 s to appear before the call fails.
-- Over MCP, `ingest`, `score_target` and `export_target` do not ask for ✓ in the page: the MCP
+- Over MCP, `ingest`, `label`, `score_target` and `export_target` do not ask for ✓ in the page: the MCP
   client's own permissions are the gate.
 - A night's loop, for example: `score_target` the new sweep against a saved target, `look` at the
   best, `group_profile` them, then write the next sweep.
@@ -199,7 +294,9 @@ splits) and shimmers with elapsed time when it isn't (UMAP, t-SNE, linkage).
   - **ranges**: brush axes in the rail, then `⇣ filters` copies those brushes.
   - **text**: type words for CLIP to lean towards; click `+` to make it `−`.
 
-  `mix` weighs the three and picks the space. `best` shows the current top matches live, and `rank`
+  - **learned**: which score `♥` and `✕` train, its counts and held-out check, and what it learns from.
+
+  `mix` weighs the ingredients, and `learned` when you turn it up, and picks the space. `best` shows the current top matches live, and `rank`
   sorts everything by the target. The description updates as you go; `save` keeps the target and
   `export` writes a package. Rail histograms outline the target's ranges in yellow while the tab
   is open.
@@ -227,6 +324,8 @@ runtimes on macOS.
   on the right … the score rises with lane.count (ρ=+0.65) …"), plus the landmarks with recipes,
   ranges, recipe correlations and best current matches.
 - `target.json`: the same, machine-readable, with per-axis corpus statistics.
+- Every [learned score](#learned-scores) travels in `target.json` and `vectors.npz`, whether or not the
+  target weighs it, with its held-out check. `packs/` has the packs that scoring needs.
 - `vectors.npz`: landmark embeddings. `landmarks/` holds thumbnails and `key.json`s; `best/` holds
   the top matches.
 
@@ -242,7 +341,7 @@ or against the live corpus (ingests, then ranks the new images in context):
 curl -s -X POST localhost:8077/api/targets/<id>/score -H 'content-type: application/json' -d '{"paths": ["/abs/archive"], "ingest": true}'
 ```
 
-Each result has a score, its components and per-range advice ("denser on the right (1.2σ)").
+Each result has a score, its components, `learned.*` and `score.*` values, and per-range advice ("denser on the right (1.2σ)").
 
 ## Querying a folder from a shell
 
@@ -254,12 +353,19 @@ novelty find tonight/ 'boring < 0.3 && norm.edge > 0.04' -l
 novelty find tonight/ 'boring < 0.3' --target exports/warm-and-busy --top 20 --json
 novelty find tonight/ '0.1 < norm.coverage < 0.5' --like ref.jpg --space clip --contact-sheet near.jpg
 novelty find tonight/ 'nov.dino_norm > 0.25' --against last-week/ --sort 'front.dino_norm' --explain
+novelty find tonight/ 'learned.like > 0.8 && score.aesthetic > 5' --target exports/warm-and-busy
 ```
 
 - **Expression**: the `ƒ` language above, tested against the browser's evaluator. Three differences:
   `lo < x < hi` is a range; images are named by path, `d(clip, "ref.jpg")`, not by `#id`; and `like`
   and `target` are the scores `--like` and `--target` give. `rank`, `z`, `norm`, `mean`, `std` and
   `pct` work over all the images on the command line. `novelty find --axes PATH` lists every name.
+- **Packs**: every pack installed in the data directory works here: `score.<name>`, and an embedding
+  pack's space in `d()`, `--space`, `nov.` and `front.`. A pack runs after the built-in models.
+- **Learned scores**: `learned.<name>` comes from the package `--target` names, as it was when the package
+  was exported; export again after marking more. Naming a package doesn't rank by it if you give `--sort`.
+- **A target's packs**: a package is scored with the very versions it was made with, installed or shipped.
+  If one is missing, the query stops and says which to add. It never runs the package's own copy.
 - **Exit status**: 0 something matched, 1 nothing did, 2 an error. An unreadable image (one a sweep
   is still writing, say) is reported on stderr and skipped; it is an error only if none could be read.
 - **Order**: path order, or best first with `--like`, `--target` or `--sort`. `--top N` keeps the first N.
@@ -274,14 +380,15 @@ novelty find tonight/ 'nov.dino_norm > 0.25' --against last-week/ --sort 'front.
 **How it works.** A term that isn't measured yet is *unknown*, and `false && unknown` is false. So the
 query is evaluated, the cheapest stage some image still depends on is run for just those images, and
 it is evaluated again: recipe fields, then the handcrafted measures, then palette, LPIPS, CLIP and
-DINOv2. A term under `rank()` or another whole-column function has to be measured for every image.
+DINOv2, then packs. A term under `rank()` or another whole-column function has to be measured for every image.
 
 **The cache** is `cache/find.sqlite` in the data directory (`--no-cache` ignores it; deleting it is
 safe). Entries are keyed by the image's sha1, the space, and that space's version: its model name plus
-a digest of the functions that compute it, listed in `findcache.CODE`. Changing `NOVELTY_DINO` measures
+a digest of the functions that compute it, listed in `findcache.CODE`; a pack's version is the key in
+[Packs](#packs). Changing `NOVELTY_DINO` measures
 only `dino` and `dino_norm` again. A query answered from the cache doesn't load torch.
 
-Tests: `.venv/bin/python -m unittest discover -s tests` (CPU, no downloads, about 15 s).
+Tests: `.venv/bin/python -m unittest discover -s tests` (CPU, no downloads, about 30 s).
 
 ## Heavy lifting elsewhere
 
@@ -298,5 +405,5 @@ Then http://127.0.0.1:8078 is a0's explorer.
 To send only the feature computation to a GPU box, run `novelty worker --port 8765` there and start the explorer with
 `NOVELTY_WORKER=http://host:8765`. Batches of 256² images go over the wire and features come back
 bit-identical to local computation. `NOVELTY_DINO=vit_base_patch14_dinov2.lvd142m` and
-`NOVELTY_CLIP=ViT-L-14:laion2b_s32b_b82k` switch to larger models; delete `data/emb` after
-changing a model so the corpus isn't mixed (`novelty find` keeps models apart by itself). `NOVELTY_SPACES` limits which spaces are computed.
+`NOVELTY_CLIP=ViT-L-14:laion2b_s32b_b82k` switch to larger models (set them for the worker
+too). `NOVELTY_SPACES` limits which spaces are computed.

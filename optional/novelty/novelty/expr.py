@@ -88,9 +88,10 @@ def _tokens(src, known):
     return out
 
 
-def parse(src: str, names) -> Node:
-    """names: every axis there is. They tell a name from a subtraction: `parent.storm-warm`, `boring-norm.edge`."""
-    spaces = {"stats", *SPACES}
+def parse(src: str, names, more_spaces=()) -> Node:
+    """names: every axis there is. They tell a name from a subtraction: `parent.storm-warm`, `boring-norm.edge`.
+    more_spaces: embedding spaces besides the built-in ones, for d()."""
+    spaces = {"stats", *SPACES, *more_spaces}
     tk = _tokens(src, lambda n: n in names or n in FUNCTIONS or n in DIST_FNS or n in CONSTS or n in spaces)
     p = 0
 
@@ -151,11 +152,11 @@ def parse(src: str, names) -> Node:
     ast = expr(0)
     if tk[p][0] != "end":
         raise ExprError(f"unexpected {tk[p][1]}", src, tk[p][2])
-    _check(ast, names)
+    _check(ast, names, {*SPACES, *more_spaces})
     return ast
 
 
-def _check(ast, names):
+def _check(ast, names, spaces):
     """Name, function and argument mistakes, reported before anything is measured."""
     if ast.t == "ref":
         raise ExprError(f"#{ast.v} is an image in an open explorer; here, name an image by its path: d(clip, \"ref.jpg\")", ast.src, ast.start)
@@ -165,7 +166,7 @@ def _check(ast, names):
         raise ExprError(f"unknown axis {ast.v}{_closest(ast.v, names)}", ast.src, ast.start)
     if ast.t == "call":
         if ast.v in DIST_FNS:
-            if any(a.t == "name" and a.v not in SPACES for a in ast.kids) or not any(a.t == "str" for a in ast.kids) or any(a.t not in ("str", "name") for a in ast.kids):
+            if any(a.t == "name" and a.v not in spaces for a in ast.kids) or not any(a.t == "str" for a in ast.kids) or any(a.t not in ("str", "name") for a in ast.kids):
                 raise ExprError(f"{ast.v}() takes a space and image paths: {ast.v}(clip, \"ref.jpg\")", ast.src, ast.start)
             return
         if ast.v not in FUNCTIONS:
@@ -174,7 +175,7 @@ def _check(ast, names):
         if not lo <= len(ast.kids) <= hi:
             raise ExprError(f"{ast.v}() takes {lo if lo == hi else f'at least {lo}'} argument{'s' if lo != 1 else ''}, not {len(ast.kids)}", ast.src, ast.start)
     for k in ast.kids:
-        _check(k, names)
+        _check(k, names, spaces)
 
 
 def _closest(name, names):

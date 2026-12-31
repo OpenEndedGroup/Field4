@@ -106,11 +106,14 @@
       <div class="th"><span>text</span><span class="grow"></span></div>
       <div class="row"><input id="t-text" placeholder="+ words (CLIP)" spellcheck="false"></div>
       <div id="t-texts"></div>
+      <div class="th"><span>learned</span><span id="l-n" class="hl"></span><span id="l-auc"></span><span class="grow"></span><input id="l-name" list="l-names" spellcheck="false" title="learned.<name>: what ♥ and ✕ train"><datalist id="l-names"></datalist><a class="btn" id="l-sort" title="sort everything by it">rank</a></div>
+      <div id="l-inputs"></div>
       <div class="th"><span>mix</span><span class="grow"></span><select id="t-space"></select></div>
       <div class="mix">
         <label>like <input type="range" id="t-mix-sim" min="0" max="3" step="0.1" value="1"></label>
         <label>ranges <input type="range" id="t-mix-ranges" min="0" max="3" step="0.1" value="1"></label>
         <label>text <input type="range" id="t-mix-text" min="0" max="3" step="0.1" value="0.5"></label>
+        <label>learned <input type="range" id="t-mix-learned" min="0" max="3" step="0.1" value="0"></label>
       </div>
       <div class="th"><span>best</span><span class="grow"></span><a class="btn" id="t-rank" title="sort everything by this target">rank</a></div>
       <div id="t-best"></div>

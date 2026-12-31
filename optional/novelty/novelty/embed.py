@@ -16,6 +16,7 @@ CLIP_MODEL, DINO_MODEL = config.CLIP_MODEL, config.DINO_MODEL
 LPIPS_DIM = 2048
 LPIPS_RES = 128
 
+
 CLIP_MEAN = torch.tensor([0.48145466, 0.4578275, 0.40821073]).view(1, 3, 1, 1)
 CLIP_STD = torch.tensor([0.26862954, 0.26130258, 0.27577711]).view(1, 3, 1, 1)
 IN_MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)

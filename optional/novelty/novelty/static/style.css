@@ -359,3 +359,18 @@ html.embed .bar, html.embed #top { overflow-x: auto; overflow-y: hidden; scrollb
 html.embed .bar::-webkit-scrollbar, html.embed #top::-webkit-scrollbar { display: none; }
 html.embed .bar > *, html.embed #top > * { flex: none; }
 html.embed .bar > .grow, html.embed #top > .grow { flex: 1; }
+
+/* ---------------------------------------------------------------- learned: ♥ ✕ */
+.cell .lk { position: absolute; left: 3px; top: 1px; font-size: 13px; line-height: 1.2; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.cell .lk a { display: none; padding: 0 3px; color: #aaa; }
+.cell:hover .lk a { display: inline; }
+.cell .lk a:hover { color: #fff; }
+.cell .lk a.on { display: inline; color: var(--cyan); }
+.axis .nm .ho { color: var(--dim); font-size: 10px; }
+.axis .nm.warn .v { margin-left: auto; }
+#sort-label.go { cursor: pointer; }
+#sort-label.go:hover { color: var(--cyan); }
+#l-name { width: 74px; }
+#l-n, #l-auc { font-size: 11px; }
+#l-inputs { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 11px; }
+#l-inputs .on { color: var(--cyan); }

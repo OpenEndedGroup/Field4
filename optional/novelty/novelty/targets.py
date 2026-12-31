@@ -2,7 +2,7 @@
 
 A target definition:
   {name, notes, space, landmarks: [{id, w: +1|-1}], ranges: {axis: [lo, hi]},
-   text: [{t, w}], mix: {sim, ranges, text}}
+   text: [{t, w}], learned: name, mix: {sim, ranges, text, learned}}
 """
 
 import json
@@ -14,11 +14,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import analysis, config, db, embed, features, stats
+from . import analysis, config, db, embed, features, learned, packs, stats
+from .axes import COSINE, SPACES
 from .store import STORE
-from .targetscore import join as _join, load_spec, range_report, score_measures  # noqa: F401  (re-exported)
-
-DEFAULT_MIX = {"sim": 1.0, "ranges": 1.0, "text": 0.5}
+from .targetscore import (DEFAULT_MIX, complete, head_of, join as _join, load_spec, needs, range_report,  # noqa: F401  (re-exported)
+                          score_measures, wanted)
 
 
 def _z(v):
@@ -27,8 +27,18 @@ def _z(v):
     return (v - mu) / sd, float(mu), float(sd)
 
 
+def axis_column(name):
+    """A column a range can be set on: a measure, a recipe field, score.<pack> or learned.<name>."""
+    if name.startswith("learned."):
+        return learned.column(name[8:])
+    return STORE.table()["num"].get(name)
+
+
 def axis_info(name, col):
-    label, low, high = stats.AXES.get(name, (name, f"lower {name}", f"higher {name}"))
+    if name.startswith("learned."):
+        label, low, high = learned.meaning(name[8:])
+    else:
+        label, low, high = stats.AXES.get(name, (name, f"lower {name}", f"higher {name}"))
     c = col[np.isfinite(col)]
     if not len(c):
         return {"label": label, "low": low, "high": high}
@@ -54,7 +64,7 @@ def components(t: dict) -> dict:
         total += mix["sim"] * z
     pen = np.zeros(n)
     for axis, (lo, hi) in (t.get("ranges") or {}).items():
-        col = tab["num"].get(axis)
+        col = axis_column(axis)
         if col is None:
             continue
         sd = np.nanstd(col) + 1e-9
@@ -69,6 +79,11 @@ def components(t: dict) -> dict:
         out["text"] = z
         out["_text_raw"] = (mu, sd)
         total += mix["text"] * z
+    h = learned.head(t.get("learned") or learned.DEFAULT) if mix["learned"] else None
+    if h is not None:
+        z, mu, sd = _z(h["logit"])
+        out["learned"] = z
+        total += mix["learned"] * z
     out["total"] = total
     return out
 
@@ -97,11 +112,12 @@ def describe(t: dict, comps: dict | None = None) -> dict:
     if pos:
         parts.append(f"Just like {'this image' if len(pos) == 1 else f'these {len(pos)} images'}: " + ", ".join(nm(i) for i in pos))
     else:
-        parts.append("No landmark images; defined by ranges alone")
+        parts.append("No landmark images; defined by " + _join([w for w, on in (
+            ("ranges", t.get("ranges") or "learned" not in comps), ("the learned score", "learned" in comps)) if on]) + " alone")
     # what makes the landmarks distinctive against the corpus
     if pi:
         dist = []
-        for a in stats.AXES:
+        for a in list(stats.AXES):
             col = tab["num"].get(a)
             if col is None or a.startswith("boring") or a == "aspect":
                 continue
@@ -118,7 +134,7 @@ def describe(t: dict, comps: dict | None = None) -> dict:
     # the adjustments
     adj = []
     for axis, (lo, hi) in (t.get("ranges") or {}).items():
-        col = tab["num"].get(axis)
+        col = axis_column(axis)
         if col is None:
             continue
         info = axis_info(axis, col)
@@ -140,6 +156,9 @@ def describe(t: dict, comps: dict | None = None) -> dict:
         parts.append("and unlike " + ", ".join(nm(i) for i in neg))
     if t.get("text"):
         parts.append("leaning towards " + ", ".join(f"“{x['t']}”" if x.get("w", 1) > 0 else f"away from “{x['t']}”" for x in t["text"]))
+    if "learned" in comps:
+        n = t.get("learned") or learned.DEFAULT
+        parts.append(f"and close to the user's own picks (learned.{n}, {learned.meaning(n)[0]})")
     # what in the recipes moves the score
     total = comps["total"]
     corr = recipe_correlations(total)
@@ -232,7 +251,19 @@ def build_spec(t: dict, host: str = "") -> tuple[dict, dict, dict]:
         vecs["text"] = embed.clip_text([x["t"] for x in t["text"]])
         vecs["text_w"] = np.array([x.get("w", 1) for x in t["text"]], np.float32)
     vecs = {k: np.asarray(v, np.float32) for k, v in vecs.items()}
-    axes = {a: axis_info(a, tab["num"][a]) for a in stats.AXES if a in tab["num"]}
+    axes = {a: axis_info(a, tab["num"][a]) for a in list(stats.AXES) if a in tab["num"]}
+    axes |= {a: axis_info(a, c) for a in (t.get("ranges") or {}) if (c := axis_column(a)) is not None}
+    heads = {}
+    for n in learned.names():
+        h = learned.head(n)
+        if h is None:
+            continue
+        for s, b in h["spaces"].items():
+            vecs[f"learned/{n}/{s}/mean"], vecs[f"learned/{n}/{s}/coef"] = b["mean"], b["coef"]
+        _, mu, sd = _z(h["logit"])
+        heads[n] = {"axis": f"learned.{n}", "meaning": learned.meaning(n), "report": h["report"], "logit": [mu, sd],
+                    "intercept": h["intercept"], "spaces": {s: b["scale"] for s, b in h["spaces"].items()}, "axes": h["axes"],
+                    **({k: np.asarray(h[k], np.float64).tolist() for k in ("mean", "sd", "coef")} if h["axes"] else {})}
     spec = {
         "format": "novelty.target/1",
         "name": t.get("name"), "notes": t.get("notes", ""), "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -240,10 +271,13 @@ def build_spec(t: dict, host: str = "") -> tuple[dict, dict, dict]:
         "space": space, "mix": {**DEFAULT_MIX, **(t.get("mix") or {})},
         "ranges": t.get("ranges") or {}, "text": t.get("text") or [],
         "normalisation": {"sim": comps.get("_sim_raw"), "text": comps.get("_text_raw")},
+        "learned": t.get("learned") or learned.DEFAULT, "heads": heads,
         "landmarks": landmarks, "axes": axes, "facts": desc["facts"],
         "corpus": {"images": len(tab["ids"]), "sources": sorted(set(tab["cat"]["source"]))},
         "server": {"url": host, "target_id": t.get("id")},
     }
+    spec["packs"] = {p.name: {"key": p.key, "version": p.version, "license": p.license, "source": p.spec.get("source")}
+                     for p in STORE.packs.values() if p.name in needs(spec)[1]}
     return spec, vecs, desc
 
 
@@ -258,6 +292,8 @@ def export(t: dict, host: str = "") -> Path:
             (out / l["thumb"].replace(".jpg", ".key.json")).write_text(json.dumps(l["recipe"]["key"], indent=1))
     for f in desc["facts"]["best"][:16]:
         shutil.copy(config.THUMBS / f"{f['id']}.jpg", out / "best" / f"{f['id']}.jpg")
+    for n in spec["packs"]:
+        shutil.copytree(STORE.packs[n].dir, out / "packs" / n, ignore=shutil.ignore_patterns("__pycache__"))
     np.savez(out / "vectors.npz", **vecs)
     (out / "target.json").write_text(json.dumps(spec, indent=1, default=float))
     (out / "README.md").write_text(_readme(spec, desc))
@@ -281,6 +317,19 @@ def _readme(spec, desc):
         for r in f.get("ranges", []):
             lm = f"{r['landmark_mean']:.4g}" if r.get("landmark_mean") is not None else "—"
             L.append(f"| `{r['axis']}` | {r['low']} ↔ {r['high']} | {r['lo']:.4g} | {r['hi']:.4g} | {r.get('p05', 0):.4g}–{r.get('p95', 0):.4g} | {lm} |")
+    if spec["heads"]:
+        L += ["", "## Learned from the user's picks", ""]
+        for n, h in spec["heads"].items():
+            r = h["report"]
+            how = ("not enough examples for a held-out check" if r["auc"] is None else
+                   f"held-out AUC {r['auc']:.2f} against {'the dislikes' if r['against'] == 'dislikes' else 'the rest of the corpus'}"
+                   + (f", where the fixed `interest` gets {r['interest_auc']:.2f}" if "interest_auc" in r else ""))
+            L.append(f"- `learned.{n}`, 0 to 1: {r['likes']} likes, {r['dislikes']} dislikes; {how}."
+                     + ("" if n in wanted(spec) else " Reported for each image, not part of this target's score."))
+        L += ["", "An AUC of 0.5 is chance and 1 is perfect: weigh the learned score accordingly."]
+    if spec["packs"]:
+        L += ["", "## Packs", "", "Scoring needs these; `novelty packs add packs/<name>` installs one that is missing.", ""]
+        L += [f"- `{n}` {p['version']} ({p['license']}) {p['source'] or ''}".rstrip() for n, p in spec["packs"].items()]
     rc = f.get("recipe_correlations", {})
     if rc.get("numeric") or rc.get("categorical"):
         L += ["", "## Recipe fields that move the score", ""]
@@ -290,7 +339,8 @@ def _readme(spec, desc):
             L.append(f"- `{c['field']}` = `{c['value']}`: mean {c['mean']:+.2f} vs corpus {c['others']:+.2f} (n={c['n']})")
     L += ["", "## Best current matches", ""] + [f"- #{b['id']} `{b['name']}` {b['score']:+.2f} ![](best/{b['id']}.jpg)" for b in f["best"][:16]]
     L += ["", "## Scoring new images", "",
-          "Score is `sim·z(similarity to landmarks) − ranges·Σ(σ outside each range) + text·z(clip text)`; higher is closer.",
+          "Score is `sim·z(similarity to landmarks) − ranges·Σ(σ outside each range) + text·z(clip text)"
+          + (f" + learned·z(learned.{spec['learned']})" if spec["mix"].get("learned") else "") + "`; higher is closer.",
           "Each result also lists, per range axis, which way and how far an image misses it.", "",
           "Offline, from this directory (no server needed):", "",
           "```bash", "novelty score . path/to/new/*.png", "```", ""]
@@ -305,18 +355,39 @@ def _readme(spec, desc):
 
 # ---------------------------------------------------------------- scoring outside the corpus
 
-def score_spec(spec: dict, vectors: dict, arrs: list[np.ndarray]) -> list[dict]:
-    """Score raw images (256x256 uint8 arrays) against an exported spec, without the corpus."""
-    need = {spec["space"]} | ({"clip"} if spec.get("text") else set())
-    res = features.compute(arrs, sorted(need))
-    return [score_measures(spec, vectors, st, {s: m[i] for s, m in res["emb"].items()})
-            for i, st in enumerate(res["stats"])]
+def score_spec(spec: dict, vectors: dict, paths: list) -> list[dict]:
+    """Score image files against an exported spec, without the corpus."""
+    spec = complete(spec)
+    # heads the score doesn't depend on are reported too, when their packs are here
+    heads = wanted(spec)
+    used = packs.resolve(spec, needs(spec, heads)[1])
+    for n in spec["heads"]:
+        if n not in heads:
+            try:
+                used |= packs.resolve(spec, needs(spec, [n])[1])
+                heads.append(n)
+            except packs.Missing:
+                pass
+    spaces = sorted(needs(spec, heads)[0] & set(SPACES))
+    heads = {n: head_of(spec, vectors, n) for n in heads}
+    side = max([p.spec["input"]["size"] for p in used.values()], default=0)
+    out = []
+    for k in range(0, len(paths), 32):
+        images = load_images(paths[k:k + 32], side)
+        res = features.compute([np.asarray(im.resize((256, 256), Image.BILINEAR)) for im in images], spaces)
+        for n, p in used.items():
+            v = packs.run_split(p, images)
+            if p.kind == "embedding":
+                res["emb"][n] = v
+                if p.cosine:
+                    COSINE.add(n)
+            else:
+                for st, x in zip(res["stats"], v):
+                    st[p.axis] = float(x)
+        out += [score_measures(spec, vectors, st, {s: m[i] for s, m in res["emb"].items()}, heads) for i, st in enumerate(res["stats"])]
+    return out
 
 
-def load_arrays(paths):
+def load_images(paths, at_least=0):
     from .ingest import load
-    arrs = []
-    for p in paths:
-        im, _, _ = load(Path(p))
-        arrs.append(np.asarray(im.resize((256, 256), Image.BILINEAR)))
-    return arrs
+    return [load(Path(p), at_least)[0] for p in paths]

@@ -25,6 +25,8 @@ const S = {
   patchBoxes: {},     // query column name -> boxes per row
   layouts: {}, hier: {},
   target: newTarget(), targets: [],
+  learned: new Map(), learnedRev: '', failedPacks: {},   // learned score name -> its report
+  like: localStorage.getItem('novelty.like') || 'like',  // the one ♥ and ✕ write to
   thumbs: new Map(),
 };
 const $ = (s, r = document) => r.querySelector(s);
@@ -45,7 +47,7 @@ const api = async (path, body, method) => {
 };
 const fmt = v => v == null || !isFinite(v) ? '—' : Math.abs(v) >= 1000 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 0.01 || v === 0 ? v.toFixed(3) : v.toExponential(1);
 const thumbUrl = id => `/thumb/${id}`;
-function newTarget() { return { id: null, name: '', notes: '', space: null, landmarks: [], ranges: {}, text: [], mix: { sim: 1, ranges: 1, text: 0.5 } }; }
+function newTarget() { return { id: null, name: '', notes: '', space: null, landmarks: [], ranges: {}, text: [], learned: null, mix: { sim: 1, ranges: 1, text: 0.5, learned: 0 } }; }
 
 // ------------------------------------------------------------------ columns
 function col(name) {
@@ -59,6 +61,8 @@ function groupOf(k) {
   if (k in S.exprs) return 'ƒ';
   if (k.startsWith('target.')) return 'target';
   if (k.startsWith('front.') || k.startsWith('nov.')) return 'novelty';
+  if (k.startsWith('learned.')) return 'learned';
+  if (k.startsWith('score.')) return 'score';
   if (k.startsWith('boring')) return 'boring';
   if (k.startsWith('raw.')) return 'levels · contrast · colour';
   if (k.startsWith('norm.')) return 'structure (levels-normalised)';
@@ -66,7 +70,7 @@ function groupOf(k) {
   if (/^(lane|parent|sweep|meta|upload)\./.test(k)) return 'recipe';
   return 'file';
 }
-const GROUP_ORDER = ['query', 'target', 'ƒ', 'novelty', 'boring', 'structure (levels-normalised)', 'levels · contrast · colour', 'regions', 'recipe', 'file'];
+const GROUP_ORDER = ['query', 'target', 'ƒ', 'learned', 'novelty', 'score', 'boring', 'structure (levels-normalised)', 'levels · contrast · colour', 'regions', 'recipe', 'file'];
 
 function rankCol(c) {
   const idx = [...c.keys()].filter(i => isFinite(c[i])).sort((a, b) => c[a] - c[b]);
@@ -255,6 +259,7 @@ async function loadTable() {
   S.row = new Map(t.ids.map((id, i) => [id, i]));
   S.num = {};
   for (const [k, v] of Object.entries(t.num)) S.num[k] = Float64Array.from(v, x => x == null ? NaN : x);
+  S.learned = new Map(t.learned.map(r => [r.name, r])); S.learnedRev = t.learned_rev; S.failedPacks = t.failed_packs;
   S.query = {}; S.patchBoxes = {}; S.distCache = {};
   S.layouts = {}; S.hier = {};
   const saved = JSON.parse(localStorage.getItem('novelty.exprs') || 'null') || { interest: 'interest = (1 - boring) * rank(nov.' + S.space + ')' };
@@ -266,7 +271,7 @@ async function loadTable() {
   if (S.focus != null && !S.row.has(S.focus)) S.focus = null;
   $('#count').textContent = `${S.n}`;
   refresh();
-  if (S.target.landmarks.length || Object.keys(S.target.ranges).length) previewTarget();
+  if (S.target.landmarks.length || Object.keys(S.target.ranges).length || S.target.mix.learned) previewTarget();
 }
 
 function computeMask() {
@@ -290,6 +295,7 @@ function computeMask() {
 }
 
 function refresh() {
+  S.stale = false;
   computeMask();
   renderChips();
   renderAxes();
@@ -317,8 +323,28 @@ function axisDomain(k) {
   if (!domains.has(key)) domains.set(key, domain(col(k)));
   return domains.get(key);
 }
+// One canvas per axis for the life of the page, with a 2D context only once its row has been in view, and pixels
+// only while it is: a browser drops the contexts of a page that holds hundreds.
+const HIST = new Map();  // axis -> canvas
+const histSeen = new IntersectionObserver(es => {
+  for (const { target: cv, isIntersecting: on } of es) {
+    if (on && col(cv._k)) { cv.width = 500; cv.height = 44; drawHist(cv, cv._k); }
+    else if (cv.width) cv.width = cv.height = 0;
+  }
+}, { root: $('#axes'), rootMargin: '200px' });
+function histCanvas(k) {
+  let cv = HIST.get(k);
+  if (!cv) { cv = el('canvas', { width: 0, height: 0 }); cv._k = k; brushable(cv, k); HIST.set(k, cv); }
+  return cv;
+}
+let restoring = false;
+document.addEventListener('contextrestored', () => {   // the browser gave dropped canvases back, blank
+  if (!restoring) { restoring = true; requestAnimationFrame(() => { restoring = false; refresh(); }); }
+}, true);
 function renderAxes() {
   const box = $('#axes');
+  histSeen.disconnect();
+  for (const k of HIST.keys()) if (!col(k)) HIST.delete(k);
   const filt = $('#axis-filter').value.trim().toLowerCase();
   const keys = allAxes().filter(k => !filt || k.toLowerCase().includes(filt) || (S.axes[k]?.label || '').toLowerCase().includes(filt));
   const groups = {};
@@ -328,23 +354,29 @@ function renderAxes() {
     if (!groups[g]) continue;
     box.append(el('div', { class: 'group' }, g));
     for (const k of groups[g]) box.append(axisRow(k));
+    if (g === 'score') failed(box);
   }
+  if (!groups.score) failed(box);
+  for (const cv of $$('canvas', box)) histSeen.observe(cv);  // reports every row once, which draws those in view
+}
+// a pack that could not run: its name struck out, the reason on hover, a click to try again
+function failed(box) {
+  for (const [n, why] of Object.entries(S.failedPacks)) box.append(el('div', { class: 'axis' }, el('div', { class: 'nm warn', title: why },
+    el('span', { class: 'k', onclick: () => api('/api/packs/run', {}).then(poll) }, `score.${n}`), el('span', { class: 'v' }, '×'))));
 }
 function axisRow(k) {
   const c = col(k);
   const focusVal = S.focus != null ? c[S.row.get(S.focus)] : null;
-  const isQ = !!S.query[k] || k in S.exprs;
+  const isQ = !!S.query[k] || k in S.exprs, auc = k.startsWith('learned.') ? heldOut(S.learned.get(k.slice(8))) : '';
   const r = el('div', { class: 'axis' + (S.sortAxis === k ? ' sort' : '') + (S.colorAxis === k ? ' color' : ''), title: S.axes[k] ? `${S.axes[k].label}  ·  ${S.axes[k].low} ↔ ${S.axes[k].high}` : k },
     el('div', { class: 'nm' },
       el('span', { class: 'pin' + (S.pinned.has(k) ? ' on' : ''), title: S.pinned.has(k) ? 'a pcp column: click to remove' : 'make it a pcp column', onclick: () => { togglePin(k); } }, '·'),
       el('span', { class: 'k', onclick: e => { if (e.altKey) S.colorAxis = k; else if (S.sortAxis === k) S.sortDesc = !S.sortDesc; else S.sortAxis = k; refresh(); } }, k),
+      auc ? el('span', { class: 'ho' }, auc) : null,
       el('span', { class: 'v' }, focusVal != null ? fmt(focusVal) : ''),
       el('span', { class: 'tf' + (tfOf(k) !== 'lin' ? ' on' : ''), title: 'transform', onclick: () => cycleTf(k) }, tfOf(k)),
       isQ ? el('span', { class: 'x', onclick: () => removeAxis(k) }, '×') : null));
-  const cv = el('canvas', { width: 500, height: 44 });
-  r.append(cv);
-  drawHist(cv, k);
-  brushable(cv, k);
+  r.append(histCanvas(k));
   return r;
 }
 // pinned axes are the pcp's columns. The first pin adds to the default columns on screen rather than
@@ -399,18 +431,17 @@ function brushable(cv, k) {
     const ta = Math.min(a, b), tb = Math.max(a, b);
     S.brushes[k] = [ta <= lo ? -Infinity : t.inv(ta), tb >= hi ? Infinity : t.inv(tb), inv];
   };
-  cv.addEventListener('mousedown', e => { x0 = tval(e); inv = e.altKey; e.preventDefault(); });
+  const move = e => { set(x0, tval(e)); computeMask(); drawHist(cv, k); };
+  const up = e => {
+    window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up);
+    if (Math.abs(tval(e) - x0) < 1e-12) delete S.brushes[k];
+    refresh();
+  };
+  cv.addEventListener('mousedown', e => {
+    x0 = tval(e); inv = e.altKey; e.preventDefault();
+    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  });
   cv.addEventListener('dblclick', () => { delete S.brushes[k]; refresh(); });
-  window.addEventListener('mousemove', e => {
-    if (x0 == null) return;
-    set(x0, tval(e)); computeMask(); drawHist(cv, k);
-  });
-  window.addEventListener('mouseup', e => {
-    if (x0 == null) return;
-    const v = tval(e);
-    if (Math.abs(v - x0) < 1e-12) delete S.brushes[k];
-    x0 = null; refresh();
-  });
 }
 function renderChips() {
   const box = $('#chips'); box.replaceChildren();
@@ -426,7 +457,8 @@ function renderChips() {
   if (S.sel.size > 1) box.append(el('span', { class: 'chip', onclick: () => { S.sel.clear(); refresh(); } }, `${S.sel.size} sel`));
 }
 function renderSortLabel() {
-  $('#sort-label').textContent = S.sortAxis || '';
+  $('#sort-label').textContent = (S.sortAxis || '') + (S.stale ? ' ⟲' : '');
+  $('#sort-label').classList.toggle('go', !!S.stale);
   $('#sort-dir').textContent = S.sortDesc ? '↓' : '↑';
   $('#tree-sort').textContent = S.sortAxis || '';
 }
@@ -445,7 +477,7 @@ function renderGrid(reset, again = 0) {
   const top = sc.scrollTop, r0 = Math.max(0, Math.floor(top / ch) - 2), r1 = Math.min(rows, Math.ceil((top + sc.clientHeight) / ch) + 2);
   const g = $('#grid'); g.replaceChildren();
   const c = col(S.sortAxis), boxes = S.patchBoxes[S.sortAxis];
-  const lm = new Map(S.target.landmarks.map(l => [l.id, l.w]));
+  const lm = new Map(S.target.landmarks.map(l => [l.id, l.w])), liked = likes();
   for (let r = r0; r < r1; r++) for (let q = 0; q < cols; q++) {
     const k = r * cols + q; if (k >= S.order.length) break;
     const i = S.order[k], id = S.ids[i];
@@ -453,6 +485,7 @@ function renderGrid(reset, again = 0) {
     d.style.cssText = `left:${q * cw + 1}px;top:${r * ch + 1}px;width:${cw - 2}px;height:${ch - 2}px`;
     d.append(el('img', { src: thumbUrl(id), loading: 'lazy', draggable: 'false' }));
     if (c && cell >= 90) d.append(el('span', { class: 'lab' }, fmt(c[i])));
+    if (cell >= 90 || liked[id]) d.append(el('span', { class: 'lk' }, ...LIKE.map(([g, w]) => el('a', { 'data-w': w, class: liked[id] === w ? 'on' : '' }, g))));
     if (boxes && boxes[i]) {
       const b = boxes[i], pb = el('div', { class: 'pbox' });
       pb.style.cssText = `left:${b[0] * 100}%;top:${b[1] * 100}%;width:${(b[2] - b[0]) * 100}%;height:${(b[3] - b[1]) * 100}%`;
@@ -465,8 +498,10 @@ $('#grid-scroll').addEventListener('scroll', () => renderGrid(false));
 $('#cell').addEventListener('input', () => renderGrid(false));
 $('#grid').addEventListener('click', e => {
   const d = e.target.closest('.cell'); if (!d) return;
+  if (e.target.dataset.w) { like([+d.dataset.id], +e.target.dataset.w); return; }
   pick(+d.dataset.id, e.shiftKey || e.metaKey);
 });
+$('#sort-label').onclick = () => { if (S.stale) refresh(); };
 $('#sort-dir').onclick = () => { S.sortDesc = !S.sortDesc; refresh(); };
 
 // ------------------------------------------------------------------ selection history: back, forward, and a list
@@ -1727,7 +1762,9 @@ async function renderInspect(id) {
   box.append(wrap);
   patchSelect(cv, id);
   const lmw = S.target.landmarks.find(l => l.id === id)?.w;
+  const lk = likes()[id];
   box.append(el('div', { class: 'ops' },
+    ...LIKE.map(([g, w, key]) => el('a', { class: 'btn' + (lk === w ? ' on' : ''), title: `learned.${S.like} (${key})`, onclick: () => like([id], w) }, g)),
     el('a', { class: 'btn', title: 'similar (selection)', onclick: () => similarQuery() }, '≈'),
     el('a', { class: 'btn', title: 'σ-near on pinned axes', onclick: () => statNear(id) }, 'σ≈'),
     el('a', { class: 'btn' + (lmw > 0 ? ' on' : ''), title: 'landmark', onclick: () => addLandmark(id, 1) }, '+'),
@@ -1756,7 +1793,7 @@ async function renderInspect(id) {
   const zs = [];
   for (const k of Object.keys(S.num)) {
     if (!S.axes[k] || k.startsWith('boring.') || k === 'aspect') continue;
-    const c = S.num[k], v = c[i]; if (!isFinite(v)) continue;
+    const c = S.num[k], v = c?.[i]; if (!isFinite(v)) continue;
     let s = 0, s2 = 0, n = 0; for (const x of c) if (isFinite(x)) { s += x; s2 += x * x; n++; }
     const m = s / n, sd = Math.sqrt(Math.max(1e-18, s2 / n - m * m));
     zs.push([k, v, (v - m) / sd]);
@@ -1845,6 +1882,53 @@ function statNear(id) {
   refresh();
 }
 
+// ------------------------------------------------------------------ learned: ♥ and ✕ train learned.<name>
+const LIKE = [['♥', 1, 'h'], ['✕', -1, 'x']];
+const likes = () => S.learned.get(S.like)?.labels || {};
+const heldOut = r => r?.auc != null ? r.auc.toFixed(2).replace(/^0/, '') : '';
+// the same mark again takes it back
+async function like(ids, w) {
+  const now = likes();
+  await learnedCall({ name: S.like, ids, w: ids.every(i => now[i] === w) ? 0 : w });
+}
+async function learnedCall(q) { applyLearned(await api('/api/learned', q)); }
+// New values land under the images where they are: the order on screen waits for ⟲, so a run of marks doesn't shuffle the grid.
+async function applyLearned(r, all) {
+  if (all) { for (const k of Object.keys(S.num)) if (k.startsWith('learned.')) delete S.num[k]; S.learned = new Map(); }
+  S.learnedRev = r.rev;
+  for (const h of r.learned) {
+    S.learned.set(h.name, h);
+    if (h.column) { S.num[h.axis] = Float64Array.from(h.column, x => x == null ? NaN : x); S.num[h.axis]._t = Date.now(); S.axes[h.axis] = h.meaning; delete h.column; }
+    else delete S.num[h.axis];
+  }
+  const uses = e => /\blearned\./.test(e);
+  for (const e of Object.values(S.exprs)) if (uses(e)) await addExpr(e, true);
+  const touched = k => k && (k.startsWith('learned.') || uses(S.exprs[k] || ''));
+  if (!col(S.sortAxis)) { S.sortAxis = 'interest'; refresh(); }
+  else if (touched(S.sortAxis) || Object.keys(S.brushes).some(touched)) S.stale = true;
+  renderSortLabel(); renderAxes(); renderLearned();
+  if (S.view === 'grid') renderGrid(false); else if (S.view === 'map') scheduleMap(); else if (S.view === 'xy') scheduleXy(); else if (S.view === 'pcp') schedulePc();
+  if (S.focus != null) for (const [k, b] of LIKE.map(([, w], j) => [w, $$('#inspect .ops a')[j]])) b?.classList.toggle('on', likes()[S.focus] === k);
+  if (S.target.mix.learned) targetChanged();
+}
+function renderLearned() {
+  const r = S.learned.get(S.like), row = $('#l-inputs');
+  $('#l-name').value = S.like;
+  $('#l-names').replaceChildren(...[...S.learned.keys()].map(n => el('option', { value: n })));
+  $('#l-n').textContent = r ? `${r.likes}♥ ${r.dislikes}✕` : '';
+  $('#l-auc').textContent = heldOut(r);
+  $('#l-auc').title = r?.auc != null ? `held-out AUC, against ${r.against === 'dislikes' ? '✕' : 'the corpus'} · interest ${heldOut({ auc: r.interest_auc })}` : r?.waiting || '';
+  const spaces = r?.spaces || [], axes = r?.axes || ['stats'];
+  const tog = (label, on, fn) => el('label', { class: 'tog' }, el('span', { class: on ? 'on' : '', onclick: fn }, label));
+  const flip = (l, x) => l.includes(x) ? l.filter(y => y !== x) : [...l, x];
+  const set = q => learnedCall({ name: S.like, ...q }).catch(e => flash($('#l-name'), e.message));
+  row.replaceChildren(
+    ...S.spaces.filter(s => s !== 'stats').map(s => tog(s, spaces.includes(s), () => set({ spaces: flip(spaces, s) }))),
+    ...['stats', ...Object.keys(S.num).filter(k => k.startsWith('score.'))].map(a => tog(a, axes.includes(a), () => set({ axes: flip(axes, a) }))),
+    tog('+−', r?.targets === 'all' || r?.targets?.length > 0, () => set({ targets: r?.targets === 'all' || r?.targets?.length ? [] : 'all' })));
+  row.lastChild.title = "saved targets' landmarks are examples";
+}
+
 // ------------------------------------------------------------------ target
 let curSide = 'inspect';
 function setSide(s) {
@@ -1870,7 +1954,8 @@ function renderTarget() {
   $('#t-notes').value = t.notes || '';
   const sp = $('#t-space'); sp.replaceChildren(...S.spaces.map(s => el('option', { value: s }, s))); sp.value = t.space || S.space;
   const ld = $('#t-load'); ld.replaceChildren(el('option', { value: '' }, '—'), ...S.targets.map(x => el('option', { value: x.id }, x.name || `#${x.id}`))); ld.value = t.id || '';
-  for (const k of ['sim', 'ranges', 'text']) $(`#t-mix-${k}`).value = t.mix[k];
+  for (const k of ['sim', 'ranges', 'text', 'learned']) $(`#t-mix-${k}`).value = t.mix[k] ?? 0;
+  renderLearned();
   const lms = $('#t-landmarks'); lms.replaceChildren();
   for (const l of t.landmarks) lms.append(el('div', { class: 'lm' + (l.w < 0 ? ' n' : '') },
     el('img', { src: thumbUrl(l.id), onclick: e => e.altKey ? (l.w = -l.w, targetChanged()) : pick(l.id) }),
@@ -1910,19 +1995,20 @@ function targetChanged() {
   if (curSide === 'target') renderTarget();
   clearTimeout(previewTimer); previewTimer = setTimeout(previewTarget, 250);
 }
+const targetDef = () => ({ ...S.target, space: S.target.space || S.space, learned: S.target.learned || S.like });
 async function previewTarget() {
-  const t = { ...S.target, space: S.target.space || S.space };
-  if (!t.landmarks.length && !Object.keys(t.ranges).length && !t.text.length) { delete S.query['target*']; $('#t-desc').textContent = ''; renderBest(); refresh(); return; }
+  const t = targetDef();
+  if (!t.mix.learned && !t.landmarks.length && !Object.keys(t.ranges).length && !t.text.length) { delete S.query['target*']; $('#t-desc').textContent = ''; renderBest(); refresh(); return; }
   const r = await api('/api/targets/preview', t);
   $('#t-desc').textContent = r.description;
   setQuery('target*', r.columns.total, false);
-  for (const k of ['sim', 'ranges', 'text']) if (r.columns[k]) setQuery(`target*.${k}`, r.columns[k], false); else delete S.query[`target*.${k}`];
+  for (const k of ['sim', 'ranges', 'text', 'learned']) if (r.columns[k]) setQuery(`target*.${k}`, r.columns[k], false); else delete S.query[`target*.${k}`];
   refresh(); renderBest();
 }
 $('#t-name').oninput = e => { S.target.name = e.target.value; };
 $('#t-notes').oninput = e => { S.target.notes = e.target.value; };
 $('#t-space').onchange = e => { S.target.space = e.target.value; targetChanged(); };
-for (const k of ['sim', 'ranges', 'text']) $(`#t-mix-${k}`).oninput = e => { S.target.mix[k] = +e.target.value; targetChanged(); };
+for (const k of ['sim', 'ranges', 'text', 'learned']) $(`#t-mix-${k}`).oninput = e => { S.target.mix[k] = +e.target.value; targetChanged(); };
 $('#t-from-brush').onclick = () => {
   for (const [k, [lo, hi, inv]] of Object.entries(S.brushes)) {
     if (S.query[k] || k in S.exprs || inv) continue;
@@ -1931,13 +2017,21 @@ $('#t-from-brush').onclick = () => {
   }
   targetChanged();
 };
+$('#l-name').onchange = e => {
+  const n = e.target.value.trim();
+  if (!/^[A-Za-z]\w{0,39}$/.test(n)) { flash(e.target); e.target.value = S.like; return; }
+  S.like = n; localStorage.setItem('novelty.like', n);
+  if (S.target.mix.learned) { S.target.learned = n; targetChanged(); }
+  renderLearned(); if (S.view === 'grid') renderGrid(false); if (S.focus != null) renderInspect(S.focus);
+};
+$('#l-sort').onclick = () => { if (col(`learned.${S.like}`)) { S.sortAxis = `learned.${S.like}`; S.sortDesc = true; refresh(); } };
 $('#t-clear-ranges').onclick = () => { S.target.ranges = {}; targetChanged(); };
 $('#t-text').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) { S.target.text.push({ t: e.target.value.trim(), w: 1 }); e.target.value = ''; targetChanged(); } };
 $('#t-rank').onclick = () => { if (S.query['target*']) { S.sortAxis = 'target*'; S.sortDesc = true; refresh(); } };
 $('#t-new').onclick = () => { S.target = newTarget(); $('#t-out').replaceChildren(); targetChanged(); renderTarget(); };
 $('#t-save').onclick = async () => {
   if (!S.target.name) S.target.name = `target ${S.targets.length + 1}`;
-  const r = await api('/api/targets', { ...S.target, space: S.target.space || S.space });
+  const r = await api('/api/targets', targetDef());
   S.target.id = r.id; await loadTargets(); renderTarget();
 };
 $('#t-export').onclick = async () => {
@@ -1987,6 +2081,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'a' || e.key === 'Home') frame('all');
   if (e.key === '.') frame('selection');
   if (e.key === 'f' || e.key === '=') similarQuery();
+  for (const [, w, key] of LIKE) if (e.key === key && S.sel.size) like([...S.sel], w);
   if (S.focus != null && (e.key === '+' || e.key === 'l')) addLandmark(S.focus, 1);
   if (S.focus != null && (e.key === '-' || e.key === 'L')) addLandmark(S.focus, -1);
   const views = { 1: 'grid', 2: 'map', 3: 'xy', 4: 'pcp', 5: 'tree' }; if (views[e.key]) setView(views[e.key]);
@@ -2044,6 +2139,7 @@ async function poll() {
       sp.value = S.space;
     }
     if (s.version !== S.version && !busy) await loadTable();
+    else if (s.learned !== S.learnedRev && !busy) await applyLearned(await api('/api/learned'), true);
     busyNow = busyNow || busy;
   } catch (e) { $('#job').className = 'err'; $('#job').textContent = '×'; }
   pollTimer = setTimeout(poll, busyNow || Date.now() < pollFast ? 400 : 1500);

@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import config, db, features
+from . import config, db, features, packs
 from .sources import _flat, discover, load, sha1_file  # noqa: F401  (ingest._flat and ingest.discover are used elsewhere)
 from .store import STORE
 
@@ -79,6 +79,7 @@ def ingest(items, source: str, src_path: str, progress=None) -> dict:
             progress(added, len(todo))
     if batch is not None:
         db.x("UPDATE batches SET count=? WHERE id=?", (added, batch))
+        packs.fill(progress)
     return {"added": added, "batch": batch, "duplicates": len(todo) - added}
 
 

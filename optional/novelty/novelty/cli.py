@@ -4,6 +4,47 @@ import sys
 from pathlib import Path
 
 
+def _packs(ap, do, what):
+    from . import packs
+    if do in ("add", "remove", "check") and not what:
+        ap.error(f"packs {do} needs a pack")
+    try:
+        if do == "add":
+            p = packs.add(what)
+            print(f"{p.name} {p.version}  {p.license}  {p.dir}")
+        elif do == "remove":
+            packs.remove(what)
+        elif do == "check":
+            d = Path(what).expanduser()
+            p = packs.load(d if (d / packs.FILENAME).is_file() else packs.SHIPPED / what)
+            for f, at in packs.weights(p).items():
+                print(f"ok  {f}  {at}")
+            print(f"{p.name} {p.version}  {p.kind}  {p.license}  {p.key}")
+        elif do == "prune":
+            print("\n".join(packs.prune()))
+        elif do == "run":
+            from .store import STORE
+            STORE.load()
+            r = packs.fill(lambda d, t: print(f"\r{d}/{t}", end="", file=sys.stderr))
+            print(json.dumps(r, indent=1))
+            if r["failed"]:
+                sys.exit(1)
+        else:
+            for r in packs.report():
+                if "name" not in r:
+                    print(f"×  {r['dir']}\n   " + r["error"].replace("\n", "\n   "))
+                    continue
+                print(f"{r.get('axis') or r['space']}  {r['version']}  {r['license']}  {r['computed']}/{r['images']}  {r['dir']}")
+                if r.get("error"):
+                    print(f"   × {r['error']}")
+            here = {r.get("name") for r in packs.report()}
+            for d in sorted(packs.SHIPPED.glob(f"*/{packs.FILENAME}")):
+                if d.parent.name not in here:
+                    print(f"{d.parent.name}  available: novelty packs add {d.parent.name}")
+    except packs.ManifestError as e:
+        sys.exit(f"{what or ''}: {e}")
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["find"]:  # its own parser: paths, options and the expression come in any order
@@ -28,6 +69,11 @@ def main(argv=None):
     m = sub.add_parser("mcp", help="stdio MCP server bridging Claude Code / Codex to a running explorer")
     m.add_argument("--url", help="explorer base url (default $NOVELTY_URL or http://127.0.0.1:8077)")
     m.add_argument("--page", help="drive this explorer page (default $NOVELTY_PAGE, else the page used most recently)")
+    pk = sub.add_parser("packs", help="embedding spaces and scores added by a manifest: list, add, remove, check, run, prune")
+    pk.add_argument("do", nargs="?", default="list", choices=["list", "add", "remove", "check", "run", "prune"],
+                    help="add: install a pack directory, or a shipped pack by name; check: read a manifest and verify its files; "
+                         "run: compute what is missing now (a running explorer does it by itself); prune: delete unused results")
+    pk.add_argument("what", nargs="?", help="a pack directory or name")
     sy = sub.add_parser("synth-sweep", help="write a fake keyframe-sweep archive of particle images (testing)")
     sy.add_argument("out")
     sy.add_argument("--count", type=int, default=120)
@@ -58,15 +104,18 @@ def main(argv=None):
             files += sorted(x for x in pp.rglob("*") if x.suffix.lower() in config.IMAGE_EXT) if pp.is_dir() else (
                 [pp] if pp.suffix.lower() in config.IMAGE_EXT else [])
         spec, vec = open_package(Path(a.package))
-        res = targets.score_spec(spec, vec, targets.load_arrays(files))
-        rows = [{"path": str(f), "score": r["score"], "components": r["components"], "advice": r["advice"], "misses": r["misses"]}
+        res = targets.score_spec(spec, vec, files)
+        rows = [{"path": str(f), "score": r["score"], "components": r["components"], "scores": r["scores"], "advice": r["advice"], "misses": r["misses"]}
                 for f, r in zip(files, res)]
         rows.sort(key=lambda r: -r["score"])
         if a.json:
             print(json.dumps(rows, indent=1))
         else:
             for r in rows:
-                print(f"{r['score']:+7.2f}  {r['path']}  {r['advice']}")
+                extra = "".join(f"  {k}={v:.3g}" for k, v in sorted(r["scores"].items()))
+                print(f"{r['score']:+7.2f}{extra}  {r['path']}  {r['advice']}")
+    elif a.cmd == "packs":
+        _packs(ap, a.do, a.what)
     elif a.cmd == "synth-sweep":
         from .synth import sweep_archive
         sweep_archive(Path(a.out), a.count, a.seed)

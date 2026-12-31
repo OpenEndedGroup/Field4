@@ -1,15 +1,42 @@
 """In-memory view of everything: id order, embedding matrices, scalar table, derived novelty."""
 
 import json
+import re
 import threading
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from . import config, db
-from .axes import COSINE, K_NOVELTY, STATS_SPACE_AXES
+from . import config, db, packs
+from .axes import AXES, COSINE, K_NOVELTY, STATS_SPACE_AXES
+from .features import PATCH_SPACE
+from .findcache import model as model_id
 from .reference import stats_space
+
+
+def _space_dir(space: str) -> Path:
+    """Where a built-in space's vectors live. model.txt in it names the model they came from; when that is
+    not the model in use, the directory is set aside as <space>@<model> and one kept from before returns."""
+    want = model_id(PATCH_SPACE if space == "patches" else space)
+    slug = lambda m: f"{space}@{re.sub(r'[^A-Za-z0-9._-]+', '-', m)}"
+    d = config.EMB / space
+    mark = d / "model.txt"
+    if d.is_dir() and mark.is_file() and mark.read_text().strip() != want:
+        d.rename(config.EMB / slug(mark.read_text().strip()))
+    if not d.is_dir() and (config.EMB / slug(want)).is_dir():
+        (config.EMB / slug(want)).rename(d)
+    d.mkdir(parents=True, exist_ok=True)
+    if not mark.is_file():
+        mark.write_text(want + "\n")  # new, or from before models were recorded
+    return d
+
+
+def _write(space, batch, ids, mat):
+    d = _space_dir(space)
+    part = len(list(d.glob(f"{batch:06d}_*.ids.npy")))
+    np.save(d / f"{batch:06d}_{part:03d}.ids.npy", ids)
+    np.save(d / f"{batch:06d}_{part:03d}.npy", mat)
 
 
 class Store:
@@ -20,6 +47,8 @@ class Store:
         self.emb: dict[str, np.ndarray] = {}
         self.patches: np.ndarray | None = None
         self.patch_ids = np.zeros(0, dtype=np.int64)
+        self.packs: dict[str, packs.Pack] = {}      # active packs whose results are loaded
+        self.scores: dict[str, np.ndarray] = {}     # scalar pack name -> value per image
         self.derived: dict[str, np.ndarray] = {}
         self._table = None
         self._gpu = {}
@@ -29,9 +58,8 @@ class Store:
         config.ensure_dirs()
         with self.lock:
             per_space = {}
-            for sd in sorted(config.EMB.iterdir()) if config.EMB.exists() else []:
-                if not sd.is_dir():
-                    continue
+            for space in sorted({d.name.split("@")[0] for d in config.EMB.iterdir() if d.is_dir()}):
+                sd = _space_dir(space)
                 ids, mats = [], []
                 for f in sorted(sd.glob("*.ids.npy")):
                     m = f.with_name(f.name.replace(".ids.npy", ".npy"))
@@ -43,6 +71,9 @@ class Store:
             rows = db.q("SELECT id FROM images ORDER BY id")
             self.ids = np.array([r["id"] for r in rows], dtype=np.int64)
             pos = {int(i): k for k, i in enumerate(self.ids)}
+            for name in list(self.packs):
+                self.drop_pack(name)
+            self.emb, self.patches, self.patch_ids = {}, None, np.zeros(0, dtype=np.int64)
             for space, (ids, mat) in per_space.items():
                 if space == "patches":
                     order = np.argsort(ids)
@@ -54,22 +85,81 @@ class Store:
                     if int(i) in pos:
                         full[pos[int(i)]] = row
                 self.emb[space] = full
+            for p in packs.scan()[0].values():
+                ids, values = packs.cached(p)
+                if len(ids):
+                    self.set_pack(p, ids, values)
+            self._changed()
+
+    # ------------------------------------------------------------ packs and refills
+    def set_pack(self, pack, ids, values):
+        """Load a pack's results, replacing any under its name."""
+        with self.lock:
+            self.drop_pack(pack.name)
+            full = np.full((len(self.ids),) + values.shape[1:], np.nan, np.float32)
+            at = np.searchsorted(self.ids, ids)
+            ok = at < len(self.ids)
+            ok[ok] = self.ids[at[ok]] == ids[ok]
+            full[at[ok]] = values[ok]
+            if pack.kind == "scalar":
+                self.scores[pack.name] = full
+                AXES[pack.axis] = pack.meaning
+            else:
+                self.emb[pack.name] = full
+                if pack.cosine:
+                    COSINE.add(pack.name)
+            self.packs[pack.name] = pack
+            self._changed()
+
+    def drop_pack(self, name):
+        with self.lock:
+            p = self.packs.pop(name, None)
+            if p is None:
+                return
+            if p.kind == "scalar":
+                del self.scores[name]
+                AXES.pop(p.axis, None)
+            else:
+                del self.emb[name]
+                COSINE.discard(name)
+            self._changed()
+
+    def missing(self, space) -> list[int]:
+        """Images with no vector in a built-in space."""
+        if space == "stats":
+            return []
+        m = self.emb.get(space)
+        gone = np.ones(len(self.ids), bool) if m is None else np.isnan(m[:, 0])
+        return self.ids[gone].tolist()
+
+    def fill(self, ids, emb, patches):
+        """Vectors computed later for images already here. Call touch() when done."""
+        with self.lock:
+            at = np.searchsorted(self.ids, ids)
+            for space, mat in emb.items():
+                _write(space, 0, ids, mat.astype(np.float32))
+                old = self.emb.get(space)
+                if old is None or old.shape[1] != mat.shape[1]:
+                    old = self.emb[space] = np.full((len(self.ids), mat.shape[1]), np.nan, np.float32)
+                old[at] = mat
+            if patches is not None:
+                _write("patches", 0, ids, patches.astype(np.float16))
+                keep = ~np.isin(self.patch_ids, ids)
+                self.patches = patches.astype(np.float16) if self.patches is None else np.concatenate([self.patches[keep], patches.astype(np.float16)])
+                self.patch_ids = np.concatenate([self.patch_ids[keep], ids])
+                order = np.argsort(self.patch_ids)
+                self.patch_ids, self.patches = self.patch_ids[order], self.patches[order]
+
+    def touch(self):
+        with self.lock:
             self._changed()
 
     def append(self, batch: int, ids: np.ndarray, emb: dict, patches):
         with self.lock:
             for space, mat in emb.items():
-                d = config.EMB / space
-                d.mkdir(parents=True, exist_ok=True)
-                part = len(list(d.glob(f"{batch:06d}_*.ids.npy")))
-                np.save(d / f"{batch:06d}_{part:03d}.ids.npy", ids)
-                np.save(d / f"{batch:06d}_{part:03d}.npy", mat.astype(np.float32))
+                _write(space, batch, ids, mat.astype(np.float32))
             if patches is not None:
-                d = config.EMB / "patches"
-                d.mkdir(parents=True, exist_ok=True)
-                part = len(list(d.glob(f"{batch:06d}_*.ids.npy")))
-                np.save(d / f"{batch:06d}_{part:03d}.ids.npy", ids)
-                np.save(d / f"{batch:06d}_{part:03d}.npy", patches.astype(np.float16))
+                _write("patches", batch, ids, patches.astype(np.float16))
             n0 = len(self.ids)
             self.ids = np.concatenate([self.ids, ids])
             for space, mat in emb.items():
@@ -80,6 +170,8 @@ class Store:
             for space in list(self.emb):
                 if space not in emb:
                     self.emb[space] = np.concatenate([self.emb[space], np.full((len(ids), self.emb[space].shape[1]), np.nan, np.float32)])
+            for name, v in self.scores.items():
+                self.scores[name] = np.concatenate([v, np.full(len(ids), np.nan, np.float32)])
             if patches is not None:
                 self.patch_ids = np.concatenate([self.patch_ids, ids])
                 self.patches = patches.astype(np.float16) if self.patches is None else np.concatenate([self.patches, patches.astype(np.float16)])
@@ -90,11 +182,14 @@ class Store:
         ids = set(int(i) for i in ids)
         with self.lock:
             db.conn().executemany("DELETE FROM images WHERE id=?", [(i,) for i in ids])
+            db.conn().executemany("DELETE FROM labels WHERE image=?", [(i,) for i in ids])
             db.conn().commit()
             keep = np.array([int(i) not in ids for i in self.ids])
             self.ids = self.ids[keep]
             for s in self.emb:
                 self.emb[s] = self.emb[s][keep]
+            for s in self.scores:
+                self.scores[s] = self.scores[s][keep]
             if self.patches is not None:
                 pk = np.array([int(i) not in ids for i in self.patch_ids])
                 self.patch_ids, self.patches = self.patch_ids[pk], self.patches[pk]
@@ -138,6 +233,8 @@ class Store:
                             if col is None:
                                 col = cat[k] = [None] * n
                             col[i] = str(v)
+            for name, v in self.scores.items():
+                num[f"score.{name}"] = v.astype(np.float64)
             self._table = {"ids": [int(r["id"]) for r in rows], "num": num, "cat": cat}
             return self._table
 

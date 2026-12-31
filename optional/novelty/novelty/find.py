@@ -5,7 +5,7 @@
     novelty find tonight/ 'nov.dino_norm > 0.25' --against last-week/ --contact-sheet new.jpg
 
 The expression is evaluated in stages, cheapest first: recipe fields, then the handcrafted measures, then one
-embedding model at a time. Each stage runs only for images whose answer still depends on it, and everything
+embedding model or pack at a time. Each stage runs only for images whose answer still depends on it, and everything
 measured is kept in a cache keyed by content (findcache.py).
 """
 
@@ -14,6 +14,7 @@ import contextlib
 import fnmatch
 import json
 import os
+import re
 import sys
 import traceback
 import warnings
@@ -23,10 +24,10 @@ from pathlib import Path
 
 import numpy as np
 
-from . import config, expr, findcache, reference, sources, targetscore
-from .axes import AXES, SPACES, STATS_SPACE_AXES
+from . import config, expr, findcache, packs, reference, sources, targetscore
+from .axes import AXES, COSINE, SPACES, STATS_SPACE_AXES
 
-STAGES = ("stats",) + SPACES  # cheapest first
+STAGES = ("stats",) + SPACES  # cheapest first; packs come after them
 CHUNK = 32
 KEEP_PIXELS = 2048  # decoded 256² images held for the next stage (400 MB); past that they are read again
 SHEET_MAX = 200
@@ -43,19 +44,31 @@ def note(msg):
 
 # ---------------------------------------------------------------- images and what is known about them
 
-class Images:
-    """Files on disk, measured on demand through the cache."""
+class PerStage(dict):
+    """stage -> something, made when first asked for: a target package can bring stages of its own."""
 
-    def __init__(self, paths, cache, pool, label=""):
-        self.paths, self.cache, self.pool, self.label = paths, cache, pool, label
+    def __init__(self, make):
+        super().__init__()
+        self.make = make
+
+    def __missing__(self, stage):
+        self[stage] = v = self.make()
+        return v
+
+
+class Images:
+    """Files on disk, measured on demand through the cache. packs: the stages that are packs, by stage name."""
+
+    def __init__(self, paths, cache, pool, packs, label=""):
+        self.paths, self.cache, self.pool, self.packs, self.label = paths, cache, pool, packs, label
         self.sha = cache.hashes(paths, pool)
         self.bad = np.array([s is None for s in self.sha], bool)
         n = len(paths)
-        self.have = {s: self.bad.copy() for s in STAGES}
+        self.have = PerStage(lambda: self.bad.copy())
         self.stats = [{} for _ in range(n)]
         self.emb = {}
         self.pixels = {}
-        self.count = {s: {"cached": 0, "measured": 0} for s in STAGES}
+        self.count = PerStage(lambda: {"cached": 0, "measured": 0})
         for i in np.flatnonzero(self.bad):
             note(f"can't read {paths[i]}")
 
@@ -65,13 +78,16 @@ class Images:
         by_sha = {}
         for i in rows:
             by_sha.setdefault(self.sha[i], []).append(i)
-        hit = self.cache.get(stage, list(by_sha))
+        pack = self.packs.get(stage)
+        at = findcache.pack_version(pack) if pack else findcache.version(stage)
+        hit = self.cache.get(stage, at, list(by_sha))
         self._store(stage, hit, by_sha)
         self.count[stage]["cached"] += sum(len(by_sha[s]) for s in hit)
         todo = [(s, ix[0]) for s, ix in by_sha.items() if s not in hit]
-        chunks = [todo[i:i + CHUNK] for i in range(0, len(todo), CHUNK)]
+        size = min(CHUNK, pack.spec["model"].get("batch", CHUNK)) if pack else CHUNK
+        chunks = [todo[i:i + size] for i in range(0, len(todo), size)]
         ahead, done = deque(), 0
-        load = lambda chunk: [(s, i, self.pool.submit(self._read, s, i)) for s, i in chunk]
+        load = lambda chunk: [(s, i, self.pool.submit(self._read, s, i, pack)) for s, i in chunk]
         for k, chunk in enumerate(chunks):
             while len(ahead) < 2 and k + len(ahead) < len(chunks):
                 ahead.append(load(chunks[k + len(ahead)]))
@@ -87,10 +103,10 @@ class Images:
                             m[j] = True
             if got:
                 values = self._measure(stage, got)
-                self.cache.put(stage, values)
+                self.cache.put(stage, at, values)
                 self._store(stage, values, by_sha)
                 self.count[stage]["measured"] += sum(len(by_sha[s]) for s in values)
-            for s, arr, size in got:
+            for s, arr, size in got if pack is None else ():
                 if keep and len(self.pixels) < KEEP_PIXELS:
                     self.pixels[s] = (arr, size)
                 elif not keep:
@@ -99,7 +115,10 @@ class Images:
             if sys.stderr.isatty():
                 print(f"\r{self.label}{stage} {done}/{len(todo)} ", end="\n" if done == len(todo) else "", file=sys.stderr, flush=True)
 
-    def _read(self, sha, i):
+    def _read(self, sha, i, pack=None):
+        if pack:  # its own size and framing, from the original
+            im, w, h = sources.load(self.paths[i], pack.spec["input"]["size"])
+            return packs.prepare(im, pack.spec["input"]), (w, h)
         if sha in self.pixels:
             return self.pixels[sha]
         im, w, h = sources.load(self.paths[i])
@@ -108,21 +127,32 @@ class Images:
 
     def _measure(self, stage, got) -> dict:
         os.environ.setdefault("HF_HUB_VERBOSITY", "error")
+        pack = self.packs.get(stage)
         # model libraries chat: stdout is for results, and stderr for what the caller can act on
         with contextlib.redirect_stdout(sys.stderr), warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            res = self._compute([a for _, a, _ in got], stage)
+            res = self._compute([a for _, a, _ in got], stage, pack)
+        if pack:
+            return {s: np.atleast_1d(v) for (s, _, _), v in zip(got, res)}
         if stage != "stats":
             return {s: v for (s, _, _), v in zip(got, res["emb"][stage])}
         return {s: {**{k: v if np.isfinite(v) else None for k, v in st.items()}, "aspect": w / max(1, h), "width": w, "height": h}
                 for (s, _, (w, h)), st in zip(got, res["stats"])}
 
     @staticmethod
-    def _compute(arrs, stage):
+    def _compute(arrs, stage, pack=None):
         """One batch, tried again if the GPU drops it (macOS kills GPU work that makes the display stutter), then on the CPU."""
         from . import embed, features
-        work = lambda: features.compute(arrs, [] if stage == "stats" else [stage], want_stats=stage == "stats", want_patches=False)
-        if config.WORKER or config.device().type == "cpu":
+
+        def work():
+            if pack is None:
+                return features.compute(arrs, [] if stage == "stats" else [stage], want_stats=stage == "stats", want_patches=False)
+            try:
+                return packs.run_split(pack, arrs)
+            except (OSError, ValueError, ImportError) as e:  # no weights, a wrong checksum, a package that isn't here
+                raise Usage(f"pack {pack.name}: {e}") from None
+
+        if config.WORKER and pack is None or config.device().type == "cpu":
             return work()
         for _ in range(2):
             try:
@@ -132,6 +162,7 @@ class Images:
         note(f"the GPU failed twice ({why}); carrying on with the CPU")
         os.environ["NOVELTY_DEVICE"] = "cpu"
         embed._models.clear()
+        packs.close()
         return work()
 
     def _store(self, stage, values, by_sha):
@@ -155,10 +186,10 @@ class Images:
 # ---------------------------------------------------------------- the reference set behind nov.* and front.*
 
 class LocalReference:
-    def __init__(self, places, cache, pool):
+    def __init__(self, places, cache, pool, packs):
         self.corpora = [p for p in places if reference.is_corpus(p)]
         files = [f for p in places if p not in self.corpora for f, _, _ in sources.discover(str(p))[1]]
-        self.images = Images(list(dict.fromkeys(files)), cache, pool, "reference ")
+        self.images = Images(list(dict.fromkeys(files)), cache, pool, packs, "reference ")
         self.name = ", ".join(map(str, places))
         self.sets = {}
         if not files and not self.corpora:
@@ -169,7 +200,7 @@ class LocalReference:
             self.images.ensure(space, np.ones(len(self.images.paths), bool))
             ok = np.flatnonzero(~self.images.bad)
             parts = [([self.images.sha[i] for i in ok], self.images.vectors(space)[ok])] if len(ok) else []
-            parts += [reference.read_corpus(c, space) for c in self.corpora]
+            parts += [reference.read_corpus(c, space, findcache.model(space), self.images.packs.get(space)) for c in self.corpora]
             sha, mats, seen = [], [], set()
             for shas, mat in parts:  # the same picture in two places is one reference image
                 keep = [k for k, s in enumerate(shas) if not (s in seen or seen.add(s))]
@@ -183,19 +214,23 @@ class LocalReference:
     def distances(self, space, Q, q_sha):
         sha, X = self.load(space)
         if X.shape[1] != Q.shape[1]:
-            raise Usage(f"--against {self.name}: its {space} vectors come from a different model than {findcache.model(space)}")
+            raise Usage(f"--against {self.name}: its {space} vectors come from a different model than {model_of(space, self.images.packs)}")
         return reference.nearest(space, Q, X, q_sha, sha)
 
 
 class ServerReference:
-    def __init__(self, url):
-        self.name = url
+    def __init__(self, url, packs):
+        self.name, self.packs = url, packs
 
     def distances(self, space, Q, q_sha):
-        return reference.ask_server(self.name, space, Q, q_sha, findcache.model(space))
+        return reference.ask_server(self.name, space, Q, q_sha, model_of(space, self.packs))
 
 
-def choose_reference(against, needed_by, cache, pool):
+def model_of(space, packs) -> str:
+    return packs[space].key if space in packs else findcache.model(space)
+
+
+def choose_reference(against, needed_by, cache, pool, packs):
     """What --against names, else the explorer's corpus if one is running."""
     urls = [a for a in against if a.startswith(("http://", "https://"))]
     if urls and len(against) > 1:
@@ -204,11 +239,11 @@ def choose_reference(against, needed_by, cache, pool):
         for a in against:
             if not Path(a).expanduser().exists():
                 raise Usage(f"--against {a}: no such file or directory")
-        return LocalReference([Path(a).expanduser() for a in against], cache, pool)
+        return LocalReference([Path(a).expanduser() for a in against], cache, pool, packs)
     url = (urls[0] if urls else os.environ.get("NOVELTY_URL") or "http://127.0.0.1:8077").rstrip("/")
     n = reference.server_images(url)
     if n:
-        return ServerReference(url)
+        return ServerReference(url, packs)
     why = f"no explorer answers at {url}" if n is None else f"the explorer at {url} holds no images"
     raise Usage(f"{needed_by} is unavailable: it is a distance to a reference set, and {why}"
                 + ("" if urls else ". Pass --against with a folder of earlier renders, a novelty data directory or an explorer's address"))
@@ -219,31 +254,63 @@ def choose_reference(against, needed_by, cache, pool):
 class Query:
     def __init__(self, items, opt, cache, pool):
         self.opt, self.cache, self.pool = opt, cache, pool
-        self.images = Images([p for p, _, _ in items], cache, pool)
+        self.packs = {}     # stage -> Pack: an embedding under its name, a score under its axis
+        for p in packs.scan()[0].values():
+            self.add_pack(p, p.axis if p.kind == "scalar" else p.name)
+        self.spaces = SPACES + tuple(s for s in self.packs if not s.startswith("score."))
+        self.spec = None
+        if opt.target:
+            self.open_target()
+        self.images = Images([p for p, _, _ in items], cache, pool, self.packs)
         self.n = len(items)
         self.meta = [m for _, m, _ in items]
         self.numbers = {k for m in self.meta for k, v in m.items() if isinstance(v, (int, float))}
-        self.names = set(AXES) | set(SIZES) | {"like", "target"} | {f"{f}.{s}" for f in ("nov", "front") for s in STAGES} | self.numbers
+        self.names = (set(AXES) | set(SIZES) | {"like", "target"} | self.numbers | {s for s in self.packs if s.startswith("score.") and " " not in s}
+                      | {f"{f}.{s}" for f in ("nov", "front") for s in ("stats",) + self.spaces}
+                      | {f"learned.{n}" for n in (self.spec or {}).get("heads", ())})
         self.cols = {}      # name -> (values, known)
         self.nodes = {}     # d(...) text -> node
         self.refs = {}
         self.reference = None
-        self.spec = None
         self.scored = [None] * self.n
         self.last_stage = "stats"
+
+        if opt.space not in self.spaces:
+            raise Usage(f"--space {opt.space}: the spaces are {', '.join(self.spaces)}")
+        if opt.target:
+            lost = [a for a in self.spec["ranges"] if a not in self.names]
+            if lost:
+                note(f"--target {opt.target}: these images have no {', '.join(lost)}; those ranges are not scored")
+
+    def add_pack(self, pack, stage):
+        self.packs[stage] = pack
+        if pack.cosine:
+            COSINE.add(pack.name)
 
     def parse(self, src):
         texts = {k for m in self.meta for k, v in m.items() if isinstance(v, str)} - self.names
         try:
-            ast = expr.parse(src, self.names)
+            ast = expr.parse(src, self.names, self.spaces)
         except expr.ExprError as e:
             for k in texts:
                 if f"unknown axis {k}" in str(e):
                     raise Usage(f"{k} is text, and expressions compare numbers") from None
+            if m := re.search(r"unknown axis (learned|score)\.(\w+)", str(e)):
+                raise Usage(self.why_no(*m.groups())) from None
             raise
         for name, node in expr.columns(ast).items():
             self.declare(name, node)
         return ast
+
+    def why_no(self, kind, n):
+        if kind == "learned":
+            if not self.opt.target:
+                return f"learned.{n} needs --target with an exported package, which carries the scores learned by then"
+            return f"learned.{n}: {self.opt.target} carries " + (", ".join(f"learned.{h}" for h in self.spec["heads"]) or "no learned score")
+        if (packs.SHIPPED / n / packs.FILENAME).is_file():
+            return f"score.{n}: that pack is not installed; `novelty packs add {n}` installs it"
+        why = next((e for d, e in packs.scan()[1].items() if Path(d).name == n), None)
+        return f"score.{n}: " + (f"that pack can't be used: {why}" if why else f"no such pack in {packs.home()}")
 
     def declare(self, name, node=None):
         """Make a column known to the query, checking that what it needs was given."""
@@ -257,31 +324,69 @@ class Query:
         if name == "target":
             if not self.opt.target:
                 raise Usage("`target` needs --target package/")
-            self.open_target()
         if name.startswith(("nov.", "front.")) and self.reference is None:
-            self.reference = choose_reference(self.opt.against, name, self.cache, self.pool)
+            self.reference = choose_reference(self.opt.against, name, self.cache, self.pool, self.packs)
         for s in self.stages(name):
-            self.last_stage = max(self.last_stage, s, key=STAGES.index)
+            self.last_stage = max(self.last_stage, s, key=self.order)
         if name in self.numbers and name not in AXES:
             v = np.array([m.get(name) if isinstance(m.get(name), (int, float)) else np.nan for m in self.meta], float)
             self.cols[name] = (v, np.ones(self.n, bool))
+
+    def order(self, stage) -> int:
+        return STAGES.index(stage) if stage in STAGES else len(STAGES) + list(self.packs).index(stage)
 
     def open_target(self):
         try:
             self.spec, self.vectors = targetscore.open_package(Path(self.opt.target).expanduser())
         except (OSError, ValueError, KeyError) as e:
             raise Usage(f"--target {self.opt.target}: not a target package ({e})") from None
-        self.target_spaces = targetscore.spaces_needed(self.spec)
-        for s in self.target_spaces:
-            if s not in SPACES or not any(k.startswith(f"{s}__") or k == "text" for k in self.vectors):
-                raise Usage(f"--target {self.opt.target}: it scores in the {s} space, which can't be done outside the explorer")
-        lost = [a for a in self.spec["ranges"] if a not in AXES and a not in self.numbers]
-        if lost:
-            note(f"--target {self.opt.target}: these images have no {', '.join(lost)}; those ranges are not scored")
+        if "stats" in targetscore.needs(self.spec, [])[0]:
+            raise Usage(f"--target {self.opt.target}: it scores in the stats space, which can't be done outside the explorer")
+        self.heads = {}         # learned score -> its head, once something asks for it
+        self.target_packs = {}  # pack name -> the stage that runs the package's version of it
+        for n in targetscore.wanted(self.spec):
+            self.head(n)
+        self.use_packs(targetscore.needs(self.spec, [])[1])
+
+    def use_packs(self, names):
+        """Find the packs the target package was made with. One that differs from what is installed gets a stage of its own."""
+        try:
+            for n, p in packs.resolve(self.spec, set(names) - set(self.target_packs)).items():
+                stage = p.axis if p.kind == "scalar" else n
+                if stage in self.packs and self.packs[stage].key != p.key:
+                    stage = f"{stage} (target)"
+                self.target_packs[n] = stage
+                self.add_pack(p, stage)
+        except packs.Missing as e:
+            raise Usage(f"--target {self.opt.target}: {e}") from None
+
+    def head(self, n):
+        if n not in self.heads:
+            self.use_packs(targetscore.needs({**self.spec, "ranges": {}}, [n])[1])
+            self.heads[n] = targetscore.head_of(self.spec, self.vectors, n)
+        return self.heads[n]
+
+    def head_stages(self, n) -> list[str]:
+        h = self.head(n)
+        return ((["stats"] if any(not a.startswith("score.") for a in h["axes"]) else [])
+                + [self.target_packs.get(s, s) for s in h["spaces"]] + [self.target_packs[a[6:]] for a in h["axes"] if a.startswith("score.")])
+
+    def for_target(self, i, spaces, axes):
+        """({axis: value}, {space: vector}) of image i, as the target package names them."""
+        im = self.images
+        st = {**self.meta[i], **im.stats[i]}
+        for a in axes:
+            if a.startswith("score.") and a[6:] in self.target_packs:
+                st[a] = float(im.emb[self.target_packs[a[6:]]][i, 0])
+        return st, {s: im.emb[self.target_packs.get(s, s)][i] for s in spaces}
 
     def stages(self, name) -> list[str]:
         if name in self.nodes:
             return [self.space_of(self.nodes[name])]
+        if name in self.packs:
+            return [name]
+        if name.startswith("learned."):
+            return self.head_stages(name[8:])
         if name in AXES or name in SIZES:
             return ["stats"]
         if name.startswith(("nov.", "front.")):
@@ -289,7 +394,9 @@ class Query:
         if name == "like":
             return [self.opt.space]
         if name == "target":
-            return (["stats"] if self.spec["ranges"] else []) + self.target_spaces
+            spaces, used = targetscore.needs(self.spec, [])
+            own = (["stats"] if self.spec["ranges"] else []) + sorted(spaces) + [self.target_packs[n] for n in used]
+            return list(dict.fromkeys(own + [s for n in targetscore.wanted(self.spec) for s in self.head_stages(n)]))
         return []
 
     def space_of(self, node):
@@ -316,7 +423,7 @@ class Query:
                 if miss.any():
                     lack[s] = lack.get(s, False) | miss
         if lack:
-            stage = min(lack, key=STAGES.index)
+            stage = min(lack, key=self.order)
             self.images.ensure(stage, lack[stage], keep=stage != self.last_stage)
         for name, rows in want.items():
             v, known = self.cols[name]
@@ -343,14 +450,22 @@ class Query:
         elif name == "like":
             out[ok] = -self.to_paths(self.opt.space, self.opt.like, ix).mean(1)
         elif name == "target":
+            heads = {n: self.head(n) for n in targetscore.wanted(self.spec)}
+            spaces, used = targetscore.needs(self.spec, heads)
+            spaces |= {n for n in used if self.packs[self.target_packs[n]].kind == "embedding"}
             for i in ix:
-                self.scored[i] = targetscore.score_measures(self.spec, self.vectors, {**self.meta[i], **im.stats[i]},
-                                                            {s: im.emb[s][i] for s in self.target_spaces})
+                self.scored[i] = targetscore.score_measures(self.spec, self.vectors, *self.for_target(i, spaces, [f"score.{n}" for n in used - spaces]), heads)
             out[ok] = [self.scored[i]["score"] for i in ix]
         elif name.startswith(("nov.", "front.")):
             space = name.split(".", 1)[1]
             nov, front = self.reference.distances(space, im.vectors(space)[ix], [im.sha[i] for i in ix])
             out[ok] = nov if name.startswith("nov.") else front
+        elif name in self.packs:
+            out[ok] = im.emb[name][ix, 0]
+        elif name.startswith("learned."):
+            h = self.head(name[8:])
+            st, emb = zip(*(self.for_target(i, h["spaces"], h["axes"]) for i in ix))
+            out[ok] = targetscore.sigmoid(targetscore.apply_head(h, {s: np.stack([e[s] for e in emb]) for s in h["spaces"]}, st))
         else:
             out[ok] = [reference._num(im.stats[i].get(name)) for i in ix]
         return out
@@ -362,7 +477,7 @@ class Query:
             for p in paths:
                 if not Path(p).expanduser().is_file():
                     raise Usage(f"{p}: no such image")
-            r = Images([Path(p).expanduser().resolve() for p in paths], self.cache, self.pool, "reference ")
+            r = Images([Path(p).expanduser().resolve() for p in paths], self.cache, self.pool, self.packs, "reference ")
             r.ensure(space, np.ones(len(paths), bool))
             if r.bad.any():
                 raise Usage(f"{paths[int(np.argmax(r.bad))]}: can't read it")
@@ -439,6 +554,8 @@ def parser():
   lane.count > 5000                       a render's recipe, or fields of a sidecar .json
   nov.dino_norm > 0.25                    distance to --against, or to a running explorer's corpus
   like, target                            the scores --like and --target give
+  score.aesthetic > 5                     a pack's score (see `novelty packs`)
+  learned.like > 0.8                      a score learned from your picks, from the --target package
   novelty find --axes lists every axis.
 
 exit status
@@ -447,7 +564,7 @@ exit status
     ap.add_argument("-e", "--expr", metavar="EXPR", help="the expression, when it could be mistaken for a path")
     r = ap.add_argument_group("ranking (best first; otherwise results are in path order)")
     r.add_argument("--like", action="append", metavar="IMAGE", help="rank by similarity to this image (repeat for several)")
-    r.add_argument("--space", default="dino_norm", choices=SPACES, help="the space for --like and d() (default dino_norm)")
+    r.add_argument("--space", default="dino_norm", help="the space for --like and d(): a built-in one or an embedding pack (default dino_norm)")
     r.add_argument("--target", metavar="PKG", help="rank by an exported target package (folder or zip)")
     r.add_argument("--sort", metavar="EXPR", help="rank by any expression, highest first")
     r.add_argument("--top", type=int, metavar="N", help="only the first N matches")
@@ -527,6 +644,8 @@ def run(opt) -> int:
         sort = q.parse(opt.sort or ("like" if opt.like else "target")) if opt.sort or opt.like or opt.target else None
         extra = [a for a in sorted(q.names) if any(fnmatch.fnmatchcase(a, g) for g in opt.show)
                  and not a.startswith(("nov.", "front.")) and a not in ("like", "target")]
+        # `*` stays cheap: a model's score has to be asked for by name
+        extra = [a for a in extra if not a.startswith(("score.", "learned.")) or any(g.startswith(a.split(".")[0]) for g in opt.show)]
         for a in extra:
             q.declare(a)
         if not items:
@@ -564,7 +683,7 @@ def run(opt) -> int:
                 r["score"] = float(score[i])
             r["values"] = values(i)
             if q.scored[i]:
-                r["target"] = {k: q.scored[i][k] for k in ("components", "advice")}
+                r["target"] = {k: q.scored[i][k] for k in ("components", "scores", "advice")}
             if opt.explain:
                 r["terms"] = [explain_term(q, t, vals, i) for t in flat(ast, "&&")] if ast else []
             return r
@@ -625,7 +744,7 @@ def print_explained(q, rows, best, record):
 def print_plan(q, total, opt):
     """What it cost, on stderr: how many images each stage was run for."""
     print(f"\n{total} of {q.n} matched", file=sys.stderr)
-    for s in STAGES:
+    for s in sorted({*STAGES, *q.packs}, key=q.order):
         c = q.images.count[s]
         if c["cached"] or c["measured"] or s in {x for n in q.cols for x in q.stages(n)}:
             skipped = q.n - int((q.images.have[s]).sum())
@@ -649,9 +768,12 @@ def draw_sheet(opt, tiles):
 
 def list_axes(items) -> int:
     fields = sorted({k for _, m, _ in items for k, v in m.items() if isinstance(v, (int, float))})
-    rows = [(k, f"{label}: {low} ↔ {high}") for k, (label, low, high) in AXES.items()] + [(k, "pixels") for k in SIZES]
+    found = list(packs.scan()[0].values())
+    axes = {**AXES, **{p.axis: p.meaning for p in found if p.kind == "scalar"}}
+    rows = [(k, f"{label}: {low} ↔ {high}") for k, (label, low, high) in axes.items()] + [(k, "pixels") for k in SIZES]
+    rows += [("learned.<name>", "a score learned from your picks, carried by the package --target names")]
     rows += [("nov.<space>", "mean distance to the 5 nearest reference images"), ("front.<space>", "distance to the nearest one"),
-             ("<space>", ", ".join(STAGES))] + [(k, "from the render's recipe or sidecar") for k in fields]
+             ("<space>", ", ".join(STAGES + tuple(p.name for p in found if p.kind == "embedding")))] + [(k, "from the render's recipe or sidecar") for k in fields]
     w = max(len(k) for k, _ in rows)
     for k, v in rows:
         print(f"{k:<{w}}  {v}")

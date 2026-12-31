@@ -336,7 +336,7 @@ class LikeTheExplorer(Fresh):
              "ranges": {"norm.edge": [0.04, 0.05], "raw.sat": [0, 0.1]}}
         pkg = targets.export(t)
         files = [Path(p) for p in self.path]
-        want = [x["score"] for x in targets.score_spec(*targets.load_spec(pkg), targets.load_arrays(files))]
+        want = [x["score"] for x in targets.score_spec(*targets.load_spec(pkg), files)]
         for p in (pkg, f"{pkg}.zip"):
             r = rows("sweep", "--target", p)
             self.assertEqual([x["score"] for x in r], sorted((x["score"] for x in r), reverse=True))

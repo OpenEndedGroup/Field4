@@ -75,6 +75,10 @@ CREATE TABLE IF NOT EXISTS measures (space TEXT, version TEXT, sha1 TEXT, data B
 """
 
 
+def pack_version(pack) -> str:
+    return f"{pack.key}:{_digest((READING,))}"
+
+
 class Cache:
     def __init__(self, path: Path | None):
         """path None: nothing is kept."""
@@ -127,13 +131,14 @@ class Cache:
             self.db.executemany("INSERT OR REPLACE INTO files VALUES (?,?,?)", [(names[i], stamps[i], out[i]) for i in todo if out[i]])
         return out
 
-    def get(self, space: str, shas: list[str]) -> dict:
-        """sha1 -> value, for those already measured: a dict of axes for stats, a vector for an embedding."""
-        rows = self._lookup("SELECT sha1, data FROM measures WHERE space=? AND version=? AND sha1", [space, version(space)], shas)
+    def get(self, space: str, at: str, shas: list[str]) -> dict:
+        """sha1 -> value, for those already measured at a version: a dict of axes for stats, a vector for an
+        embedding, a vector of one for a pack's score."""
+        rows = self._lookup("SELECT sha1, data FROM measures WHERE space=? AND version=? AND sha1", [space, at], shas)
         return {s: json.loads(d) if space == "stats" else np.frombuffer(d, np.float32) for s, (d,) in rows.items()}
 
-    def put(self, space: str, values: dict):
+    def put(self, space: str, at: str, values: dict):
         blob = (lambda v: json.dumps(v).encode()) if space == "stats" else (lambda v: np.asarray(v, np.float32).tobytes())
         with self.db:
             self.db.executemany("INSERT OR REPLACE INTO measures VALUES (?,?,?,?)",
-                                [(space, version(space), s, blob(v)) for s, v in values.items()])
+                                [(space, at, s, blob(v)) for s, v in values.items()])
