@@ -193,8 +193,8 @@ The first time a chat in a document stores a picture in a session, Field deletes
 The saved box states in `ai4_blobs/state` are read as well, unpacked, in case one holds the text of a chat. When a
 sweep removes anything, the server log (channel `info,save`) says how many files, which ones and how many megabytes.
 
-So the folder shrinks only as the backups that named a picture age out. To see what would go, or to run it
-yourself from a box, call `pruneAiPictures`; it reports and deletes nothing unless you pass `dryRun = false`:
+A picture named by a backup stays until that backup ages out. To see what a sweep would remove, call
+`pruneAiPictures` from a box; it reports what would be removed and deletes nothing unless you pass `dryRun = false`:
 
 ```diffstatic {data-lang=kotlin}
 println(thisBox.pruneAiPictures())
@@ -226,9 +226,8 @@ A chat file written before this change names its pictures `ai4img:...`; Field re
 relative link the next time the chat is saved. In `document.md` the chat is not shown as Markdown, so
 there is nothing to draw. The files in `ai4_blobs` open anywhere.
 
-Opening a turn used to send the browser the whole chat again, pictures included, before the reply began to
-stream. Now it sends only what the panel does not already show, after the panel has checked that it
-holds the same start; if it does not, it asks for the chat whole, as before.
+When you open a turn, the panel checks that it has the start of the chat and fetches only what it is
+missing. If the starts differ, it fetches the whole chat.
 
 [`AiImageBlobs`](reference/ai4.md#aiimageblobs-kt-aiimageblobs) does the conversion, and its
 documentation says when it refuses to make one.
