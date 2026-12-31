@@ -54,3 +54,5 @@ the coloured figure with the cat on it from a screenshot. It stops reading once 
 - `tools/explainer_pages.py check` holds the page's fences and both capture transcripts equal to the talk's boxes.
 - A figure whose `draw()` takes a while can finish an old picture after a control has asked for a new one. On the *edge* slide that showed 38 tiles
   where the slide had set 75. `cliff` and `times` draw inside `synchronized`, so the newest picture is the last.
+- Once, on a busy machine, the `drawn` figure was captured with both photographs' panels 16 pixels high. It has not happened again in four tries. The capture now looks at
+  the panels' height, opens them again if they are short, and fails rather than draw on nothing.
