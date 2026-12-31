@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="shared_colliders" index="0" -->
 
 ```edn [field-box id="shared_colliders" role="properties"]
-{"id" "shared_colliders" "index" 0 "name" "a rod and a cloth on one collider list" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a rod and a cloth on one collider list" "_tombstone" false "frame" #afield/rect [80.0 260.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "shared_colliders_code_.kt" "lines" 112 "characters" 4071 "sha256" "b8c4369e14777b02f22e0ea4cf440e20c5ff4bfa1c46d120865f2c8e988ba3fd"}]}
+{"id" "shared_colliders" "index" 0 "name" "a rod and a cloth on one collider list" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a rod and a cloth on one collider list" "_tombstone" false "frame" #afield/rect [80.0 260.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "shared_colliders_code_.kt" "lines" 113 "characters" 4169 "sha256" "622ccdf44a86f246abb78677674fd171615c4bdffc15ebd5c54893b78f67ab60"}]}
 ```
 
 ```kotlin [field-property box="shared_colliders" name="code" path="shared_colliders_code_.kt"]
@@ -28,7 +28,7 @@ fun dropRod() = CosseratRod(
     length = 1.6,
     radius = 0.015,
     youngsModulus = 3e6,
-    segments = 40,
+    segments = 24,
     degree = 6,
     clamped = false,
     basePosition = vec(-1.0, 0.75, -0.5),
@@ -36,6 +36,7 @@ fun dropRod() = CosseratRod(
 ).also {
     it.obstacles += world
     it.damping = 0.003
+    it.h = 1.0 / 120 // this rod is long: at the default 1/240 s it cannot keep up with the clock
 }
 
 fun dropCloth(): Cloth {
@@ -94,7 +95,7 @@ var clothTime = 0.0
 loop {
     val now = AnimationClock.nowSeconds() - clock
     var catchUp = 0
-    while (simulated < now && catchUp++ < 8) {
+    while (simulated < now && catchUp++ < 4) {
         rod.step()
         simulated += rod.h
     }
