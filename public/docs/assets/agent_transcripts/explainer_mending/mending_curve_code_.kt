@@ -80,7 +80,8 @@ fun draw() {
         "left",
         if (left.size >= 4)
             "**${left.size}** points left. Any four of them draw the same curve, so the rest are still there to be read off it."
-        else "**${left.size}** points left. All of these curves go through them. The message could be anything.",
+        else
+            "**${left.size}** ${if (left.size == 1) "point" else "points"} left. All of these curves go through what is left. The message could be anything.",
     )
 }
 

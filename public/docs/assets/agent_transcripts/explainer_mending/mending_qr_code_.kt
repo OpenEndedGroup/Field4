@@ -1,7 +1,7 @@
 import afield.math.coding.*
 
 // A QR code is a word like the ones before, drawn as squares. Scribble on it, and it goes on saying the same thing.
-var text = "https://openendedgroup.com"
+var message = "https://openendedgroup.com"
 var level = 4
 var light = false
 var tinted = true
@@ -9,7 +9,7 @@ var tinted = true
 // Everything painted on it is a fat line: from a to b, r wide each way, in squares of the code.
 class Mark(val a: Vec2, val b: Vec2, val r: Double, val light: Boolean)
 
-var code = QrCode.of(text)
+var code = QrCode.of(message)
 val marks: MutableList<Mark> = []
 
 // Look at the middle of each square, as a camera would. The last mark there is what shows.
@@ -25,7 +25,7 @@ fun seen(x: Int, y: Int): Boolean {
 }
 
 fun make() {
-    code = QrCode.of(text, QrLevel.entries[level - 1])
+    code = QrCode.of(message, QrLevel.entries[level - 1])
     draw(QrCode.read(code.size) { x, y -> seen(x, y) })
 }
 
@@ -147,8 +147,8 @@ fun draw(read: QrReading) {
 var last = vec(0, 0)
 
 controlGroup {
-    text("it says", text, everyKey = true) {
-        text = it.take(100)
+    text("it says", message, everyKey = true) {
+        message = it.take(100)
         make()
     }
     slider("how much is spare", 1.0, 4.0, step = 1.0, initialValue = level.d) {
@@ -167,6 +167,6 @@ controlGroup {
         }
     }
 }
-code = QrCode.of(text, QrLevel.H)
+code = QrCode.of(message, QrLevel.H)
 cat()
 make()

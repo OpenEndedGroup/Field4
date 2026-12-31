@@ -152,8 +152,8 @@ The table that works is a *field*, and the ones with a finite number of members 
 [`GF16`](reference/math.md#galoisfield-kt--gf16) and [`GF256`](reference/math.md#galoisfield-kt--gf256):
 
 ```diffstatic {data-lang=kotlin}
-GF16.times(6, 7)  // 1
-GF16.over(1, 6)   // 7
+GF16.times(6, 7) // 1
+GF16.over(1, 6) // 7
 ```
 
 ## A byte is a number too
@@ -1536,17 +1536,24 @@ notation.onChange { mend() }
 ```
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="760x900" screenshot="assets/explainer_mending/drawn.png" macro-file="../../dev_docs/agents/transcripts/docs_capture/explainer_mending_drawn.yaml" padding="0" wait="0" timeout="300" embed=true hidden=true name="mending-drawn-pen" alt="Two broad pale pencil strokes on Field's canvas cross a photograph of a cat and the noise beside it. Below, a second panel has the cat with no strokes on it, and says the word hit hardest has fewer holes than the 75 spares, and every byte is back."}
-// Turn the drawing layer on, choose the pencil at its broadest, draw two strokes with the mouse, and turn the layer off again.
+// Turn the drawing layer on, choose the pencil at its broadest, draw two strokes with the mouse, and turn the layer off
+// again.
 fun numbers(js: String) = Regex("-?[0-9.]+").findAll(ui.eval(js).toString()).map { it.value.toDouble() }.toList()
-ui.eval("return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'mending_drawn', openOutputs: true, expectOutputs: 'panel' });")
+ui.eval(
+    "return window.fieldBackdoorPrepareBoxScreenshot({ uid: 'mending_drawn', openOutputs: true, expectOutputs: 'panel' });",
+)
 ui.pause(1500)
 ui.press("Alt+d")
 ui.pause(1500)
 ui.press("p")
 ui.pause(500)
-val widths = numbers("return [...document.querySelectorAll('.excalidraw input[name=\"stroke-width\"]')].map(e => e.parentElement.getBoundingClientRect()).flatMap(r => [r.x + r.width / 2, r.y + r.height / 2]);")
+val widths = numbers(
+    "return [...document.querySelectorAll('.excalidraw input[name=\"stroke-width\"]')].map(e => e.parentElement.getBoundingClientRect()).flatMap(r => [r.x + r.width / 2, r.y + r.height / 2]);",
+)
 ui.clickAt(widths[4], widths[5])
-val (x, y) = numbers("const r = document.querySelector('.afield-lines-output-viewport').getBoundingClientRect(); return [r.x, r.y];")
+val (x, y) = numbers(
+    "const r = document.querySelector('.afield-lines-output-viewport').getBoundingClientRect(); return [r.x, r.y];",
+)
 fun draw(points: List<Pair<Int, Int>>) {
     ui.moveMouse(x + points[0].first, y + points[0].second)
     ui.mouseDown()

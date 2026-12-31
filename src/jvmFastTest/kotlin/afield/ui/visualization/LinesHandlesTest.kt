@@ -111,7 +111,7 @@ class LinesHandlesTest {
             box.lines(drawing, channel = "photo", w = 40.0, h = 20.0, framing = LinesFraming.fixed(0.0, 0.0, 40.0, 20.0), under = picture, onDrag = { at = it })
             val html = shown.last()
             assertTrue(Regex("<svg\\b[^>]*[^/]><image width=\"40\" height=\"20\"").containsMatchIn(html), html.take(600))
-            assertTrue("image-rendering:pixelated" in html && html.trimEnd().endsWith("</svg></div>"), html.takeLast(200))
+            assertTrue("image-rendering:pixelated" in html && Regex("</svg>\\s*</div>\\s*$").containsMatchIn(html), html.takeLast(200))
             assertTrue(dragLines(box, "photo", "start", 7.0, 3.0))
             assertEquals(7.0 to 3.0, at!!.x to at!!.y)
         }

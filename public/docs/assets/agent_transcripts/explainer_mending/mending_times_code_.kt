@@ -12,7 +12,8 @@ fun ByteArray.each(change: (Int) -> Int): ByteArray {
     return ByteArray(size) { table[this[it].toInt() and 255] }
 }
 
-fun draw() {
+// A control can move while the last picture is still being drawn. They take turns, so the newest is the one that stays.
+fun draw() = synchronized(photo) {
     val times: ByteArray
     val back: ByteArray
     if (ordinary) {

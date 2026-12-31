@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="mending_times" index="0" -->
 
 ```edn [field-box id="mending_times" role="properties"]
-{"id" "mending_times" "index" 0 "name" "times" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "times" "_tombstone" false "frame" #afield/rect [2960.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_times_code_.kt" "lines" 47 "characters" 1676 "sha256" "9a8963d7e723305bc22cdc7b1390b7b79d20f2a371fdc553d25bc973c7f9b73d"}]}
+{"id" "mending_times" "index" 0 "name" "times" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "times" "_tombstone" false "frame" #afield/rect [2960.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_times_code_.kt" "lines" 48 "characters" 1819 "sha256" "78fecbb8f8125628d0102c508762ace208f93f134464a33e80fdd11f71208d34"}]}
 ```
 
 ```kotlin [field-property box="mending_times" name="code" path="mending_times_code_.kt"]
@@ -29,7 +29,8 @@ fun ByteArray.each(change: (Int) -> Int): ByteArray {
     return ByteArray(size) { table[this[it].toInt() and 255] }
 }
 
-fun draw() {
+// A control can move while the last picture is still being drawn. They take turns, so the newest is the one that stays.
+fun draw() = synchronized(photo) {
     val times: ByteArray
     val back: ByteArray
     if (ordinary) {
@@ -69,7 +70,7 @@ displayOpen("photograph")
 <!-- field-box id="mending_tables" index="1" -->
 
 ```edn [field-box id="mending_tables" role="properties"]
-{"id" "mending_tables" "index" 1 "name" "tables" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "tables" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_tables_code_.kt" "lines" 111 "characters" 3675 "sha256" "1d2c682f1bd5b831dbd5d7fbe3192da1c7a22ea2bfc5f2bbc7e3bfcfb179f11d"}]}
+{"id" "mending_tables" "index" 1 "name" "tables" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "tables" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_tables_code_.kt" "lines" 111 "characters" 3669 "sha256" "852a2a053663fadb77152cd6fa1a6122b0deefeb966d4f8428d9e0774cf73ca5"}]}
 ```
 
 ```kotlin [field-property box="mending_tables" name="code" path="mending_tables_code_.kt"]
@@ -90,7 +91,7 @@ fun answer(a: Int, b: Int) = when {
 
 val cell = 34.0
 val W = 17 * cell + 12
-val H = 20.6 * cell
+val H = 700.0
 
 fun ink(v: Int) = if (v == 0) vec(0.13, 0.14, 0.18, 1.0) else okhsl(0.02 + v / 17.0, 0.75, 0.55)
 
@@ -606,7 +607,7 @@ draw()
 <!-- field-box id="mending_deck" index="5" -->
 
 ```edn [field-box id="mending_deck" role="properties"]
-{"id" "mending_deck" "index" 5 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [4080.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_deck_code_.kt" "lines" 305 "characters" 16156 "sha256" "5136ee1b91140f654b2b5d371117591360ef8f3c6f70da06c94399349c8f9102"}]}
+{"id" "mending_deck" "index" 5 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [4080.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_deck_code_.kt" "lines" 307 "characters" 16323 "sha256" "36a6905cc3eb2b51ee65304af5ee8fd4e4ec1b1c1cdad811910360b919bf07e2"}]}
 ```
 
 ```kotlin [field-property box="mending_deck" name="code" path="mending_deck_code_.kt"]
@@ -627,6 +628,8 @@ presentation(title = "Pictures that mend themselves") {
                     All it takes is a strip of spares down the side, and a new way to add and multiply.""".md
             }
         }
+        control("scribble", "columns of spares", 5.0)
+        control("scribble", "brush", 14.0)
         markdownNote(
             "Say nothing for a few seconds and let it run: it goes too far by itself, and starts again. Then ask what the noise down the right side is for. Every figure in this talk is live. [[next]]",
         )
@@ -711,8 +714,8 @@ presentation(title = "Pictures that mend themselves") {
 
                         Divide by 87, and here it is again. Not nearly: every one of half a million bytes.
 
-                        Ordinary multiplication can't do that. Two different bytes give the same answer, and then
-                        nobody can say which it was.""".md
+                        Ordinary multiplication can't promise that. By 88, two different bytes can give the same
+                        answer, and then nobody can say which it was.""".md
                 }
             }
             control("times", "times", 87.0)
@@ -720,7 +723,7 @@ presentation(title = "Pictures that mend themselves") {
             cue("Times 88") { control("times", "times", 88.0) }
             cue("The ordinary way") { control("times", "the ordinary way, and start again at 256", true) }
             markdownNote(
-                "Drag the slider while they watch the right hand picture: it never moves. Next is 88. Next again multiplies by 88 in the ordinary way and starts again at 256, and dividing cannot bring back the cat. [[back]] [[next]]",
+                "Drag the slider while they watch the right hand picture: it never moves. Next is 88. Next again multiplies by 88 in the ordinary way and starts again at 256, and dividing cannot bring back the cat. Any even number does that; the odd ones do come back. [[back]] [[next]]",
             )
         }
     }
@@ -1079,14 +1082,14 @@ loop {
 <!-- field-box id="mending_qr" index="7" -->
 
 ```edn [field-box id="mending_qr" role="properties"]
-{"id" "mending_qr" "index" 7 "name" "qr" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "qr" "_tombstone" false "frame" #afield/rect [2960.0 2480.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_qr_code_.kt" "lines" 172 "characters" 5985 "sha256" "b50bf53f64b0ac507515d6bbd868a3eac9c32e9f09fa1f9cd013b7bc1f3f1d75"}]}
+{"id" "mending_qr" "index" 7 "name" "qr" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "qr" "_tombstone" false "frame" #afield/rect [2960.0 2480.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_qr_code_.kt" "lines" 172 "characters" 6003 "sha256" "57752f066aaac246c296001afa6a773339c3b57c14d408a68fcf038ca5d33d13"}]}
 ```
 
 ```kotlin [field-property box="mending_qr" name="code" path="mending_qr_code_.kt"]
 import afield.math.coding.*
 
 // A QR code is a word like the ones before, drawn as squares. Scribble on it, and it goes on saying the same thing.
-var text = "https://openendedgroup.com"
+var message = "https://openendedgroup.com"
 var level = 4
 var light = false
 var tinted = true
@@ -1094,7 +1097,7 @@ var tinted = true
 // Everything painted on it is a fat line: from a to b, r wide each way, in squares of the code.
 class Mark(val a: Vec2, val b: Vec2, val r: Double, val light: Boolean)
 
-var code = QrCode.of(text)
+var code = QrCode.of(message)
 val marks: MutableList<Mark> = []
 
 // Look at the middle of each square, as a camera would. The last mark there is what shows.
@@ -1110,7 +1113,7 @@ fun seen(x: Int, y: Int): Boolean {
 }
 
 fun make() {
-    code = QrCode.of(text, QrLevel.entries[level - 1])
+    code = QrCode.of(message, QrLevel.entries[level - 1])
     draw(QrCode.read(code.size) { x, y -> seen(x, y) })
 }
 
@@ -1232,8 +1235,8 @@ fun draw(read: QrReading) {
 var last = vec(0, 0)
 
 controlGroup {
-    text("it says", text, everyKey = true) {
-        text = it.take(100)
+    text("it says", message, everyKey = true) {
+        message = it.take(100)
         make()
     }
     slider("how much is spare", 1.0, 4.0, step = 1.0, initialValue = level.d) {
@@ -1252,7 +1255,7 @@ controlGroup {
         }
     }
 }
-code = QrCode.of(text, QrLevel.H)
+code = QrCode.of(message, QrLevel.H)
 cat()
 make()
 ```
@@ -1383,7 +1386,7 @@ Four points settle a cubic. Three more on the same curve are spare. Click a poin
 change it.
 
 ```edn [field-box id="mending_curve" role="properties"]
-{"id" "mending_curve" "index" 9 "name" "curve" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "curve" "_tombstone" false "frame" #afield/rect [1040.0 1280.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_curve_code_.kt" "lines" 114 "characters" 4104 "sha256" "495d1b1e6c37841a3d9d04561e547e4c65a73aa645d69a0b7b7f2b1b68e4ecb3"}]}
+{"id" "mending_curve" "index" 9 "name" "curve" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "curve" "_tombstone" false "frame" #afield/rect [1040.0 1280.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_curve_code_.kt" "lines" 115 "characters" 4162 "sha256" "09b196edb50477d108b9928ab7e50ba883c3682d13d8950a2be4d72d6a685bf3"}]}
 ```
 
 ```kotlin [field-property box="mending_curve" name="code" path="mending_curve_code_.kt"]
@@ -1469,7 +1472,8 @@ fun draw() {
         "left",
         if (left.size >= 4)
             "**${left.size}** points left. Any four of them draw the same curve, so the rest are still there to be read off it."
-        else "**${left.size}** points left. All of these curves go through them. The message could be anything.",
+        else
+            "**${left.size}** ${if (left.size == 1) "point" else "points"} left. All of these curves go through what is left. The message could be anything.",
     )
 }
 
@@ -1835,7 +1839,7 @@ draw()
 <!-- field-box id="mending_cliff" index="13" -->
 
 ```edn [field-box id="mending_cliff" role="properties"]
-{"id" "mending_cliff" "index" 13 "name" "cliff" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "cliff" "_tombstone" false "frame" #afield/rect [2000.0 2480.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_cliff_code_.kt" "lines" 87 "characters" 3160 "sha256" "d834f437962ecf8bb0a720d502df61e82c5c3d42304851f73b6809a7b40318d2"}]}
+{"id" "mending_cliff" "index" 13 "name" "cliff" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "cliff" "_tombstone" false "frame" #afield/rect [2000.0 2480.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "mending_cliff_code_.kt" "lines" 88 "characters" 3302 "sha256" "1742340e251256cd51ae3e3b2e6592f7fb963c82b59645b26c69cceb8205e21e"}]}
 ```
 
 ```kotlin [field-property box="mending_cliff" name="code" path="mending_cliff_code_.kt"]
@@ -1860,7 +1864,8 @@ var gone = 75
 var told = true
 val order = (0..<255).shuffled(Random(4))
 
-fun draw() {
+// A control can move while the last picture is still being drawn. They take turns, so the newest is the one that stays.
+fun draw() = synchronized(sent) {
     val out = order.take(gone).toSet()
     val noise = Random(1).nextBytes(code.size)
     val came = ByteArray(code.size) { if (it / words in out) noise[it] else sent[it] }

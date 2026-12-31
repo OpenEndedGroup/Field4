@@ -19,7 +19,8 @@ var gone = 75
 var told = true
 val order = (0..<255).shuffled(Random(4))
 
-fun draw() {
+// A control can move while the last picture is still being drawn. They take turns, so the newest is the one that stays.
+fun draw() = synchronized(sent) {
     val out = order.take(gone).toSet()
     val noise = Random(1).nextBytes(code.size)
     val came = ByteArray(code.size) { if (it / words in out) noise[it] else sent[it] }

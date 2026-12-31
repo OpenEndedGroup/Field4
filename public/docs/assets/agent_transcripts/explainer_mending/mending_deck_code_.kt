@@ -15,6 +15,8 @@ presentation(title = "Pictures that mend themselves") {
                     All it takes is a strip of spares down the side, and a new way to add and multiply.""".md
             }
         }
+        control("scribble", "columns of spares", 5.0)
+        control("scribble", "brush", 14.0)
         markdownNote(
             "Say nothing for a few seconds and let it run: it goes too far by itself, and starts again. Then ask what the noise down the right side is for. Every figure in this talk is live. [[next]]",
         )
@@ -99,8 +101,8 @@ presentation(title = "Pictures that mend themselves") {
 
                         Divide by 87, and here it is again. Not nearly: every one of half a million bytes.
 
-                        Ordinary multiplication can't do that. Two different bytes give the same answer, and then
-                        nobody can say which it was.""".md
+                        Ordinary multiplication can't promise that. By 88, two different bytes can give the same
+                        answer, and then nobody can say which it was.""".md
                 }
             }
             control("times", "times", 87.0)
@@ -108,7 +110,7 @@ presentation(title = "Pictures that mend themselves") {
             cue("Times 88") { control("times", "times", 88.0) }
             cue("The ordinary way") { control("times", "the ordinary way, and start again at 256", true) }
             markdownNote(
-                "Drag the slider while they watch the right hand picture: it never moves. Next is 88. Next again multiplies by 88 in the ordinary way and starts again at 256, and dividing cannot bring back the cat. [[back]] [[next]]",
+                "Drag the slider while they watch the right hand picture: it never moves. Next is 88. Next again multiplies by 88 in the ordinary way and starts again at 256, and dividing cannot bring back the cat. Any even number does that; the odd ones do come back. [[back]] [[next]]",
             )
         }
     }

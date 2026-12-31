@@ -15,7 +15,7 @@ fun answer(a: Int, b: Int) = when {
 
 val cell = 34.0
 val W = 17 * cell + 12
-val H = 20.6 * cell
+val H = 700.0
 
 fun ink(v: Int) = if (v == 0) vec(0.13, 0.14, 0.18, 1.0) else okhsl(0.02 + v / 17.0, 0.75, 0.55)
 
