@@ -411,7 +411,7 @@ val plate = cuboid(4, 2, 0.5) - hole
 val faces = plate.faces()
 
 faces.nameAt(1.4, 0.0, 0.0).orThrow().face // Difference/1/Translate/Cylinder#wall
-faces[hole, "wall"]                        // the same face, asked for by the piece it came from
+faces[hole, "wall"] // the same face, asked for by the piece it came from
 ```
 
 The name is an address in the tree, the same one [`numericSlots()`](#naming-the-numbers) uses, then the side: a cuboid's
@@ -467,18 +467,24 @@ mixes two along the blend, and draws ink where `face.w` is small, which outlines
 import afield.lang.solidsl.*
 
 val slot = cuboid(0.5, 3, 0.5).turned(0, 0, 20).at(0.1, 0, 0.4)
-val part = smoothUnion(cuboid(3.4, 2, 0.6), cylinder(1.6, 0.45).at(-0.95, 0, 0.6), 0.5) -
-    cylinder(3, 0.45).at(1, 0, 0) - cylinder(3, 0.2).at(-0.95, 0, 0) - slot
+val part =
+    smoothUnion(cuboid(3.4, 2, 0.6), cylinder(1.6, 0.45).at(-0.95, 0, 0.6), 0.5) -
+        cylinder(3, 0.45).at(1, 0, 0) -
+        cylinder(3, 0.2).at(-0.95, 0, 0) -
+        slot
 
 val faces = part.faces()
 val inks = ["#f4ecd8", "#e4572e", "#f2c14e", "#4d9078", "#2e86ab", "#f2a7a0"]
-val colours = faces.all.indices.joinToString { i -> hexColor(inks[i % inks.size]).let { "vec3(${it.x}, ${it.y}, ${it.z})" } }
+val colours =
+    faces.all.indices.joinToString { i -> hexColor(inks[i % inks.size]).let { "vec3(${it.x}, ${it.y}, ${it.z})" } }
 
 val shader = Module(
     parameters(renderer) {
         vertex = SOLID_RAYMARCH_VERTEX
-        fragment = part.toRaymarchFragment(
-            surface = """
+        fragment =
+            part.toRaymarchFragment(
+                surface =
+                    """
             const vec3 COLOURS[${faces.all.size}] = vec3[](${colours});
 
             // face is (which one, the one next to it, how much of this point is its own, how far ahead it is)
@@ -489,7 +495,7 @@ val shader = Module(
                 return c * c * mix(0.05, 1.0, ink);
             }
             """,
-        )
+            )
         depthTest = false
     },
 ).pointer()
@@ -554,8 +560,8 @@ val stand = solidAssembly {
     post["bottom"] centredOn base["top"]
 }
 val pose = stand.solve()
-pose["post"]   // the post, standing on the base: an ordinary solid
-pose.report()  // each mate, and whether it holds
+pose["post"] // the post, standing on the base: an ordinary solid
+pose.report() // each mate, and whether it holds
 ```
 
 The mates are:
@@ -641,6 +647,7 @@ that has to reach from the floor to a shelf:
 leg.free("height", "Cylinder.height")
 leg["bottom"] touches ground["+z"]
 leg["top"] touches shelf["-z"]
+
 // after solving: pose.value("leg.height")
 ```
 

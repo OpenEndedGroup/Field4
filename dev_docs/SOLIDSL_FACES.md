@@ -23,6 +23,15 @@ The same mistake had a second home: just before the
 rounded corner of an extruded polygon begins, the next edge round is no distance away. There the margin is now at least
 the width of the rounding.
 
+A cone that flares and is then grown a lot has a rounded rim that wraps past the middle of its height, so the end is
+chosen by where a point falls along the wall and not by the sign of z.
+
+`SolidSLFacesTest` draws random solids and bisects for points on their surfaces. Over 1,969 solids and 15,603 points off
+blends, the leaf that was named, taken out of the tree on its own, is within 1e-7 of zero there. Putting the runner-up in
+its place was tried 2,978 times and never fitted. The shader's answers and Kotlin's agree at 31,397 points; 35 more were
+on a tie. Walls of a twisted or tapered sweep are not tried against that sweep's own ends, because the test has no way to
+take such a wall out alone.
+
 ## Sharp edges when marching
 
 `marchFaces` marches, puts every vertex on the surface, and snaps vertices onto edges (two faces' fields zero) and
