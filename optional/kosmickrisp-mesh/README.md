@@ -59,3 +59,17 @@ This experimental subset supports direct points, lines and triangles, read-only 
 The driver, relative ICD manifest and survey go under `~/.afield/kosmickrisp-mesh`. Set `AFIELD_KK_MESH_HOME` during both build and launch to move them. A successful build atomically changes the `current` symlink. A failed build leaves the previous selection intact. Keep older version directories while processes still use them.
 
 To refresh the series, rebase the KosmicKrisp commits on the desired Mesa revision in a development checkout. Export the ordered commits with `git format-patch --full-index --no-stat --no-signature <base>..HEAD` into an empty directory. Review the changes, replace the series, then record the base SHA, each patch's SHA-256 and `git rev-parse 'HEAD^{tree}'` in the pin. Run `uv run python tools/test_kosmickrisp_mesh.py`, rebuild from the new pin and repeat both checks above.
+
+## Field documentation
+
+The Welcome starting point, the offline document and the video in **Field 4 Graphics → Arc Survey on Apple silicon** share a transcript. After editing [the box files](arc-survey), regenerate it and record on a Mac with the experimental driver installed.
+
+```sh
+uv run python tools/arc_survey_transcript.py
+./gradlew regenerateAgentTranscriptStartingPoints
+AFIELD_VULKAN_DRIVER=kosmickrisp-mesh FIELD_DOCS_CAPTURE_PROFILES=macos-kk-mesh \
+  FIELD_DOCS_RUNNER_MODE=always uv run --project . --group docs python tools/build_zensical_docs.py \
+  --page afield_four_graphics.md --output arc-survey.mp4
+```
+
+Normal documentation builds keep the recorded native window. The capture profile selects only the explicit Mac mesh experiment.

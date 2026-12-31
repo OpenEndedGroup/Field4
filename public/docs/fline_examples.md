@@ -4349,6 +4349,10 @@ lines(rows, w = 480.0, h = 520.0, fitToSize = true)
 
 `tree.cut()` goes all the way down. For a drawing that gets more precise as you move across it, try `tree.cut { it.depth >= 2 && it.range.last < 180 }`. The predicate says “keep this piece”. Each node remembers its inclusive range in the original list, its fitted `piece`, its errors and its two children, if it split. Adjacent ranges share one vertex.
 
+[Arc Survey](afield_four_graphics.md#arc-survey-on-apple-silicon) fits this same stroke on the GPU.
+Choose **Four cuts** to compare the rows, then **Spatial stroke** to see a moving 3D curve
+change from a circular arc to a line or a quadratic. Each colour shows which fit won.
+
 Pass a list of `Vec3`s to `fitCurveTree`, a list of `Vec2`s to `fitCurveTree2D`, or call `fitCurveTree` directly on a single-contour `FLine`. An open polyline keeps its vertices. Other FLines are sampled first, so the ranges then refer to samples. A stroke that comes back to its start has a quadratic at the root even if you turn off quadratics. Its first and last ends stay independent.
 
 Where would you cut? On **Stroke**, turn on **Source** and set **Depth** to 2.

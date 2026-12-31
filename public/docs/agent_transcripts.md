@@ -6898,6 +6898,21 @@ macro run nanite_cluster_lod
 
 [Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod/metadata.edn)
 
+### arc_survey
+
+**Fit a moving stroke on the GPU.** A task shader chooses lines, circular arcs and quadratics.
+Its mesh children draw the pieces. Use the [experimental KosmicKrisp driver on Apple silicon](afield_four_graphics.md#arc-survey-on-apple-silicon).
+Launch box 1, run boxes 2 and 3 in order, then open **Fit** on box 3.
+
+<video src="assets/afield_four_graphics/arc-survey.mp4" autoplay loop muted playsinline title="The changing joins of a 3D stroke fitted with lines, arcs and quadratics"></video>
+
+```diffstatic {data-lang=text}
+macro write arc_survey --file dev_docs/agents/transcripts/arc_survey.yaml
+macro run arc_survey
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/arc_survey/metadata.edn)
+
 ### nanite_cluster_lod_mesh
 
 **The cluster cut in task and mesh shaders.** A million-triangle torus uploaded once with

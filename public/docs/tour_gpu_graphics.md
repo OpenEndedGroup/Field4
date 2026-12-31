@@ -420,6 +420,8 @@ Here are 65,536 grains in one. Drag in the window and you add another stream:
 - [canonical_graphics](offline.html?file=assets/canonical_graphics/metadata.edn) is that
   walkthrough's document: one box per lesson, each with its code, its shaders and the picture its
   window drew. Open **Welcome → Starting points → canonical_graphics** in Field to run them.
+- [Arc Survey](afield_four_graphics.md#arc-survey-on-apple-silicon) shows task and mesh shaders
+  choosing how to draw a changing 3D stroke on Apple silicon.
 - [Graphics in an Output Area](four_in_output_areas.md) has more on the view in the panel: sizes,
   re-running, sharing it between boxes, and Linux.
 - [Paint a shader by face](solid_notation.md#paint-a-shader-by-face) colours a solid by which piece of

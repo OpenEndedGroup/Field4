@@ -3164,6 +3164,8 @@ that come and go over time.
 
 ### With task and mesh shaders
 
+To try a small line drawing on Apple silicon, jump to [Arc Survey](#arc-survey-on-apple-silicon).
+
 On a GPU with mesh shaders (`VK_EXT_mesh_shader`), `view.attach(meshMesh)` drives a
 `meshModuleHere()` box instead. Its `task` shader runs one invocation per cluster, makes the cut
 and a frustum test, and launches mesh workgroups only for the clusters it keeps; its `mesh` shader
@@ -3252,34 +3254,70 @@ the vertex-shader version, or [the mesh-shader one](agent_transcripts.md#nanite_
 
 ## Arc Survey on Apple silicon
 
-Arc Survey fits a moving 3D polyline on the GPU. Each task reads sample positions from a storage
-buffer, builds a tree of candidate lines, circular arcs and quadratics, then sends the chosen
-pieces to mesh workgroups to draw as line segments.
+Follow one white dot as the stroke bends. Sometimes the two pieces on either side become one
+and the dot disappears. Sometimes the ends stay put while the colour changes. Mint is a straight
+line, amber a circular arc and blue a quadratic Bézier. Grey shows the input polyline.
 
-The experimental KosmicKrisp driver is an optional native library under **Graphics and video**
-on `/welcome`. Use an Apple silicon Mac with macOS 26+, Xcode 26+ and the LunarG Vulkan SDK
-1.4.363+ including validation layers. From the root of the Field checkout, run
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="macos-kk-mesh" capture-box="renderer" transcript="dev_docs/agents/transcripts/arc_survey.yaml" video="assets/afield_four_graphics/arc-survey.mp4" duration="12.5" video-width="1584" video-crf="15" wait="1" timeout="420" embed=true hidden=true name="arc-survey" alt="A moving grey stroke fitted with mint lines, amber circular arcs and blue quadratics. White dots mark the changing joins."}
+// Arc Survey, boxes 1 to 3
+```
+
+[Open the five boxes](agent_transcripts.md#arc_survey) to read the Kotlin and shaders.
+**Four cuts** uses the same stroke as [A tree of lines, arcs and quadratics](fline_examples.md#a-tree-of-lines-arcs-and-quadratics).
+This version fits it on the GPU and reuses one tree for all four rows.
+
+### Run the experiment
+
+The experiment uses Field's optional KosmicKrisp task and mesh driver. On an Apple silicon Mac
+with macOS 26+, Xcode 26+, Homebrew and the LunarG Vulkan SDK 1.4.363+ including validation layers,
+run these commands from the Field checkout. The build tests the driver before installing it
+privately for your account.
 
 ```diffstatic {data-lang=sh}
 brew install bison llvm spirv-llvm-translator spirv-tools pkgconf ninja
 ./gradlew buildKosmicKrispMeshNative
-uv run --project . --group backdoor python tools/run_arc_survey.py
+AFIELD_VULKAN_DRIVER=kosmickrisp-mesh ./field.sh
 ```
 
-Open the printed link and select **3 / Fit and draw**. Set **Bend rate** to zero, scrub **Phase
-offset** and watch the choices change. Raise **Tolerance** to let fewer pieces represent the
-same samples. **Overstroke** extends each piece past its endpoints. **Four cuts** shows the
-same stroke at four tree depths. Run **4 / Check GPU fits** to check endpoints and child counts.
+Choose **Welcome → Starting points → arc_survey**. Launch **1 / Launch renderer**, then run
+**2 / Polyline samples** and **3 / Fit and draw**. The terminal setting applies to this launch.
+Restart Field normally to return to your usual driver.
 
-Your edits live in `~/.afield/mesh-experiments/ArcSurvey`. Type `exit` in the terminal to close
-the session. To select the driver in another Field session, run
-`AFIELD_VULKAN_DRIVER=kosmickrisp-mesh ./field.sh`. The regular launcher keeps its usual driver.
+Select box 3 and open **Fit**. Try three changes in order.
 
-This driver supports direct mesh draws. Check `renderer.device.meshShaderLimits` before choosing
-grid sizes, including the number of child groups a task can emit. Field reports an excessive
-initial grid on the owning box. Shader-generated counts still need bounds in the shader.
-See `optional/kosmickrisp-mesh/README.md` in the checkout for the device survey, memory budgets,
-validation tests and supported subset.
+1. Choose **Spatial stroke**. Set **Bend rate** to zero and scrub **Phase offset**. A different
+   part of the stroke straightens. Watch where the fit changes colour.
+2. Choose **Four cuts**. The rows stop at depths 0, 2, 4 and 6. Raise **Tolerance** from 1.5 to 6.
+   More pieces now fit without another split. Lower **Quadratic cost** to make it easier for a
+   quadratic to win against a circle.
+3. Set **Overstroke** to zero, then raise it. The mesh shader extends each piece past the
+   white dots while the fitted endpoints stay put. Try **64 spatial strokes** to see the
+   extensions across a whole ribbon.
+
+### From samples to line segments
+
+Box 2 packs 3D positions and cumulative distance into a storage buffer. Box 3 bends the samples
+and sends the new positions to the GPU. Open its **task** property and find `fitNode`. For an
+open span it tries a line first. If the error exceeds the tolerance, it tries a circle. If the
+best fit still misses, a quadratic competes on its peak error times **Quadratic cost**.
+
+When a span still needs detail, the task splits it near the largest error, falling back to
+halfway if that would leave a very short end. The workgroup fits each node once. It passes the
+tree and a list of drawing jobs to the **mesh** shader through the task payload.
+`EmitMeshTasksEXT` launches one child per job. Each child samples its piece and emits line
+segments. Changing **Overstroke** changes the range the child samples.
+
+Launch **4 / Check GPU fits** to read the tree back, check shared endpoints and child counts,
+and compare the four cuts with Field's CPU fitter. The two fitters can choose different splits.
+Box 5 measures the drawing rate.
+
+!!! note "Checking limits"
+    Read `renderer.device.meshShaderLimits` before choosing a grid. The initial task grid and
+    the mesh grid emitted by each task have separate limits. Field reports an excessive initial
+    grid on the owning box. With validation enabled, an oversized payload reports the Vulkan
+    rule and the driver's byte budget there too. Bound child counts inside the task shader.
+    See the [driver guide](https://github.com/OpenEndedGroup/Field4/blob/main/optional/kosmickrisp-mesh/README.md)
+    for the device survey, memory budgets and automated checks.
 
 ## Stopping the renderer
 

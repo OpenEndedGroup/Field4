@@ -8,17 +8,7 @@ import sys
 import tempfile
 
 import field_backdoor as field
-
-
-ROOT = Path(__file__).resolve().parents[1]
-ARC = ROOT / 'optional/kosmickrisp-mesh/arc-survey'
-BOXES = [
-    ('renderer', '1   /   Launch renderer', None, 80, 75),
-    ('samples', '2   /   Polyline samples', 'renderer', 80, 235),
-    ('draw', '3   /   Fit and draw', 'samples', 80, 395),
-    ('report', '4   /   Check GPU fits', 'draw', 80, 555),
-    ('meter', '5   /   Measure scene rate', 'draw', 500, 555),
-]
+from arc_survey_transcript import ARC, BOXES, ROOT, sources
 
 
 async def check_errors(client):
@@ -76,10 +66,7 @@ async def launch(args, workspace):
                           '--x', x, '--y', y, '--w', 360, '--h', 92)
             if parent:
                 await command('connect', '@' + parent, '@' + alias)
-            props = {'code': ARC / (alias + '.kt')}
-            if alias == 'draw':
-                props.update({stage: ARC / (stage + '.glsl') for stage in ('task', 'mesh', 'fragment')})
-            for prop, path in props.items():
+            for prop, path in sources(alias).items():
                 await command('set', '@' + alias, prop, '--file', path)
         await command('launch', '@renderer', '--property', 'code')
         await command('wait-native-renderer', '@renderer', '--frames', 3, '--timeout', 20)

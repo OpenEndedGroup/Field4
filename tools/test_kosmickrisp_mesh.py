@@ -9,6 +9,13 @@ PACKAGE = ROOT / 'optional/kosmickrisp-mesh'
 
 
 class MeshPackageTests(unittest.TestCase):
+    def test_starting_point_uses_launcher_sources(self):
+        if __package__:
+            from .arc_survey_transcript import TRANSCRIPT, transcript
+        else:
+            from arc_survey_transcript import TRANSCRIPT, transcript
+        self.assertEqual(TRANSCRIPT.read_text(), transcript(), "Regenerate with tools/arc_survey_transcript.py")
+
     def test_pin_covers_every_patch_in_order(self):
         pin = json.loads((PACKAGE / 'pin.json').read_text())
         for key in ('revision', 'patchedTree'):
