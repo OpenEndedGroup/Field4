@@ -1647,7 +1647,7 @@ Read the surface from the outside in:
 
 `src/jvmMain/kotlin/afield/audio/synth/PatComposition.kt` — [read the source](source/jvmMain/afield/audio/synth/PatComposition/)
 
-**Used in:** [Patterns: writing rhythm as a function of time](../pattern_language.md), [Faust](../faust.md), [Lua in a Box](../lua.md)
+**Used in:** [Patterns: writing rhythm as a function of time](../pattern_language.md), [Pictures that mend themselves](../explainer_mending.md), [Faust](../faust.md)
 
 ### Top-level functions { #patcomposition-kt-functions }
 

@@ -1031,6 +1031,7 @@ The guessing here is a standard method, prediction by partial matching, a plaine
 
 - [Open the boxes on this page](agent_transcripts.md#explainer_dasher) as one document, and steer.
 - [A language model built by hand](explainer_transformer.md) is about where good guesses come from.
+- [Pictures that mend themselves](explainer_mending.md) adds bytes instead of taking them out, so that a picture can lose some.
 - [Where the bytes of a GIF go](explainer_gif.md) packs pictures with a dictionary instead of a guess.
 - [Local AI](local_ai.md) connects Field to a language model on your own machine, a much better guesser than counting letters.
 - [A pen that expects what comes next](learned_pen.md#what-the-pen-expects-next) is the same idea with a learned guesser for handwriting.

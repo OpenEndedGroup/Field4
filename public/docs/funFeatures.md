@@ -852,6 +852,21 @@ A line can be a stream, too. `currentAlong(line, speed = 100, width = 44)` makes
 
 It's the starting point **drawn_currents**, and [Draw a Current](drawn_currents.md) shows how it's done.
 
+### Scribbles that heal
+
+You can also scribble on a photograph, and it comes back. It isn't a guess: the strip of noise down the side is spare bytes, worked out from the picture before you touched it, and any 75 of the 255 bytes in a group can go. Cover too much and it stops, all at once:
+
+<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
+	<source src="assets/explainer_mending/scribble.mp4" type="video/mp4">
+</video>
+
+```diffstatic {data-lang=kotlin}
+val code = ReedSolomon(spares = 6)
+val sent = code.encode("the cat sat on the mat".toByteArray())
+```
+
+[Pictures That Mend Themselves](explainer_mending.md) is a talk about the arithmetic that does it. It has this photograph under the drawing layer's own pencil, a scratched tune, and a QR code with a cat on it.
+
 ## Fonts that do arithmetic
 
 Fonts are small programs, if you let them be. `makeFont` takes glyphs you draw in a box, and rules for replacing one run of glyphs with another, and hands back a real font. This one does addition. You type `27+58=`, and the font writes the answer: there's no code running in the page, only the font. Below the typing field is every step it takes, carries and all:

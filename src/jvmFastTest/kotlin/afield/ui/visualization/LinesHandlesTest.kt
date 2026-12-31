@@ -102,4 +102,22 @@ class LinesHandlesTest {
         queued.single().run()
         assertEquals(listOf("START:0.0", "MOVE:3.0", "END:3.0"), seen)
     }
+
+    @Test fun aPictureUnderTheLinesFillsTheDrawingAndTheDragStillArrives() {
+        val box = box()
+        val picture = afield.media.image.Img(2, 1, 3, floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f))
+        var at: LinesDragEvent? = null
+        for (drawing in listOf(emptyList(), listOf(fline { moveTo(0.0, 0.0); lineTo(40.0, 20.0) }))) {
+            box.lines(drawing, channel = "photo", w = 40.0, h = 20.0, framing = LinesFraming.fixed(0.0, 0.0, 40.0, 20.0), under = picture, onDrag = { at = it })
+            val html = shown.last()
+            assertTrue(Regex("<svg\\b[^>]*[^/]><image width=\"40\" height=\"20\"").containsMatchIn(html), html.take(600))
+            assertTrue("image-rendering:pixelated" in html && Regex("</svg>\\s*</div>\\s*$").containsMatchIn(html), html.takeLast(200))
+            assertTrue(dragLines(box, "photo", "start", 7.0, 3.0))
+            assertEquals(7.0 to 3.0, at!!.x to at!!.y)
+        }
+        val png = java.util.Base64.getDecoder().decode(shown.last().substringAfter("base64,").substringBefore('"'))
+        // The PNG has a fourth channel: the same red and blue, and opaque.
+        assertContentEquals(floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f, 1f, 1f), afield.media.image.imgFromBytes(png).data)
+        assertFailsWith<IllegalArgumentException> { box.lines(emptyList<afield.geometry.path.FLine>(), channel = "photo", under = picture) }
+    }
 }

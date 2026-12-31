@@ -205,7 +205,8 @@ boxes. While it is on, the mouse and keyboard draw; press ++alt+d++ again to go 
 The drawing stays visible either way and moves with the canvas. Boxes can draw on it too: here
 the `notes` box draws the arrow with `notation { arrow(from = sketch, to = thisBox) }`, and its
 ends follow the boxes when they move. Boxes can also read what you draw:
-[Drawing and Notation](drawing_and_notation.md).
+[Drawing and Notation](drawing_and_notation.md). In [Pictures that mend themselves](explainer_mending.md#on-the-drawing-layer)
+a box takes your pencil strokes for damage to a photograph, and mends it.
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x300" screenshot="assets/tour_interface/drawing-layer.png" transcript="../../dev_docs/agents/transcripts/docs_capture/tour_interface.yaml" document="docs-tour-interface-drawing-layer" fresh-document=true hide-toasts=true padding="8" wait="0" timeout="150" clip="0,0,1400,280" embed=true hidden=true name="tour-interface-drawing-layer" alt="The canvas with the drawing layer on: the drawing toolbar across the top with the hand tool chosen, and below it the boxes sketch and notes joined by a blue arrow labelled notes on, drawn by the notes box."}
 ui.eval("if (document.activeElement) document.activeElement.blur(); return true")

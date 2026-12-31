@@ -36,7 +36,8 @@ class BitString internal constructor(private val packed: ByteArray, val size: In
 
 internal class BitWriter {
     private var packed = ByteArray(64)
-    private var size = 0
+    var size = 0
+        private set
 
     fun put(bit: Int) {
         if (size shr 3 == packed.size) packed = packed.copyOf(packed.size * 2)

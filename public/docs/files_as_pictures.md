@@ -420,6 +420,7 @@ its is used here. *Girl with a Pearl Earring* is by Johannes Vermeer, about 1665
 
 - [Open the boxes on this page](agent_transcripts.md#files_as_pictures) as one document.
 - [Where the bytes of a GIF go](explainer_gif.md) takes one format apart, code by code.
+- [Pictures that mend themselves](explainer_mending.md) goes the other way: spare bytes that put back what you break.
 - [Data](tour_data.md#open-a-file-nobody-has-explained) shows the viewer in the tour, one stop among the ways to look at data.
 - [JPEG XL art](jxl_art.md) makes pictures out of the decoder instead of the pixels.
 - [Imaging and computer vision](imaging_examples.md) covers `Img`, which every picture here becomes.

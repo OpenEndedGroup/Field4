@@ -372,6 +372,11 @@ is a page to read and play with.
     **[A Sentence Is One Number](explainer_dasher.md).** Everything you could write has a place between 0 and 1. Find the
     number for a sentence, read pi as writing, then fly to what you want to say with Dasher, or steer a tune or a drawing.
 
+-   ![Two copies of a photograph of a cat on a railing. The upper has 75 black tiles scattered over it and over a strip of coloured noise beside it. The lower is whole.](assets/explainer_mending/cliff.png)
+
+    **[Pictures That Mend Themselves](explainer_mending.md).** Scribble on a photograph and it comes back exactly, until you cover too much.
+    Arithmetic on bytes, a scratch across a tune, and a QR code with a cat on it.
+
 -   ![The slide "The head that copies": prose on the left, and on the right a line of text with blue-green threads arching from the first ozravell to the second, and bars hanging from the letters](assets/explainer_transformer/slides/copy.png)
 
     **[A Language Model Built by Hand](explainer_transformer.md).** A transformer small enough to read, with every number

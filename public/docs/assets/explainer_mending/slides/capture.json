@@ -1,0 +1,80 @@
+{
+ "tool": "macOS screencapture -l of this checkout's Electron audience window: tools/presentation/capture-deck.mjs",
+ "transcript": "dev_docs/agents/transcripts/explainer_mending.yaml",
+ "transcriptSha256": "c65213ba6c175c900b1f31878085de58e3cd32b8e32b345bb4bedf3436fc6a82",
+ "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
+ "slides": [
+  {
+   "file": "tables.png",
+   "capture": "02-tables.png",
+   "captureSha256": "f97da468d8364fa648cf58260647e00f59777bee7d8b0d18626ee121209b32bc",
+   "sha256": "00990fa936a5b9ddc116550c7a799fa92e4a1079e362fb13c0fd592a4b20bad3"
+  },
+  {
+   "file": "quilt.png",
+   "capture": "06-quilt.png",
+   "captureSha256": "26dd1d5da62f9050a3b02efcc78f886898e1073f2d1fe6fbcf37d25d0ad04299",
+   "sha256": "97d220328dbea8b91e6e78c5d1a07e299a879c1383fb2bbbb694ba82038a1fd9"
+  },
+  {
+   "file": "wheel.png",
+   "capture": "08-wheel.png",
+   "captureSha256": "6eb75d3fc482332eb28f084f0ab10387617c1b5af16342916115b714372695a6",
+   "sha256": "660f1a97b6e5d58e5a7845493cd38a08aa3d60c073f111bf79ee2e874754147e"
+  },
+  {
+   "file": "times.png",
+   "capture": "12-times.png",
+   "captureSha256": "3aaea0275940b0bf3bc76563ff7145195409f7f1e4e038563444794f34c7d279",
+   "sha256": "fb3158615b4e0d8df14dbccfc5f9a48e695d76adb8d232f243c054ab375e5041"
+  },
+  {
+   "file": "checksum.png",
+   "capture": "15-checksum.png",
+   "captureSha256": "9bca4ab35a9382280562fe3b2e4c615591d1030712e9137cc9142987339ed414",
+   "sha256": "a78fcafd688f9e91beb9115387b6c4c440d2228c7dfae20566544b405399f63c"
+  },
+  {
+   "file": "curve.png",
+   "capture": "16-curve.png",
+   "captureSha256": "f73b9dd011d0afae2ed5257a3b5c1c3164e3924249f5e097976f127e1b9a2417",
+   "sha256": "ccde0df2641038ba3fc25ec8668becb7012e424466c5767ca92dd0cc342868ca"
+  },
+  {
+   "file": "letters.png",
+   "capture": "17-letters.png",
+   "captureSha256": "1aed713baf3b521296c09f0faf64dfa637faa50923133ebac806c84fae7d494d",
+   "sha256": "c3ca556065d1ef112698a857d16da9674da31b10727969a0d4f140c9bd9d9509"
+  },
+  {
+   "file": "lies.png",
+   "capture": "19-lies.png",
+   "captureSha256": "9a5b84692abaa5d3c574d712877feed5b700988f034df5ef35cabbac6ce9c39c",
+   "sha256": "8f56dc23bf8c65aa7c1aec3f2420c8b7c95c24eab46e91dca87c9b98f5b38bfc"
+  },
+  {
+   "file": "scratch.png",
+   "capture": "20-scratch.png",
+   "captureSha256": "fd534d2c24dfcec6cf77c5d25798bd75e66e67faac46da34a65b36831ece5195",
+   "sha256": "0a379c88ad9417fe4c3aabf5a5f1d047b7be7f4b8cf9f5520628d5d7d8b46bf5"
+  },
+  {
+   "file": "scribble.png",
+   "capture": "23-scribble.png",
+   "captureSha256": "81be80be43ed5ba7aaa0f9cff787dc982df7b8df6e6f1f27392734f8093e1487",
+   "sha256": "924e91c2cd52270991c1e2ec07312b35af4b8784b9d6262896820480b9da8b0e"
+  },
+  {
+   "file": "cliff.png",
+   "capture": "26-cliff.png",
+   "captureSha256": "f56151a40304e2685a298b45acc4d2fd77c2b05056ed6a6e1b3b7f201d401eb7",
+   "sha256": "807038e2bd793f706a6539fa6c61055b92182eeeb86231b6ab6602d49ef1ae13"
+  },
+  {
+   "file": "qr.png",
+   "capture": "30-qr.png",
+   "captureSha256": "5d7089755b156d036f29687ff76ca250356eae63bb5e353ea0b0df7ed24f38ef",
+   "sha256": "93986a1d3db7ab21baadfc44825c43dd5e491ee95521544fd836c9be063187bf"
+  }
+ ]
+}

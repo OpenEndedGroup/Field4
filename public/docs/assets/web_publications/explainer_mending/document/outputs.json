@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-31T09:31:20.636Z",
+  "documentName": "explainer_mending",
+  "outputs": [
+    {
+      "uid": "mending_times",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "mending_times",
+      "channel": "photograph",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 335,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "mending_times",
+      "channel": "back",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 222,
+      "height": 40,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "mending_tables",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "mending_tables",
+      "channel": "table",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 590,
+      "height": 700,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "mending_scribble",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 148,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "mending_scribble",
+      "channel": "scribble",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 680,
+      "height": 730,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "mending_drawn",
+      "channel": "photograph",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 680,
+      "height": 360,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "mending_drawn",
+      "channel": "mended",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 360,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "mending_drawn",
+      "channel": "holes",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 381,
+      "height": 40,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "mending_letters",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 100,
+      "path": "outputs/10.html"
+    },
+    {
+      "uid": "mending_letters",
+      "channel": "letters",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 760,
+      "height": 330,
+      "path": "outputs/11.html"
+    },
+    {
+      "uid": "mending_scratch",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/12.html"
+    },
+    {
+      "uid": "mending_scratch",
+      "channel": "disc",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 760,
+      "height": 440,
+      "path": "outputs/13.html"
+    },
+    {
+      "uid": "mending_scratch",
+      "channel": "before",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/14.html"
+    },
+    {
+      "uid": "mending_scratch",
+      "channel": "after",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/15.html"
+    },
+    {
+      "uid": "mending_qr",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 244,
+      "path": "outputs/16.html"
+    },
+    {
+      "uid": "mending_qr",
+      "channel": "code",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 760,
+      "height": 500,
+      "path": "outputs/17.html"
+    },
+    {
+      "uid": "mending_wheel",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/18.html"
+    },
+    {
+      "uid": "mending_wheel",
+      "channel": "walk",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 452,
+      "height": 45,
+      "path": "outputs/19.html"
+    },
+    {
+      "uid": "mending_wheel",
+      "channel": "circle",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 720,
+      "height": 720,
+      "path": "outputs/20.html"
+    },
+    {
+      "uid": "mending_curve",
+      "channel": "curve",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 760,
+      "height": 460,
+      "path": "outputs/21.html"
+    },
+    {
+      "uid": "mending_curve",
+      "channel": "left",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 479,
+      "height": 45,
+      "path": "outputs/22.html"
+    },
+    {
+      "uid": "mending_quilt",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/23.html"
+    },
+    {
+      "uid": "mending_quilt",
+      "channel": "quilt",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 554,
+      "height": 306,
+      "path": "outputs/24.html"
+    },
+    {
+      "uid": "mending_lies",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 188,
+      "path": "outputs/25.html"
+    },
+    {
+      "uid": "mending_lies",
+      "channel": "lies",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 760,
+      "height": 330,
+      "path": "outputs/26.html"
+    },
+    {
+      "uid": "mending_checksum",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 92,
+      "path": "outputs/27.html"
+    },
+    {
+      "uid": "mending_checksum",
+      "channel": "bits",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 760,
+      "height": 446,
+      "path": "outputs/28.html"
+    },
+    {
+      "uid": "mending_cliff",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/29.html"
+    },
+    {
+      "uid": "mending_cliff",
+      "channel": "cliff",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 680,
+      "height": 730,
+      "path": "outputs/30.html"
+    }
+  ]
+}

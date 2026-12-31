@@ -174,6 +174,8 @@ private fun skiaLinesOutput(
  *   the lines' own coordinates, so a drawing can add detail where it is being looked at.
  * @param sizePanel If true, the panel takes the picture's size, [w] by [h] pixels, instead of opening at its
  *   usual size with the picture fitted inside: for a figure that should fill a presentation slide.
+ * @param under a picture to draw the lines over, stretched to fill [w] by [h]. With [onDrag] it is a photograph you can
+ *   draw on. Shown larger than it is, its pixels stay square.
  */
 @JvmOverloads
 fun Box.lines(
@@ -191,15 +193,17 @@ fun Box.lines(
     transition: Double = 0.0,
     onView: ((LinesViewEvent) -> Unit)? = null,
     sizePanel: Boolean = false,
+    under: Img? = null,
     onEditCommitted: ((List<FLine>) -> Unit)? = null,
 ): EditableFLineViewState? {
+    require(under == null || w > 0 && h > 0) { "a picture under lines needs a size: give w and h" }
     val lines = m.asList().renderableLines()
     val frame = linesFrame(channel, lines, framing)
     if (editable) {
         val fit = computeFitTransform(lines, w, h, fitToSize, frame)
         val pairs = lines.map { it to it.applyFit(fit) }
         val widget = buildEditableSVGWidget(pairs, fit, w, h, drawingEnabled = drawing, liveDrawingEnabled = liveDrawing, onEditCommitted = onEditCommitted)
-        display(channel, widget.html)
+        display(channel, widget.html.withPictureUnder(under, w, h))
         return widget.viewState
     }
     val fit = computeFitTransform(lines, w, h, fitToSize, frame)
@@ -208,7 +212,7 @@ fun Box.lines(
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
         viewId = onView?.let { registerLinesView(this, channel, fit, it) },
-        size = if (sizePanel && w > 0 && h > 0) w to h else null))
+        size = if (sizePanel && w > 0 && h > 0) w to h else null).withPictureUnder(under, w, h))
     return null
 }
 
@@ -234,6 +238,8 @@ fun Box.lines(
  *   the lines' own coordinates, so a drawing can add detail where it is being looked at.
  * @param sizePanel If true, the panel takes the picture's size, [w] by [h] pixels, instead of opening at its
  *   usual size with the picture fitted inside: for a figure that should fill a presentation slide.
+ * @param under a picture to draw the lines over, stretched to fill [w] by [h]. With [onDrag] it is a photograph you can
+ *   draw on. Shown larger than it is, its pixels stay square.
  */
 @JvmOverloads
 fun Box.lines(
@@ -251,15 +257,17 @@ fun Box.lines(
     transition: Double = 0.0,
     onView: ((LinesViewEvent) -> Unit)? = null,
     sizePanel: Boolean = false,
+    under: Img? = null,
     onEditCommitted: ((List<FLine>) -> Unit)? = null,
 ): EditableFLineViewState? {
+    require(under == null || w > 0 && h > 0) { "a picture under lines needs a size: give w and h" }
     val lines = m.renderableLines()
     val frame = linesFrame(channel, lines, framing)
     if (editable) {
         val fit = computeFitTransform(lines, w, h, fitToSize, frame)
         val pairs = lines.map { it to it.applyFit(fit) }
         val widget = buildEditableSVGWidget(pairs, fit, w, h, drawingEnabled = drawing, liveDrawingEnabled = liveDrawing, onEditCommitted = onEditCommitted)
-        display(channel, widget.html)
+        display(channel, widget.html.withPictureUnder(under, w, h))
         return widget.viewState
     }
     val fit = computeFitTransform(lines, w, h, fitToSize, frame)
@@ -268,7 +276,7 @@ fun Box.lines(
         handles = if (onDrag != null) linesHandlesAttribute(handles, fit) else null,
         transition = transition,
         viewId = onView?.let { registerLinesView(this, channel, fit, it) },
-        size = if (sizePanel && w > 0 && h > 0) w to h else null))
+        size = if (sizePanel && w > 0 && h > 0) w to h else null).withPictureUnder(under, w, h))
     return null
 }
 
@@ -367,6 +375,17 @@ private fun emptySvg(w: Double, h: Double): String {
     val width = if (w > 0.0) w else 1.0
     val height = if (h > 0.0) h else 1.0
     return """<svg xmlns="http://www.w3.org/2000/svg" width="$width" height="$height" style="overflow:visible"/>"""
+}
+
+/** This markup with [picture] behind everything in its first `<svg>`, over the whole of [w] by [h]. */
+private fun String.withPictureUnder(picture: Img?, w: Double, h: Double): String {
+    if (picture == null) return this
+    val open = Regex("<svg\\b[^>]*?(/?)>").find(this) ?: return this
+    val pixels = if (w > picture.width * 1.01) " style=\"image-rendering:pixelated\"" else ""
+    val image = """<image width="${jsonN(w)}" height="${jsonN(h)}" preserveAspectRatio="none"$pixels """ +
+        """href="data:image/png;base64,${java.util.Base64.getEncoder().encodeToString(picture.toPngBytes())}"/>"""
+    val tag = if (open.groupValues[1] == "/") open.value.dropLast(2) + ">" + image + "</svg>" else open.value + image
+    return replaceRange(open.range, tag)
 }
 
 private fun wrapLinesOutput(

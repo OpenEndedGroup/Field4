@@ -2333,6 +2333,19 @@ Ollama; run it by hand. The sound in `dasher_tunes` is off until you tick it. No
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_dasher/metadata.edn)
 
+### explainer_mending
+
+**A talk about arithmetic on bytes, and pictures that mend themselves.** One box, `deck`, is a presentation. `mending_tables`, `mending_quilt` and
+`mending_wheel` show the sums, the products and the powers of a world with only sixteen numbers, and then 256. `mending_times` multiplies a photograph by a number and divides it
+back. `mending_checksum` notices a changed bit; `mending_curve`, `mending_letters` and `mending_lies` mend what is lost and then what is wrong. `mending_scratch` puts a scratch
+across a tune, with players that start only when you press them. Scribble on the photograph in `mending_scribble`, or press Alt+D and use the pencil on the one under
+`mending_drawn`; `mending_cliff` shows where it stops. `mending_qr` draws a QR code with a cat on it that a QR reader still reads. No renderer needed. Run `deck` in Field's Electron
+app. The page is [Pictures that mend themselves](explainer_mending.md).
+
+![Two copies of a photograph of a cat on a railing. The upper has 75 black tiles scattered over it and over a strip of coloured noise beside it. The lower is whole.](assets/explainer_mending/cliff.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_mending/metadata.edn)
+
 ### explainer_gif
 
 **Where the bytes of a GIF go, as nine boxes.** Paper lanterns rise through a dusk sky, and each box
