@@ -280,6 +280,20 @@ class RunnerCaptureTransactionTests(unittest.TestCase):
                         "audio": "audio_run", "ui_drive": "ui_drives_run"}[kind], 1)
                 self.assertEqual(list(self.root.glob(".field-capture-*")), [])
 
+    def test_a_film_of_a_box_or_of_the_window_is_shrunk_as_its_fence_asks(self):
+        from dataclasses import replace
+        for kind in ("video", "ui_drive"):
+            with self.subTest(kind=kind), patch.object(docs_hooks, "shrink_video") as shrink:
+                _, capture, kwargs = self.prepare(kind)
+                capture(**kwargs)
+                shrink.assert_not_called()
+                _, capture, kwargs = self.prepare(kind)
+                kwargs["options"] = replace(kwargs["options"], video_width=960, video_crf=28)
+                capture(**kwargs)
+                shrink.assert_called_once()
+                self.assertEqual(shrink.call_args.kwargs, {"width": 960, "crf": 28})
+                self.assertEqual(shrink.call_args.args[0].name, "clip.mp4")
+
     def test_incremental_fresh_cache_recaptures_a_box_still_taken_at_another_scale(self):
         # The one exception to adopting committed assets: a box still whose PNG records a scale
         # other than its fence asks for (untagged reads as 2; stills are taken at 3).

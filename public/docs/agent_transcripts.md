@@ -6298,9 +6298,9 @@ draws a tree under a moon with `notation`, and lights whatever you add with ++al
 
 ### drawn_currents
 
-**Currents you can draw.** Eleven boxes. Eight need no renderer: a line that pulls a tray of ink along it, its
+**Currents you can draw.** Twelve boxes. Nine need no renderer: a line that pulls a tray of ink along it, its
 streamlines, a disc carried down a stream, a pond with an island, two pairs of eddies that slip through each other, Vermeer's *Girl with a
-Pearl Earring* repainted along a flow fitted to her, a sheet to draw on with ++alt+d++, and a tray with
+Pearl Earring* repainted along a flow fitted to her, the same girl **painted again and again from her own painting**, a sheet to draw on with ++alt+d++, and a tray with
 two eddies to **pull about by hand**. The other three open a window of 65,536 grains of dust; **drag in it to draw a current**.
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">

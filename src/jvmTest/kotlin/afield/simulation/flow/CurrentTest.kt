@@ -270,6 +270,34 @@ class CurrentTest {
         assertTrue(fitCurrent([Eddy(5000, 0, 10, 1)], targets).eddies.isEmpty())
     }
 
+    private fun gridOf(wide: Int, high: Int) = (0 until high).flatMap { y -> (0 until wide).map { x -> Eddy(x * 12, y * 12, 38, 0) } }
+
+    private fun contoursOver(wide: Int, high: Int) = (0 until high * 3).flatMap { y ->
+        (0 until wide * 3).flatMap { x -> flowTargets(vec(x * 4, y * 4), vec(30 * sin(y * 0.21), 30 * cos(x * 0.17))) }
+    }
+
+    @Test
+    fun `a fit does not depend on the order of its eddies`() {
+        // row by row the matrix is a narrow band, and shuffled it is nearly full
+        val places = gridOf(24, 20)
+        val inRows = fitCurrent(places, contoursOver(24, 20), ridge = 1e-3)
+        val shuffled = fitCurrent(places.shuffled(Random(4)), contoursOver(24, 20), ridge = 1e-3).eddies.associateBy { it.x to it.y }
+        assertTrue(inRows.eddies.any { abs(it.speed) > 1 })
+        inRows.eddies.forEach { assertEquals(it.speed, shuffled.getValue(it.x to it.y).speed, 1e-7) }
+    }
+
+    @Test
+    fun `a fit of ten thousand eddies ends, and can be interrupted`() {
+        val places = gridOf(91, 107)
+        val targets = contoursOver(91, 107)
+        val began = System.nanoTime()
+        assertEquals(places.size, fitCurrent(places, targets, ridge = 1e-3).eddies.size)
+        println("current: fitted ${places.size} eddies to ${targets.size} targets in ${(System.nanoTime() - began) / 1_000_000} ms")
+        Thread.currentThread().interrupt()
+        assertFailsWith<InterruptedException> { fitCurrent(places, targets, ridge = 1e-3) }
+        assertTrue(!Thread.interrupted(), "the interrupt was taken")
+    }
+
     @Test
     fun `eddies carry each other`() {
         // two alike circle the point between them, and stay as far apart

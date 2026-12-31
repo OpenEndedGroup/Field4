@@ -11,10 +11,12 @@ package afield.simulation.flow
 
 import afield.geometry.path.FLine
 import afield.math.linalg.Vec2
+import afield.runtime.lifecycle.BoxInterrupt
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
@@ -48,10 +50,18 @@ fun fitCurrent(places: List<Eddy>, targets: List<FlowTarget>, ridge: Double = 1e
     if (n == 0) return Current(emptyList())
     require(ridge > 0.0) { "the ridge has to be above 0, got $ridge" }
     val unit = Current(places.map { it.copy(speed = 1.0) })
-    val a = Array(n) { DoubleArray(n) }
+    val g = unit.grid
+    // Two eddies that share no cell never act on the same target. Row i of the matrix is 0 before `first[i]`, and is kept from there.
+    val first = IntArray(n) { it }
+    for (c in 0 until g.nx * g.ny) {
+        val from = g.starts[c]
+        val to = g.starts[c + 1]
+        val lowest = (from until to).minOfOrNull { g.items[it] } ?: continue
+        for (k in from until to) first[g.items[k]] = min(first[g.items[k]], lowest)
+    }
+    val a = Array(n) { DoubleArray(it - first[it] + 1) }
     val b = DoubleArray(n)
     val row = DoubleArray(n)
-    val g = unit.grid
     for (t in targets) {
         // the eddies that reach this target, and what each does to it at a speed of 1
         val i = kotlin.math.floor((t.x - g.x0) / g.cell).toInt()
@@ -64,14 +74,14 @@ fun fitCurrent(places: List<Eddy>, targets: List<FlowTarget>, ridge: Double = 1e
             val p = g.items[k]
             if (row[p] == 0.0) continue
             b[p] += row[p] * t.weight * t.speed
-            for (l in from until to) if (g.items[l] <= p) a[p][g.items[l]] += row[p] * row[g.items[l]]
+            for (l in from until to) if (g.items[l] <= p) a[p][g.items[l] - first[p]] += row[p] * row[g.items[l]]
         }
     }
-    val scale = (0 until n).sumOf { a[it][it] } / n
+    val scale = (0 until n).sumOf { a[it].last() } / n
     if (scale == 0.0) return Current(emptyList())
     var more = ridge
     while (true) {
-        choleskySolve(a, b, more * scale)?.let { speeds -> return Current(places.mapIndexed { k, e -> e.copy(speed = speeds[k]) }) }
+        choleskySolve(a, first, b, more * scale)?.let { speeds -> return Current(places.mapIndexed { k, e -> e.copy(speed = speeds[k]) }) }
         more *= 10
     }
 }
@@ -86,30 +96,40 @@ private fun Eddy.speedAt(t: FlowTarget): Double {
     return -56 * near * near * near * near * near * (5 * r + 1) / Eddy.PEAK * (y2 * t.dx - y1 * t.dy)
 }
 
-/** Solve `(a + ridge) x = b` for a symmetric [a] of which only the lower half is read, or null if rounding has made that impossible. */
-private fun choleskySolve(a: Array<DoubleArray>, b: DoubleArray, ridge: Double): DoubleArray? {
+/**
+ * Solve `(a + ridge) x = b` for a symmetric [a], or null if rounding has made that impossible.
+ *
+ * Row i of [a] holds columns `first[i]..i`; everything before them is 0, and stays 0 in the factor. Eddies listed row by row, as from
+ * a grid, overlap only their neighbours in the list, so this is far less work than the whole triangle.
+ */
+private fun choleskySolve(a: Array<DoubleArray>, first: IntArray, b: DoubleArray, ridge: Double): DoubleArray? {
     val n = b.size
-    val l = Array(n) { DoubleArray(it + 1) }
+    val l = Array(n) { DoubleArray(a[it].size) }
     for (i in 0 until n) {
+        // a big fit can take a while, and this is library code: without this neither Field's watchdog nor a cancelled coroutine can stop it
+        BoxInterrupt.poll()
+        if (Thread.interrupted()) throw InterruptedException("fitting a current of $n eddies")
         val li = l[i]
-        for (j in 0..i) {
+        val fi = first[i]
+        for (j in fi..i) {
             val lj = l[j]
-            var sum = a[i][j] + if (i == j) ridge else 0.0
-            for (k in 0 until j) sum -= li[k] * lj[k]
+            val fj = first[j]
+            var sum = a[i][j - fi] + if (i == j) ridge else 0.0
+            for (k in max(fi, fj) until j) sum -= li[k - fi] * lj[k - fj]
             if (i == j) {
                 if (!(sum > 0.0)) return null
-                li[i] = sqrt(sum)
-            } else li[j] = sum / lj[j]
+                li[i - fi] = sqrt(sum)
+            } else li[j - fi] = sum / lj[j - fj]
         }
     }
     val x = b.copyOf()
     for (i in 0 until n) {
-        for (k in 0 until i) x[i] -= l[i][k] * x[k]
-        x[i] /= l[i][i]
+        for (k in first[i] until i) x[i] -= l[i][k - first[i]] * x[k]
+        x[i] /= l[i].last()
     }
     for (i in n - 1 downTo 0) {
-        for (k in i + 1 until n) x[i] -= l[k][i] * x[k]
-        x[i] /= l[i][i]
+        x[i] /= l[i].last()
+        for (k in first[i] until i) x[k] -= l[i][k - first[i]] * x[i]
     }
     return x
 }
