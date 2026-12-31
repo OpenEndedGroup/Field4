@@ -19,8 +19,9 @@ is the least gap on the path from the root to the leaf, so it is zero on an edge
 Inside a blend the point belongs to both leaves, in proportion to each one's part of the gradient. The margin there is
 `min(lead's margin, trailing margin + gap, width of the blend)`. A first version used the gap alone, which is zero where
 the two names swap in the middle of the blend, and a shader inking edges by margin drew a black ring there.
-**Still wrong:** on a rounded polygon extrusion the margin is zero along the line where a corner's strip begins, though
-the surface is smooth there.
+The same mistake had a second home: just before the
+rounded corner of an extruded polygon begins, the next edge round is no distance away. There the margin is now at least
+the width of the rounding.
 
 ## Sharp edges when marching
 

@@ -281,6 +281,7 @@ private class NameEmitter(val w: GlslWriter) {
         val n = p.points.size
         val normals = edgeNormals(p.points)
         var d = FAR; var best = NONE; var d2 = FAR; var next = NONE
+        val far = mutableListOf<String>()
         for (i in 0 until n) {
             val a = p.points[i]; val b = p.points[(i + 1) % n]
             val ex = b.x - a.x; val ey = b.y - a.y; val e2 = ex * ex + ey * ey
@@ -288,13 +289,29 @@ private class NameEmitter(val w: GlslWriter) {
             val s = if (e2 < 1e-30) "0.0" else t("clamp(($wx * ${w.lit(ex)} + $wy * ${w.lit(ey)}) / ${w.lit(e2)}, 0.0, 1.0)")
             val bx = t("$wx - ${w.lit(ex)} * $s"); val by = t("$wy - ${w.lit(ey)} * $s")
             val di = t("sqrt($bx * $bx + $by * $by)")
+            far += di
             val c = flag("$di < $d"); val second = flag("$di < $d2")
             next = pick(c, best, pick(second, id(base + i), next))
             d2 = pick(c, d, pick(second, di, d2))
             best = pick(c, id(base + i), best)
             d = pick(c, di, d)
         }
-        var r = one(value, best, t("$d2 - $d"), next)
+        var gapHere = t("$d2 - $d")
+        if (grown) {
+            // the next edge round a corner is rounded into this one, so it is no nearer than the rounding is wide
+            gapHere = FAR
+            val turns = cornerTurns(p.points)
+            fun rounds(corner: Int) = when (turns[corner]) { 1 -> flag("$value > 0.0"); -1 -> flag("$value <= 0.0"); else -> "0.0" }
+            for (i in 0 until n) {
+                val before = "${flag("abs($best - ${id(base + (i + n - 1) % n)}) < 0.5")} * ${rounds(i)}"
+                val after = "${flag("abs($best - ${id(base + (i + 1) % n)}) < 0.5")} * ${rounds((i + 1) % n)}"
+                val g = pick(t("max($before, $after)"), t("max(${far[i]} - $d, $d)"), t("${far[i]} - $d"))
+                val nearer = t("${flag("abs($best - ${id(base + i)}) > 0.5")} * ${flag("$g < $gapHere")}")
+                gapHere = pick(nearer, g, gapHere)
+                next = pick(nearer, id(base + i), next)
+            }
+        }
+        var r = one(value, best, gapHere, next)
         // past a corner both edges are nearest at the corner itself, and the step from it leans on both their normals
         for (corner in 0 until n) {
             val before = (corner + n - 1) % n

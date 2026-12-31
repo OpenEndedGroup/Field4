@@ -271,6 +271,20 @@ class SolidSLFacesTest {
     }
 
     @Test
+    fun `there is no edge where a rounded corner of an extrusion begins`() {
+        val prism = Profile.polygon(listOf(P2(-1.0, -0.8), P2(1.0, -0.8), P2(0.2, 1.0))).extruded(3).rounded(0.2)
+        val faces = prism.faces(); val f = prism.toField3()
+        // round the outside at half height, dense enough to land close to where each strip starts
+        for (k in 0 until 720) {
+            val a = 2 * Math.PI * k / 720
+            var r = 3.0
+            repeat(200) { r -= f.at(r * kotlin.math.cos(a), r * kotlin.math.sin(a), 1.5) }
+            val n = faces.nearest(r * kotlin.math.cos(a), r * kotlin.math.sin(a), 1.5)!!
+            assertTrue(n.margin > 0.199, "at $a: $n")
+        }
+    }
+
+    @Test
     fun `growing a box shares its rounded edges between the sides that meet there`() {
         val box = cuboid(2, 2, 2).rounded(0.2)
         assertEquals(listOf("+x"), box.name(1.2, 0.5, 0.0).shares.map { it.face.side })

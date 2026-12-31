@@ -698,19 +698,36 @@ internal fun edgeNormals(points: List<P2>): List<P2> {
     }
 }
 
+/**
+ * 1 for each corner of a polygon that sticks out, -1 for one that goes in, 0 for one that is straight. Growing the
+ * polygon rounds the first kind and shrinking it rounds the second.
+ */
+internal fun cornerTurns(points: List<P2>): List<Int> {
+    val normals = edgeNormals(points)
+    val s = if (signedArea(points) < 0) -1.0 else 1.0
+    return points.indices.map { i ->
+        val a = normals[(i + points.size - 1) % points.size]; val b = normals[i]
+        val turn = s * (a.x * b.y - a.y * b.x)
+        if (turn > 1e-12) 1 else if (turn < -1e-12) -1 else 0
+    }
+}
+
 private fun namePolygon(p: Profile.Polygon, base: Int, grown: Boolean): Namer2 {
     val f = p.toField2()
     val normals = edgeNormals(p.points)
+    val turns = cornerTurns(p.points)
     val n = p.points.size
     return Namer2 { x, y ->
         var best = -1; var next = -1
         var d = Double.MAX_VALUE; var d2 = Double.MAX_VALUE
+        val far = DoubleArray(n)
         for (i in 0 until n) {
             val a = p.points[i]; val b = p.points[(i + 1) % n]
             val ex = b.x - a.x; val ey = b.y - a.y
             val e2 = ex * ex + ey * ey
             val t = if (e2 < 1e-30) 0.0 else (((x - a.x) * ex + (y - a.y) * ey) / e2).coerceIn(0.0, 1.0)
             val di = hypot(x - a.x - ex * t, y - a.y - ey * t)
+            far[i] = di
             if (di < d) { next = best; d2 = d; best = i; d = di } else if (di < d2) { next = i; d2 = di }
         }
         val value = f.at(x, y)
@@ -729,7 +746,19 @@ private fun namePolygon(p: Profile.Polygon, base: Int, grown: Boolean): Namer2 {
             if (grown) return@Namer2 blended(value, one(value, base + before), one(value, base + corner), a / (a + b), full = max(abs(a), abs(b)), gap)
             return@Namer2 if (abs(a) >= abs(b)) one(value, base + before, gap, base + corner) else one(value, base + corner, gap, base + before)
         }
-        one(value, base + best, d2 - d, if (next < 0) -1 else base + next)
+        var gap = d2 - d
+        if (grown) {
+            // The next edge round a corner is rounded into this one, so what is near is not an edge: see [blended].
+            gap = NO_RIVAL
+            for (i in 0 until n) {
+                if (i == best) continue
+                val turn = if (best == (i + n - 1) % n) turns[i] else if (best == (i + 1) % n) turns[best] else 0
+                val rounds = if (value > 0) turn > 0 else turn < 0
+                val g = if (rounds) max(far[i] - d, d) else far[i] - d
+                if (g < gap) { gap = g; next = i }
+            }
+        }
+        one(value, base + best, gap, if (next < 0) -1 else base + next)
     }
 }
 
