@@ -518,6 +518,9 @@ class MeshModule(val parameters: Parameters) : Renderable {
 
             valid = true
         } catch (e: Exception) {
+            // No command can reference a failed construction. The disposal
+            // token may still have its initial empty callback here.
+            if (pipelineDisposeToken.disable()) destroyPipelineNow()
             // A Metal compile failure just before this is the real reason; say it here, where the box reads it.
             parameters.errorHandler("Module error: ${e.message}" + (afield.graphics.shader.MetalShaderErrors.recent()?.let { "\n$it" } ?: ""), e)
         }

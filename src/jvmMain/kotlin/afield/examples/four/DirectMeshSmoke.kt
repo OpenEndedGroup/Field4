@@ -72,6 +72,7 @@ object DirectMeshSmoke {
                 taskPayloadSharedEXT Batch batch;
                 void main() {
                     uint row = gl_WorkGroupID.x;
+                    if (counts[row] == 0) EmitMeshTasksEXT(0, 1, 1);
                     if (gl_LocalInvocationIndex == 0) {
                         batch.base = origin + vec2(0, 20 * row);
                         batch.row = row;
@@ -109,6 +110,15 @@ object DirectMeshSmoke {
             ssboResolver = { it }
         }).pointer()
         check(module.current.valid)
+        // Live edits can fail after shader modules are allocated. Check
+        // partial construction without depending on driver-specific errors.
+        var rejected = false
+        val failed = MeshModule(module.current.parameters.copy(
+            ssboResolver = { error("test resolver failure") },
+            errorHandler = { _, cause -> rejected = cause?.message == "test resolver failure" }
+        ))
+        check(rejected && !failed.valid && failed.tsm == 0L && failed.msm == 0L && failed.fsm == 0L)
+        failed.cleanup()
         val work = MeshMesh(renderer, module)
         module += "draw" to work
         target += "draw" to module
