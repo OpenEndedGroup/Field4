@@ -168,6 +168,30 @@
         "public/docs/assets/agent_transcripts/ai4_chat_archive/metadata.edn": "8e73704f50b35310e8166141e168baccb963326eeeb984cdc5fdc551cda09a68"
       }
     },
+    "assets/agent_transcripts/ai4_chat_pictures_travel/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-31T11:13:14.955Z",
+      "channels": 2,
+      "file": "assets/web_publications/ai4_chat_pictures_travel/document/metadata.edn",
+      "files": {
+        "assets/web_publications/ai4_chat_pictures_travel/document/metadata.edn": "70df9359008f7a1831cafb3461a5e65f9baec2f7d4334a5559be389e38f53c8b",
+        "assets/web_publications/ai4_chat_pictures_travel/document/outputs.json": "33072562b2e355626f04ab88ed45342cb245b7414506f3e932fff93f4ef610b8",
+        "assets/web_publications/ai4_chat_pictures_travel/outputs/0.html": "79c1699ed9975ca3d7ea12426a8434139696b14cd23c3348c241072f980ee408",
+        "assets/web_publications/ai4_chat_pictures_travel/outputs/1.html": "d6f0e32e6bbd7c935900e2510a523db821e72d76a37119fced1aa2f876a1e093"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/ai4_chat_pictures_travel/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/ai4_chat_pictures_travel.yaml": "31d3ce9cd352bff79c27857efbff25b5d0ea4ef21ac0a951af8d87a51876b827",
+        "public/docs/assets/agent_transcripts/ai4_chat_pictures_travel/chat_build_code_.kt": "4fbe00c9a65dccef463208a197cce14a8ed51dce2dbd662dcb4aac76f290c603",
+        "public/docs/assets/agent_transcripts/ai4_chat_pictures_travel/chat_read_code_.kt": "57c67674875bb5e8992cd83328c6bba1b25cf6e456bdc10129d8f5b3388a38ae",
+        "public/docs/assets/agent_transcripts/ai4_chat_pictures_travel/guides/document_on_disk-the-pictures-in-an-ai4-chat.md": "dc631864476da796fc8d5096e6e58ab0156d127557e31867f1ec0c2486d00894",
+        "public/docs/assets/agent_transcripts/ai4_chat_pictures_travel/metadata.edn": "d26b32d44868d043293bca236b0a27600f91474ffad412c99a8902d6714bf0d9",
+        "public/docs/assets/agent_transcripts/ai4_chat_pictures_travel/painter_chat_code_.kt": "8a6897ed4e1a066d007c4db954f354eec7871f9c313cbf7fb55b5b503984a989"
+      }
+    },
     "assets/agent_transcripts/ai4_cold_reader/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T22:31:34.985Z",

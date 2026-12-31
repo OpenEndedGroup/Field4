@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-31T11:13:14.955Z",
+  "documentName": "ai4_chat_pictures_travel",
+  "outputs": [
+    {
+      "uid": "chat_read",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 762,
+      "height": 98,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "painter_chat",
+      "channel": "ai-chat",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 472,
+      "height": 218,
+      "path": "outputs/1.html"
+    }
+  ]
+}
