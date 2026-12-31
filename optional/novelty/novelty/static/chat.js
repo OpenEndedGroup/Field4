@@ -186,7 +186,7 @@ const CMD = {
   },
   async target(a) {
     const t = S.target;
-    if (a.clear) S.target = Object.assign(newTarget(), { name: a.name || '' });
+    if (a.clear) { S.target = Object.assign(newTarget(), { name: a.name || '' }); S.refused = []; }
     const tt = S.target;
     if (a.name != null) tt.name = a.name;
     if (a.notes != null) tt.notes = a.notes;
@@ -197,7 +197,7 @@ const CMD = {
       if (ex) ex.w = w; else tt.landmarks.push({ id: l.id, w });
     }
     if (a.remove_landmarks) tt.landmarks = tt.landmarks.filter(l => !a.remove_landmarks.includes(l.id));
-    for (const [k, v] of Object.entries(a.ranges || {})) { axisOk(k); tt.ranges[k] = [v[0] ?? -1e30, v[1] ?? 1e30]; }
+    for (const [k, v] of Object.entries(a.ranges || {})) { axisOk(k); need(scorable(k), `a target can't score a range on ${k}: it is an expression, a search or a target's score, not a column of the corpus`); tt.ranges[k] = [v[0] ?? -1e30, v[1] ?? 1e30]; }
     for (const k of a.remove_ranges || []) delete tt.ranges[k];
     if (a.ranges_from_filters) $('#t-from-brush').onclick();
     for (const x of a.add_text || []) tt.text.push({ t: x.t, w: (x.w ?? 1) < 0 ? -1 : 1 });
@@ -209,7 +209,7 @@ const CMD = {
     if (a.rank && S.query['target*']) { S.sortAxis = 'target*'; S.sortDesc = true; refresh(); }
     if (a.save) await $('#t-save').onclick();
     setSide(curSide);
-    return { name: tt.name, landmarks: tt.landmarks, ranges: tt.ranges, text: tt.text, mix: tt.mix, saved_id: tt.id, description: $('#t-desc').textContent, first: a.rank ? topRows(8) : undefined };
+    return { name: tt.name, landmarks: tt.landmarks, ranges: tt.ranges, unscored_ranges: S.unscored, not_copied: a.ranges_from_filters ? S.refused : undefined, text: tt.text, mix: tt.mix, saved_id: tt.id, description: $('#t-desc').textContent, first: a.rank ? topRows(8) : undefined };
   },
 };
 

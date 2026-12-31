@@ -182,6 +182,7 @@ pre { white-space: pre-wrap; word-break: break-all; font: inherit; font-size: 11
 #t-landmarks .lm:hover .x { display: block; }
 #t-ranges .r, #t-texts .r { display: flex; gap: 6px; font-size: 11px; padding: 1px 0; }
 #t-ranges .r .k, #t-texts .r .k { flex: 1; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#t-ranges .r.off > :not(.x) { color: var(--faint); text-decoration: line-through; }
 #t-ranges .r .x, #t-texts .r .x { color: var(--faint); cursor: pointer; }
 #t-ranges .r .x:hover, #t-texts .r .x:hover { color: var(--yellow); }
 #t-texts .r .w { cursor: pointer; color: var(--cyan); }

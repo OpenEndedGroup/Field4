@@ -76,7 +76,9 @@ a distance mixed from several spaces and measures.
 
 A target says "like these images, within these ranges, leaning to these words". The **target** tab
 has a section for each: `+ sel` adds the selection as landmarks (and `− sel` as images to stay away
-from), `⇣ filters` turns the rail's brushes into ranges, and words go to CLIP. `mix` weighs the
+from), `⇣ filters` turns the rail's brushes into ranges, and words go to CLIP. A range that is struck
+through does not count: a target can use any column of the corpus, `nov` and `front` included, but
+not your own expressions, a search or another target's score. `mix` weighs the
 three. The **best** strip shows the closest matches as you edit, `rank` sorts everything by the
 target, and a description underneath says in words what the landmarks share.
 
@@ -297,6 +299,9 @@ explorer's address. Without it, `find` uses the corpus of the explorer at `$NOVE
 `http://127.0.0.1:8077`, and stops with exit code 2 if none is running. Here `nov` is the mean
 distance to the five nearest images *in that set*, so tonight's renders do not count as each other's
 neighbours, and `front` is the distance to the nearest one.
+
+A target with a range on `nov.<space>` or `front.<space>` is measured against the same set. If there is
+none, `find --target` ranks without that range and says which one it left out, as `novelty score` always does.
 
 The cheap measures run first, and a model runs only on the images that still need it. With
 `--explain` you can see it happen. Here `d()` asks how far each render is from `best.png`, and this one

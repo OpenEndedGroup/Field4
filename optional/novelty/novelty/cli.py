@@ -105,9 +105,16 @@ def main(argv=None):
                 [pp] if pp.suffix.lower() in config.IMAGE_EXT else [])
         spec, vec = open_package(Path(a.package))
         res = targets.score_spec(spec, vec, files)
-        rows = [{"path": str(f), "score": r["score"], "components": r["components"], "scores": r["scores"], "advice": r["advice"], "misses": r["misses"]}
+        rows = [{"path": str(f), "score": r["score"], "components": r["components"], "scores": r["scores"], "advice": r["advice"], "misses": r["misses"],
+                 "unscored": r["unscored"]}
                 for f, r in zip(files, res)]
         rows.sort(key=lambda r: -r["score"])
+        lost, far = {a for r in rows for a in r["unscored"]}, targets.reference_axes(spec)
+        if there := sorted(lost & set(far)):
+            print(f"novelty: not scored: {', '.join(there)}, distances to a reference set; `novelty find PATH --target {a.package} "
+                  "--against WHERE` scores them", file=sys.stderr)
+        if gone := sorted(lost - set(far)):
+            print(f"novelty: not scored: {', '.join(gone)}, which these images or the package have no values for", file=sys.stderr)
         if a.json:
             print(json.dumps(rows, indent=1))
         else:

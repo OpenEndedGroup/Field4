@@ -293,7 +293,11 @@ splits) and shimmers with elapsed time when it isn't (UMAP, t-SNE, linkage).
   three ingredients each have a section:
   - **like**: `+ sel` and `− sel` add the selection as positive or negative landmarks (as do `+`/`−`
     in the image tab). Alt-click a landmark flips its sign.
-  - **ranges**: brush axes in the rail, then `⇣ filters` copies those brushes.
+  - **ranges**: brush axes in the rail, then `⇣ filters` copies those brushes. A range can be on any
+    column of the corpus: a measure, a recipe field, `score.*`, `learned.*`, `nov.*` or `front.*`. An
+    image with no value there (`front.*` in the first batch) counts as 3σ outside. A name struck
+    through is not scored: an expression, a search, an inverse brush, another target's score, or an
+    axis the corpus has no values for.
   - **text**: type words for CLIP to lean towards; click `+` to make it `−`.
 
   - **learned**: which score `♥` and `✕` train, its counts and held-out check, and what it learns from.
@@ -344,6 +348,11 @@ curl -s -X POST localhost:8077/api/targets/<id>/score -H 'content-type: applicat
 ```
 
 Each result has a score, its components, `learned.*` and `score.*` values, and per-range advice ("denser on the right (1.2σ)").
+`unscored` names the ranges that were left out.
+
+Ranges on `nov.*` and `front.*` are distances to a reference set, which a package doesn't hold. The live
+corpus is one, with `ingest` or without. `novelty score` has none: it leaves those ranges out and names
+them on stderr. `novelty find --target path/to/package --against path/to/earlier/renders` scores them.
 
 ## Querying a folder from a shell
 
@@ -377,7 +386,8 @@ novelty find tonight/ 'learned.like > 0.8 && score.aesthetic > 5' --target expor
   directory, or an explorer's URL), else to the explorer at `$NOVELTY_URL` or `:8077`; with neither,
   the query stops and says so. They count only reference images, never the queried images themselves,
   so they match the explorer's `nov.*` when the folder *is* the reference. `front` is the distance
-  to the nearest. An explorer has to be new enough to have `POST /api/reference`.
+  to the nearest. An explorer has to be new enough to have `POST /api/reference`. A target's ranges on
+  `nov.*` and `front.*` use the same set; with none, the target is scored without them and stderr says so.
 
 **How it works.** A term that isn't measured yet is *unknown*, and `false && unknown` is false. So the
 query is evaluated, the cheapest stage some image still depends on is run for just those images, and
