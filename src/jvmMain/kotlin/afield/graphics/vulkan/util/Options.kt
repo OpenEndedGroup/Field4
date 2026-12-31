@@ -54,6 +54,7 @@ object Options {
      *   and before macOS 26. Has `VK_EXT_metal_objects`, which the IOSurface export/import paths use.
      * - [MacVulkanDriver.KOSMICKRISP]: LunarG's Mesa driver layered on Metal 4 — Apple silicon and
      *   macOS 26 or later only, conformant rather than a portability subset.
+     * - [MacVulkanDriver.KOSMICKRISPMESH]: the private experimental direct task and mesh driver.
      * - [MacVulkanDriver.AUTO], the default: KosmicKrisp wherever it can run — Apple silicon, macOS 26
      *   or later, and an SDK that ships it — else MoltenVK. The default since 2026-09-29, when the
      *   GPU smoke catalog passed on it with no validation errors (`dev_docs/KOSMICKRISP.md`).
@@ -70,7 +71,7 @@ object Options {
 
     /**
      * Which macOS driver to ask the loader for, from `afield.four.vulkanDriver` or
-     * `AFIELD_VULKAN_DRIVER` — `auto`, `moltenvk` or `kosmickrisp`, with `auto` the default and an
+     * `AFIELD_VULKAN_DRIVER` — `auto` (default), `moltenvk`, `kosmickrisp` or `kosmickrisp-mesh`, with an
      * unrecognised name an error when [Options] loads. [resolvedMacVulkanDriver] is the same
      * question with `auto` answered, and is what [doVulkanSDK] pins.
      */

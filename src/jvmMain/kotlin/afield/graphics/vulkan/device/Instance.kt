@@ -56,7 +56,8 @@ class Instance @JvmOverloads constructor(
 
     private var debugUtilsCreateInfo: VkDebugUtilsMessengerCreateInfoEXT? = null
     private var vkDebugHandle: Long = 0
-    internal val validationActive: Boolean get() = validate && vkDebugHandle != VK10.VK_NULL_HANDLE
+    internal var validationActive: Boolean = false
+        private set
 
     init {
         Options.doVulkanSDK()
@@ -220,7 +221,7 @@ class Instance @JvmOverloads constructor(
                 updateOpenXRBootstrapPhys(vkInstance)
             }
 
-            // --- Debug messenger (if validation on)
+            // --- Debug messenger for the layer or the experimental driver
             vkDebugHandle = VK10.VK_NULL_HANDLE
             if (listen) {
                 val p = stack.mallocLong(1)
@@ -231,6 +232,7 @@ class Instance @JvmOverloads constructor(
                     "Error creating debug utils messenger"
                 )
                 vkDebugHandle = p[0]
+                validationActive = validate && supportsValidation && vkDebugHandle != VK10.VK_NULL_HANDLE
             }
         }
     }
@@ -238,6 +240,7 @@ class Instance @JvmOverloads constructor(
     fun cleanup() {
         if (vkDebugHandle != VK10.VK_NULL_HANDLE) {
             EXTDebugUtils.vkDestroyDebugUtilsMessengerEXT(vkInstance, vkDebugHandle, null)
+            validationActive = false
         }
         VK10.vkDestroyInstance(vkInstance, null)
         debugUtilsCreateInfo?.pfnUserCallback()?.free()

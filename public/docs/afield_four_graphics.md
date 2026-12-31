@@ -3250,6 +3250,37 @@ the vertex-shader version, or [the mesh-shader one](agent_transcripts.md#nanite_
     in first-run setup, or run `./gradlew prepareMeshoptimizer`. `ClusterLod.describe()` in a box
     says whether it was found.
 
+## Arc Survey on Apple silicon
+
+Arc Survey fits a moving 3D polyline on the GPU. Each task reads sample positions from a storage
+buffer, builds a tree of candidate lines, circular arcs and quadratics, then sends the chosen
+pieces to mesh workgroups to draw as line segments.
+
+The experimental KosmicKrisp driver is an optional native library under **Graphics and video**
+on `/welcome`. Use an Apple silicon Mac with macOS 26+, Xcode 26+ and the LunarG Vulkan SDK
+1.4.363+ including validation layers. From the root of the Field checkout, run
+
+```sh
+brew install bison llvm spirv-llvm-translator spirv-tools pkgconf ninja
+./gradlew buildKosmicKrispMeshNative
+uv run --project . --group backdoor python tools/run_arc_survey.py
+```
+
+Open the printed link and select **3 / Fit and draw**. Set **Bend rate** to zero, scrub **Phase
+offset** and watch the choices change. Raise **Tolerance** to let fewer pieces represent the
+same samples. **Overstroke** extends each piece past its endpoints. **Four cuts** shows the
+same stroke at four tree depths. Run **4 / Check GPU fits** to check endpoints and child counts.
+
+Your edits live in `~/.afield/mesh-experiments/ArcSurvey`. Type `exit` in the terminal to close
+the session. To select the driver in another Field session, run
+`AFIELD_VULKAN_DRIVER=kosmickrisp-mesh ./field.sh`. The regular launcher keeps its usual driver.
+
+This driver supports direct mesh draws. Check `renderer.device.meshShaderLimits` before choosing
+grid sizes, including the number of child groups a task can emit. Field reports an excessive
+initial grid on the owning box. Shader-generated counts still need bounds in the shader.
+See `optional/kosmickrisp-mesh/README.md` in the checkout for the device survey, memory budgets,
+validation tests and supported subset.
+
 ## Stopping the renderer
 
 Stopping the box that owns `renderer` also stops every running box connected beneath it, then
